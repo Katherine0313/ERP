@@ -10,11 +10,9 @@ import com.erp.utils.PasswordUtil;
 import com.erp.vo.AdminLoginVO;
 import com.erp.vo.AdminUserVO;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -22,7 +20,6 @@ import java.util.List;
  *
  * <p>流程：参数校验 → 查账号 → 校验密码 → 拦截停用账号 → 签发 JWT。
  */
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AdminLoginServiceImpl implements AdminLoginService {
@@ -39,9 +36,8 @@ public class AdminLoginServiceImpl implements AdminLoginService {
         }
         String username = dto.getUsername().trim();
 
-        // 2. 按用户名查管理员
+        // 2. 按用户名查管理员，明文比对密码
         Admin admin = adminMapper.findByUsername(username);
-        // BCrypt 密文走 matches，历史明文账号首次登录成功后自动升级为 BCrypt。
         // 查不到和密码错统一回同一句话，不暴露账号是否存在。
         if (admin == null || !PasswordUtil.matches(dto.getPassword(), admin.getPassword())) {
             throw new BusinessException(HttpStatus.UNAUTHORIZED, "用户名或密码错误");
@@ -52,17 +48,7 @@ public class AdminLoginServiceImpl implements AdminLoginService {
             throw new BusinessException(HttpStatus.FORBIDDEN, "账号已停用");
         }
 
-        // 4. 历史明文密码升级为 BCrypt（失败不影响本次登录）
-        if (!PasswordUtil.isEncoded(admin.getPassword())) {
-            try {
-                adminMapper.updatePassword(admin.getId(), PasswordUtil.encode(dto.getPassword()),
-                        LocalDateTime.now());
-            } catch (Exception e) {
-                log.warn("密码升级为 BCrypt 失败，不影响本次登录: {}", e.getMessage());
-            }
-        }
-
-        // 5. 签发令牌并组装登录响应
+        // 4. 签发令牌并组装登录响应
         // roles / permissions 暂空（RBAC 未接入），sid 暂空（未接在线会话）
         String token = jwtUtil.generateAdminToken(admin.getId(), admin.getUsername(),
                 List.of(), List.of(), null, admin.getAdminAvatar());

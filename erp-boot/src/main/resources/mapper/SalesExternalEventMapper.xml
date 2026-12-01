@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.integration.ecommerce.mapper.SalesExternalEventMapper">
+
+    <insert id="insert" parameterType="com.erp.integration.ecommerce.entity.SalesExternalEvent"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sales_external_event (
+            source_system, event_id, event_type, source_order_no, order_status,
+            process_status, retry_count, last_error, raw_payload, occurred_at,
+            create_time, update_time
+        ) VALUES (
+            #{sourceSystem}, #{eventId}, #{eventType}, #{sourceOrderNo}, #{orderStatus},
+            #{processStatus}, #{retryCount}, #{lastError}, #{rawPayload}, #{occurredAt},
+            #{createTime}, #{updateTime}
+        )
+    </insert>
+
+    <select id="selectById" resultType="com.erp.integration.ecommerce.entity.SalesExternalEvent">
+        SELECT id,
+               source_system AS sourceSystem,
+               event_id AS eventId,
+               event_type AS eventType,
+               source_order_no AS sourceOrderNo,
+               order_status AS orderStatus,
+               process_status AS processStatus,
+               retry_count AS retryCount,
+               last_error AS lastError,
+               raw_payload AS rawPayload,
+               occurred_at AS occurredAt,
+               create_time AS createTime,
+               update_time AS updateTime
+        FROM sales_external_event
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByEventId" resultType="com.erp.integration.ecommerce.entity.SalesExternalEvent">
+        SELECT id,
+               source_system AS sourceSystem,
+               event_id AS eventId,
+               event_type AS eventType,
+               source_order_no AS sourceOrderNo,
+               order_status AS orderStatus,
+               process_status AS processStatus,
+               retry_count AS retryCount,
+               last_error AS lastError,
+               raw_payload AS rawPayload,
+               occurred_at AS occurredAt,
+               create_time AS createTime,
+               update_time AS updateTime
+        FROM sales_external_event
+        WHERE source_system = #{sourceSystem} AND event_id = #{eventId}
+    </select>
+
+    <sql id="PageWhere">
+        <where>
+            <if test="processStatus != null and processStatus != ''">
+                AND process_status = #{processStatus}
+            </if>
+            <if test="sourceOrderNo != null and sourceOrderNo != ''">
+                AND source_order_no = #{sourceOrderNo}
+            </if>
+        </where>
+    </sql>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*) FROM sales_external_event
+        <include refid="PageWhere"/>
+    </select>
+
+    <select id="selectPage" resultType="com.erp.integration.ecommerce.dto.EcommerceEventVO">
+        SELECT id,
+               event_id AS eventId,
+               event_type AS eventType,
+               source_order_no AS sourceOrderNo,
+               order_status AS orderStatus,
+               process_status AS processStatus,
+               retry_count AS retryCount,
+               last_error AS lastError,
+               occurred_at AS occurredAt,
+               create_time AS createTime,
+               update_time AS updateTime
+        FROM sales_external_event
+        <include refid="PageWhere"/>
+        ORDER BY id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <update id="updateProcessResult">
+        UPDATE sales_external_event
+        SET process_status = #{processStatus},
+            last_error = #{lastError},
+            retry_count = retry_count + 1,
+            update_time = #{updateTime}
+        WHERE id = #{id}
+    </update>
+
+</mapper>

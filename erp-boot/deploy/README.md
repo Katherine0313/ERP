@@ -52,23 +52,23 @@ cp .env.example .env
 ### 3. 上传部署文件到服务器
 
 ```bash
-scp deploy/docker-compose.yml deploy/Dockerfile ecommerce:/www/java/erp-boot/
-scp deploy/.env.example ecommerce:/www/java/erp-boot/
-ssh ecommerce "cd /www/java/erp-boot && cp .env.example .env"
+scp deploy/docker-compose.yml deploy/Dockerfile erp:/www/java/erp-boot/
+scp deploy/.env.example erp:/www/java/erp-boot/
+ssh erp "cd /www/java/erp-boot && cp .env.example .env"
 ```
 
 然后编辑服务器上的 `.env` 填真实值：
 
 ```bash
-ssh ecommerce "vi /www/java/erp-boot/.env"
+ssh erp "vi /www/java/erp-boot/.env"
 ```
 
 ### 4. 初始化数据库
 
 ```bash
 # 本地
-scp doc/sql/erp_db_init.sql deploy/sql/ ecommerce:/www/java/erp-boot/sql/
-ssh ecommerce "bash /www/java/erp-boot/run-sql-prod.sh /www/java/erp-boot/sql/erp_db_init.sql"
+scp doc/sql/erp_db_init.sql deploy/sql/ erp:/www/java/erp-boot/sql/
+ssh erp "bash /www/java/erp-boot/run-sql-prod.sh /www/java/erp-boot/sql/erp_db_init.sql"
 ```
 
 ### 5. 发布后端
@@ -118,7 +118,7 @@ TAG 默认格式 `erp-日期-git短SHA`（工作区有改动会带 `-dirty`）�
 | 项 | 值 |
 |---|---|
 | 目录 | `/www/java/erp-boot` |
-| SSH | `ssh ecommerce`（root@193.112.176.228） |
+| SSH | `ssh erp`（root@193.112.176.228） |
 | 后端端口 | `127.0.0.1:8082`（只对宿主机 nginx 可见） |
 | Redis | 容器 `erp-redis`，宿主机 `127.0.0.1:16380` |
 | MySQL | 宝塔宿主机实例 5.7.44，库 `erp_db` |
@@ -127,9 +127,9 @@ TAG 默认格式 `erp-日期-git短SHA`（工作区有改动会带 `-dirty`）�
 查看状态：
 
 ```bash
-ssh ecommerce "docker ps --filter name=erp"
-ssh ecommerce "docker logs --tail 100 erp-boot"
-ssh ecommerce "cd /www/java/erp-boot && docker compose ps"
+ssh erp "docker ps --filter name=erp"
+ssh erp "docker logs --tail 100 erp-boot"
+ssh erp "cd /www/java/erp-boot && docker compose ps"
 ```
 
 ## 四、注意事项

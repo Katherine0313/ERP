@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.SaleOrderItemMapper">
+
+    <select id="selectByOrderId" resultType="com.erp.vo.SaleOrderItemVO">
+        SELECT id,
+               line_no AS lineNo,
+               product_id AS productId,
+               sku_id AS skuId,
+               external_item_id AS externalItemId,
+               unit_id AS unitId,
+               unit_name AS unitName,
+               product_name AS productName,
+               spec_text AS specText,
+               qty,
+               base_qty AS baseQty,
+               price,
+               amount,
+               tax_rate AS taxRate,
+               include_tax AS includeTax,
+               tax_amount AS taxAmount,
+               tax_total_amount AS taxTotalAmount,
+               remark
+        FROM sales_order_item
+        WHERE order_id = #{orderId} AND delete_flag = '0'
+        ORDER BY line_no, id
+    </select>
+
+    <insert id="batchInsert">
+        INSERT INTO sales_order_item (
+            order_id, line_no, product_id, sku_id, external_item_id, unit_id, unit_name,
+            product_name, spec_text, qty, base_qty, price, amount,
+            tax_rate, include_tax, tax_amount, tax_total_amount, remark,
+            delete_flag, created_by, updated_by, create_time, update_time
+        ) VALUES
+        <foreach collection="items" item="it" separator=",">
+            (
+                #{it.orderId}, #{it.lineNo}, #{it.productId}, #{it.skuId}, #{it.externalItemId}, #{it.unitId}, #{it.unitName},
+                #{it.productName}, #{it.specText}, #{it.qty}, #{it.baseQty}, #{it.price}, #{it.amount},
+                #{it.taxRate}, #{it.includeTax}, #{it.taxAmount}, #{it.taxTotalAmount}, #{it.remark},
+                '0', #{it.createdBy}, #{it.updatedBy}, #{it.createTime}, #{it.updateTime}
+            )
+        </foreach>
+    </insert>
+
+    <delete id="deleteByOrderId">
+        DELETE FROM sales_order_item WHERE order_id = #{orderId}
+    </delete>
+
+    <update id="markDeletedByOrderId">
+        UPDATE sales_order_item
+        SET delete_flag = '1',
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE order_id = #{orderId} AND delete_flag = '0'
+    </update>
+
+</mapper>

@@ -1,11 +1,17 @@
 import { createRouter, createWebHistory, RouterView } from 'vue-router'
 import {
+  ApiOutlined,
   AppstoreOutlined,
   DeploymentUnitOutlined,
   HomeOutlined,
+  IdcardOutlined,
   ShopOutlined,
+  ShoppingCartOutlined,
   ShoppingOutlined,
+  SyncOutlined,
   TagsOutlined,
+  TeamOutlined,
+  UserOutlined,
 } from '@ant-design/icons-vue'
 
 const router = createRouter({
@@ -73,6 +79,60 @@ const router = createRouter({
               name: 'ProductAttributeValue',
               meta: { title: '多属性', icon: AppstoreOutlined, showInMenu: true },
               component: () => import('@/pages/product/ProductAttributeValueList.vue'),
+            },
+          ],
+        },
+        {
+          path: 'basic',
+          name: 'Basic',
+          redirect: '/layout/basic/customer',
+          component: RouterView,
+          meta: { title: '基础资料', icon: TeamOutlined, showInMenu: true },
+          children: [
+            {
+              path: 'customer',
+              name: 'Customer',
+              meta: { title: '客户信息', icon: UserOutlined, showInMenu: true },
+              component: () => import('@/pages/basic/CustomerList.vue'),
+            },
+            {
+              path: 'saler',
+              name: 'Saler',
+              meta: { title: '销售员', icon: IdcardOutlined, showInMenu: true },
+              component: () => import('@/pages/basic/SalerList.vue'),
+            },
+          ],
+        },
+        {
+          path: 'sale',
+          name: 'Sale',
+          redirect: '/layout/sale/order',
+          component: RouterView,
+          meta: { title: '销售管理', icon: ShoppingCartOutlined, showInMenu: true },
+          children: [
+            {
+              path: 'order',
+              name: 'SaleOrder',
+              meta: { title: '销售订单', icon: ShoppingOutlined, showInMenu: true },
+              component: () => import('@/pages/sale/SaleOrderList.vue'),
+            },
+            {
+              path: 'return',
+              name: 'SaleReturn',
+              meta: { title: '销售退货', icon: SyncOutlined, showInMenu: true },
+              component: () => import('@/pages/sale/SaleReturnList.vue'),
+            },
+            {
+              path: 'ecommerce-mapping',
+              name: 'EcommerceMapping',
+              meta: { title: '电商映射', icon: ApiOutlined, showInMenu: true },
+              component: () => import('@/pages/sale/EcommerceMappingList.vue'),
+            },
+            {
+              path: 'ecommerce-sync',
+              name: 'EcommerceSync',
+              meta: { title: '电商同步', icon: SyncOutlined, showInMenu: true },
+              component: () => import('@/pages/sale/EcommerceSyncList.vue'),
             },
           ],
         }

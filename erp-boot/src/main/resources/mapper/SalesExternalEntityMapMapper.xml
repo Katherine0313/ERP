@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.integration.ecommerce.mapper.SalesExternalEntityMapMapper">
+
+    <sql id="MappingColumns">
+        m.id,
+        m.source_system AS sourceSystem,
+        m.entity_type AS entityType,
+        m.source_key AS sourceKey,
+        m.erp_id AS erpId,
+        m.enabled,
+        m.create_time AS createTime,
+        m.update_time AS updateTime
+    </sql>
+
+    <sql id="MappingPageWhere">
+        WHERE m.source_system = #{sourceSystem}
+        <if test="entityType != null and entityType != ''">
+            AND m.entity_type = #{entityType}
+        </if>
+        <if test="sourceKey != null and sourceKey != ''">
+            AND m.source_key LIKE CONCAT('%', #{sourceKey}, '%')
+        </if>
+    </sql>
+
+    <select id="selectEnabled" resultType="com.erp.integration.ecommerce.entity.SalesExternalEntityMap">
+        SELECT id,
+               source_system AS sourceSystem,
+               entity_type AS entityType,
+               source_key AS sourceKey,
+               erp_id AS erpId,
+               enabled,
+               create_time AS createTime,
+               update_time AS updateTime
+        FROM sales_external_entity_map
+        WHERE source_system = #{sourceSystem}
+          AND entity_type = #{entityType}
+          AND source_key = #{sourceKey}
+          AND enabled = b'1'
+        LIMIT 1
+    </select>
+
+    <select id="selectById" resultType="com.erp.integration.ecommerce.entity.SalesExternalEntityMap">
+        SELECT id,
+               source_system AS sourceSystem,
+               entity_type AS entityType,
+               source_key AS sourceKey,
+               erp_id AS erpId,
+               enabled,
+               create_time AS createTime,
+               update_time AS updateTime
+        FROM sales_external_entity_map
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByUnique" resultType="com.erp.integration.ecommerce.entity.SalesExternalEntityMap">
+        SELECT id,
+               source_system AS sourceSystem,
+               entity_type AS entityType,
+               source_key AS sourceKey,
+               erp_id AS erpId,
+               enabled,
+               create_time AS createTime,
+               update_time AS updateTime
+        FROM sales_external_entity_map
+        WHERE source_system = #{sourceSystem}
+          AND entity_type = #{entityType}
+          AND source_key = #{sourceKey}
+        LIMIT 1
+    </select>
+
+    <select id="selectPage" resultType="com.erp.integration.ecommerce.dto.EcommerceMappingVO">
+        SELECT
+            <include refid="MappingColumns"/>,
+            COALESCE(c.name, p.name, CONCAT(ps.sku_code, ' ', p2.name), CAST(m.erp_id AS CHAR)) AS erpName
+        FROM sales_external_entity_map m
+        LEFT JOIN basic_customer c ON m.entity_type = 'CUSTOMER' AND c.id = m.erp_id
+        LEFT JOIN product p ON m.entity_type = 'PRODUCT' AND p.id = m.erp_id
+        LEFT JOIN product_sku ps ON m.entity_type = 'SKU' AND ps.id = m.erp_id
+        LEFT JOIN product p2 ON p2.id = ps.product_id
+        <include refid="MappingPageWhere"/>
+        ORDER BY m.update_time DESC, m.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*)
+        FROM sales_external_entity_map m
+        <include refid="MappingPageWhere"/>
+    </select>
+
+    <insert id="insert" parameterType="com.erp.integration.ecommerce.entity.SalesExternalEntityMap"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sales_external_entity_map (
+            source_system, entity_type, source_key, erp_id, enabled, create_time, update_time
+        ) VALUES (
+            #{sourceSystem}, #{entityType}, #{sourceKey}, #{erpId}, #{enabled}, #{createTime}, #{updateTime}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.erp.integration.ecommerce.entity.SalesExternalEntityMap">
+        UPDATE sales_external_entity_map
+        SET entity_type = #{entityType},
+            source_key = #{sourceKey},
+            erp_id = #{erpId},
+            enabled = #{enabled},
+            update_time = #{updateTime}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM sales_external_entity_map WHERE id = #{id}
+    </delete>
+
+    <select id="countCustomerById" resultType="int">
+        SELECT COUNT(*) FROM basic_customer WHERE id = #{id} AND delete_flag = '0'
+    </select>
+
+    <select id="countProductById" resultType="int">
+        SELECT COUNT(*) FROM product WHERE id = #{id} AND delete_flag = '0'
+    </select>
+
+    <select id="countSkuById" resultType="int">
+        SELECT COUNT(*)
+        FROM product_sku ps
+        JOIN product p ON p.id = ps.product_id
+        WHERE ps.id = #{id} AND p.delete_flag = '0'
+    </select>
+
+    <select id="selectCustomerOptions" resultType="com.erp.integration.ecommerce.dto.EcommerceMappingOptionVO">
+        SELECT id, name AS label
+        FROM basic_customer
+        WHERE delete_flag = '0'
+        <if test="keyword != null and keyword != ''">
+            AND name LIKE CONCAT('%', #{keyword}, '%')
+        </if>
+        ORDER BY id
+        LIMIT 50
+    </select>
+
+    <select id="selectProductOptions" resultType="com.erp.integration.ecommerce.dto.EcommerceMappingOptionVO">
+        SELECT id, CONCAT(product_no, ' ', name) AS label
+        FROM product
+        WHERE delete_flag = '0'
+        <if test="keyword != null and keyword != ''">
+            AND (name LIKE CONCAT('%', #{keyword}, '%') OR product_no LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        ORDER BY id
+        LIMIT 50
+    </select>
+
+    <select id="selectSkuOptions" resultType="com.erp.integration.ecommerce.dto.EcommerceMappingOptionVO">
+        SELECT ps.id, CONCAT(ps.sku_code, ' ', p.name) AS label
+        FROM product_sku ps
+        JOIN product p ON p.id = ps.product_id
+        WHERE p.delete_flag = '0'
+        <if test="keyword != null and keyword != ''">
+            AND (ps.sku_code LIKE CONCAT('%', #{keyword}, '%') OR p.name LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        ORDER BY ps.id
+        LIMIT 50
+    </select>
+</mapper>

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.integration.ecommerce.mapper.SalesSyncReconcileMapper">
+
+    <sql id="BaseColumns">
+        id, source_system, business_date, expected_count, actual_count, mismatch_count,
+        detail_json, status, start_time, end_time, create_time
+    </sql>
+
+    <insert id="upsert" parameterType="com.erp.integration.ecommerce.entity.SalesSyncReconcile"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sales_sync_reconcile (
+            source_system, business_date, expected_count, actual_count, mismatch_count,
+            detail_json, status, start_time, end_time, create_time
+        ) VALUES (
+            #{sourceSystem}, #{businessDate}, #{expectedCount}, #{actualCount}, #{mismatchCount},
+            #{detailJson}, #{status}, #{startTime}, #{endTime}, #{createTime}
+        )
+        ON DUPLICATE KEY UPDATE
+            expected_count = VALUES(expected_count),
+            actual_count = VALUES(actual_count),
+            mismatch_count = VALUES(mismatch_count),
+            detail_json = VALUES(detail_json),
+            status = VALUES(status),
+            start_time = VALUES(start_time),
+            end_time = VALUES(end_time),
+            create_time = VALUES(create_time)
+    </insert>
+
+    <select id="selectById" resultType="com.erp.integration.ecommerce.entity.SalesSyncReconcile">
+        SELECT <include refid="BaseColumns"/>
+        FROM sales_sync_reconcile
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByDate" resultType="com.erp.integration.ecommerce.entity.SalesSyncReconcile">
+        SELECT <include refid="BaseColumns"/>
+        FROM sales_sync_reconcile
+        WHERE source_system = #{sourceSystem} AND business_date = #{businessDate}
+        LIMIT 1
+    </select>
+
+    <select id="selectLatest" resultType="com.erp.integration.ecommerce.entity.SalesSyncReconcile">
+        SELECT <include refid="BaseColumns"/>
+        FROM sales_sync_reconcile
+        WHERE source_system = #{sourceSystem}
+        ORDER BY business_date DESC, id DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectPage" resultType="com.erp.integration.ecommerce.entity.SalesSyncReconcile">
+        SELECT <include refid="BaseColumns"/>
+        FROM sales_sync_reconcile
+        WHERE source_system = #{sourceSystem}
+        ORDER BY business_date DESC, id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*)
+        FROM sales_sync_reconcile
+        WHERE source_system = #{sourceSystem}
+    </select>
+</mapper>

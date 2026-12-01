@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.SaleReturnMapper">
+
+    <resultMap id="SaleReturnMap" type="com.erp.entity.SaleReturn">
+        <id column="id" property="id"/>
+        <result column="return_no" property="returnNo"/>
+        <result column="source_order_id" property="sourceOrderId"/>
+        <result column="source_order_no" property="sourceOrderNo"/>
+        <result column="source_type" property="sourceType"/>
+        <result column="source_refund_no" property="sourceRefundNo"/>
+        <result column="source_refund_trade_no" property="sourceRefundTradeNo"/>
+        <result column="customer_id" property="customerId"/>
+        <result column="customer_name" property="customerName"/>
+        <result column="saler_id" property="salerId"/>
+        <result column="saler_name" property="salerName"/>
+        <result column="biz_date" property="bizDate"/>
+        <result column="status" property="status"/>
+        <result column="total_qty" property="totalQty"/>
+        <result column="total_amount" property="totalAmount"/>
+        <result column="tax_amount" property="taxAmount"/>
+        <result column="total_tax_amount" property="totalTaxAmount"/>
+        <result column="discount_amount" property="discountAmount"/>
+        <result column="fee_amount" property="feeAmount"/>
+        <result column="final_amount" property="finalAmount"/>
+        <result column="remark" property="remark"/>
+        <result column="audit_by" property="auditBy"/>
+        <result column="audit_time" property="auditTime"/>
+        <result column="delete_flag" property="deleteFlag"/>
+        <result column="deleted_token" property="deletedToken"/>
+        <result column="created_by" property="createdBy"/>
+        <result column="updated_by" property="updatedBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, return_no, source_order_id, source_order_no, source_type, source_refund_no,
+        source_refund_trade_no, customer_id, customer_name, saler_id, saler_name, biz_date,
+        status, total_qty, total_amount, tax_amount, total_tax_amount, discount_amount,
+        fee_amount, final_amount, remark, audit_by, audit_time, delete_flag, deleted_token,
+        created_by, updated_by, create_time, update_time
+    </sql>
+
+    <sql id="ListColumns">
+        r.id,
+        r.return_no AS returnNo,
+        r.source_order_id AS sourceOrderId,
+        r.source_order_no AS sourceOrderNo,
+        r.source_type AS sourceType,
+        r.source_refund_no AS sourceRefundNo,
+        r.source_refund_trade_no AS sourceRefundTradeNo,
+        r.customer_id AS customerId,
+        r.customer_name AS customerName,
+        r.saler_id AS salerId,
+        r.saler_name AS salerName,
+        r.biz_date AS bizDate,
+        r.status,
+        r.total_qty AS totalQty,
+        r.total_amount AS totalAmount,
+        r.tax_amount AS taxAmount,
+        r.total_tax_amount AS totalTaxAmount,
+        r.discount_amount AS discountAmount,
+        r.fee_amount AS feeAmount,
+        r.final_amount AS finalAmount,
+        r.remark,
+        r.create_time AS createTime
+    </sql>
+
+    <sql id="PageWhere">
+        WHERE r.delete_flag = '0'
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (
+                r.return_no LIKE CONCAT('%', #{query.keyword}, '%')
+                OR r.source_order_no LIKE CONCAT('%', #{query.keyword}, '%')
+                OR r.customer_name LIKE CONCAT('%', #{query.keyword}, '%')
+            )
+        </if>
+        <if test="query.customerId != null">
+            AND r.customer_id = #{query.customerId}
+        </if>
+        <if test="query.status != null and query.status != ''">
+            AND r.status = #{query.status}
+        </if>
+        <if test="query.bizDateStart != null">
+            AND r.biz_date &gt;= #{query.bizDateStart}
+        </if>
+        <if test="query.bizDateEnd != null">
+            AND r.biz_date &lt; DATE_ADD(#{query.bizDateEnd}, INTERVAL 1 DAY)
+        </if>
+    </sql>
+
+    <select id="selectPage" resultType="com.erp.vo.SaleReturnListVO">
+        SELECT <include refid="ListColumns"/>
+        FROM sales_return r
+        <include refid="PageWhere"/>
+        ORDER BY r.biz_date DESC, r.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*) FROM sales_return r
+        <include refid="PageWhere"/>
+    </select>
+
+    <select id="selectById" resultMap="SaleReturnMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM sales_return
+        WHERE id = #{id} AND delete_flag = '0'
+    </select>
+
+    <select id="selectBySourceRefundNo" resultMap="SaleReturnMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM sales_return
+        WHERE source_type = #{sourceType}
+          AND source_refund_no = #{sourceRefundNo}
+          AND delete_flag = '0'
+        LIMIT 1
+    </select>
+
+    <select id="selectBySourceOrderId" resultType="com.erp.vo.SaleReturnListVO">
+        SELECT <include refid="ListColumns"/>
+        FROM sales_return r
+        WHERE r.source_order_id = #{sourceOrderId} AND r.delete_flag = '0'
+        ORDER BY r.biz_date DESC, r.id DESC
+    </select>
+
+    <insert id="insert" parameterType="com.erp.entity.SaleReturn"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sales_return (
+            return_no, source_order_id, source_order_no, source_type, source_refund_no,
+            source_refund_trade_no, customer_id, customer_name, saler_id, saler_name, biz_date,
+            status, total_qty, total_amount, tax_amount, total_tax_amount, discount_amount,
+            fee_amount, final_amount, remark, audit_by, audit_time, delete_flag, deleted_token,
+            created_by, updated_by, create_time, update_time
+        ) VALUES (
+            #{returnNo}, #{sourceOrderId}, #{sourceOrderNo}, #{sourceType}, #{sourceRefundNo},
+            #{sourceRefundTradeNo}, #{customerId}, #{customerName}, #{salerId}, #{salerName}, #{bizDate},
+            #{status}, #{totalQty}, #{totalAmount}, #{taxAmount}, #{totalTaxAmount}, #{discountAmount},
+            #{feeAmount}, #{finalAmount}, #{remark}, #{auditBy}, #{auditTime}, '0', '0',
+            #{createdBy}, #{updatedBy}, #{createTime}, #{updateTime}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.erp.entity.SaleReturn">
+        UPDATE sales_return
+        SET biz_date = #{bizDate},
+            total_qty = #{totalQty},
+            total_amount = #{totalAmount},
+            tax_amount = #{taxAmount},
+            total_tax_amount = #{totalTaxAmount},
+            discount_amount = #{discountAmount},
+            fee_amount = #{feeAmount},
+            final_amount = #{finalAmount},
+            remark = #{remark},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND delete_flag = '0' AND status = '0'
+    </update>
+
+    <update id="updateStatus">
+        UPDATE sales_return
+        SET status = #{toStatus},
+            audit_by = #{auditBy},
+            audit_time = #{auditTime},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND delete_flag = '0' AND status = #{fromStatus}
+    </update>
+
+    <update id="softDelete">
+        UPDATE sales_return
+        SET delete_flag = '1',
+            deleted_token = #{deletedToken},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND delete_flag = '0' AND status = '0'
+    </update>
+
+    <insert id="increaseSequence">
+        INSERT INTO sales_bill_sequence (biz_type, current_value, update_time)
+        VALUES (#{bizType}, 1, #{updateTime})
+        ON DUPLICATE KEY UPDATE
+            current_value = current_value + 1,
+            update_time = VALUES(update_time)
+    </insert>
+
+    <select id="selectSequence" resultType="java.lang.Long">
+        SELECT current_value FROM sales_bill_sequence WHERE biz_type = #{bizType}
+    </select>
+
+    <select id="selectAuditedQtyBySourceItemIds" resultType="com.erp.vo.SaleReturnSourceQtyVO">
+        SELECT i.source_item_id AS sourceItemId,
+               SUM(i.qty) AS qty
+        FROM sales_return_item i
+        INNER JOIN sales_return r ON r.id = i.return_id
+        WHERE r.source_order_id = #{sourceOrderId}
+          AND r.status = '1'
+          AND r.delete_flag = '0'
+          AND i.delete_flag = '0'
+          AND i.source_item_id IN
+          <foreach collection="sourceItemIds" item="itemId" open="(" separator="," close=")">
+              #{itemId}
+          </foreach>
+        GROUP BY i.source_item_id
+    </select>
+
+    <select id="selectAuditedTotalAmount" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(r.final_amount), 0)
+        FROM sales_return r
+        WHERE r.source_order_id = #{sourceOrderId}
+          AND r.status = '1'
+          AND r.delete_flag = '0'
+    </select>
+
+    <select id="selectAuditedTotalQty" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(i.qty), 0)
+        FROM sales_return_item i
+        INNER JOIN sales_return r ON r.id = i.return_id
+        WHERE r.source_order_id = #{sourceOrderId}
+          AND r.status = '1'
+          AND r.delete_flag = '0'
+          AND i.delete_flag = '0'
+    </select>
+
+    <select id="selectExportList" resultType="com.erp.vo.SaleReturnListVO">
+        SELECT <include refid="ListColumns"/>
+        FROM sales_return r
+        <include refid="PageWhere"/>
+        ORDER BY r.biz_date DESC, r.id DESC
+    </select>
+
+    <select id="selectExportItems" resultType="com.erp.vo.SaleReturnExportItemVO">
+        SELECT r.return_no AS returnNo,
+               i.line_no AS lineNo,
+               i.source_item_id AS sourceItemId,
+               i.product_name AS productName,
+               i.spec_text AS specText,
+               i.unit_name AS unitName,
+               i.qty,
+               i.price,
+               i.amount,
+               i.tax_rate AS taxRate,
+               i.tax_amount AS taxAmount,
+               i.tax_total_amount AS taxTotalAmount,
+               i.discount_amount AS discountAmount,
+               i.source_refund_amount AS sourceRefundAmount,
+               i.remark
+        FROM sales_return_item i
+        INNER JOIN sales_return r ON r.id = i.return_id
+        <include refid="PageWhere"/>
+          AND i.delete_flag = '0'
+        ORDER BY r.biz_date DESC, r.id DESC, i.line_no ASC
+    </select>
+
+</mapper>

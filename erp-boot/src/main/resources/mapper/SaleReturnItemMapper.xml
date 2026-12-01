@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.SaleReturnItemMapper">
+
+    <select id="selectByReturnId" resultType="com.erp.vo.SaleReturnItemVO">
+        SELECT id,
+               line_no AS lineNo,
+               source_item_id AS sourceItemId,
+               product_id AS productId,
+               sku_id AS skuId,
+               unit_id AS unitId,
+               unit_name AS unitName,
+               product_name AS productName,
+               spec_text AS specText,
+               qty,
+               base_qty AS baseQty,
+               price,
+               amount,
+               tax_rate AS taxRate,
+               include_tax AS includeTax,
+               tax_amount AS taxAmount,
+               tax_total_amount AS taxTotalAmount,
+               source_refund_amount AS sourceRefundAmount,
+               discount_amount AS discountAmount,
+               remark
+        FROM sales_return_item
+        WHERE return_id = #{returnId} AND delete_flag = '0'
+        ORDER BY line_no ASC
+    </select>
+
+    <insert id="batchInsert">
+        INSERT INTO sales_return_item (
+            return_id, line_no, source_item_id, product_id, sku_id, unit_id, unit_name,
+            product_name, spec_text, qty, base_qty, price, amount, tax_rate, include_tax,
+            tax_amount, tax_total_amount, source_refund_amount, discount_amount, remark,
+            delete_flag, created_by, updated_by, create_time, update_time
+        ) VALUES
+        <foreach collection="items" item="item" separator=",">
+            (
+                #{item.returnId}, #{item.lineNo}, #{item.sourceItemId}, #{item.productId},
+                #{item.skuId}, #{item.unitId}, #{item.unitName}, #{item.productName},
+                #{item.specText}, #{item.qty}, #{item.baseQty}, #{item.price}, #{item.amount},
+                #{item.taxRate}, #{item.includeTax}, #{item.taxAmount}, #{item.taxTotalAmount},
+                #{item.sourceRefundAmount}, #{item.discountAmount}, #{item.remark},
+                '0', #{item.createdBy}, #{item.updatedBy}, #{item.createTime}, #{item.updateTime}
+            )
+        </foreach>
+    </insert>
+
+    <delete id="deleteByReturnId">
+        DELETE FROM sales_return_item WHERE return_id = #{returnId}
+    </delete>
+
+    <update id="markDeletedByReturnId">
+        UPDATE sales_return_item
+        SET delete_flag = '1',
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE return_id = #{returnId} AND delete_flag = '0'
+    </update>
+
+</mapper>
