@@ -166,18 +166,18 @@ function doPrint() {
         <table class="sheet-table">
           <thead>
             <tr>
-              <th style="width: 38px">序号</th>
-              <th>商品名称</th>
-              <th style="width: 110px">规格</th>
-              <th style="width: 52px">单位</th>
-              <th style="width: 72px">数量</th>
-              <th style="width: 82px">单价</th>
-              <th style="width: 86px">金额</th>
-              <th style="width: 52px">税率</th>
-              <th style="width: 76px">税额</th>
-              <th style="width: 88px">价税合计</th>
-              <th style="width: 82px">优惠分摊</th>
-              <th style="width: 92px">备注</th>
+              <th style="width: 3%">序号</th>
+              <th style="width: 17%">商品名称</th>
+              <th style="width: 17%">规格</th>
+              <th style="width: 5%">单位</th>
+              <th style="width: 6%">数量</th>
+              <th style="width: 8%">单价</th>
+              <th style="width: 8%">金额</th>
+              <th style="width: 5%">税率</th>
+              <th style="width: 8%">税额</th>
+              <th style="width: 9%">价税合计</th>
+              <th style="width: 7%">优惠分摊</th>
+              <th style="width: 7%">备注</th>
             </tr>
           </thead>
           <tbody>
@@ -281,7 +281,9 @@ function doPrint() {
   border: 1px solid #000;
   padding: 3px 4px;
   font-size: 11px;
-  word-break: break-all;
+  line-height: 1.35;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
 .sheet-table th {
