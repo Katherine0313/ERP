@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.BasicSalerMapper">
+
+    <resultMap id="BasicSalerMap" type="com.erp.entity.BasicSaler">
+        <id property="id" column="id"/>
+        <result property="name" column="name"/>
+        <result property="mobile" column="mobile"/>
+        <result property="email" column="email"/>
+        <result property="enabled" column="enabled"/>
+        <result property="sort" column="sort"/>
+        <result property="remark" column="remark"/>
+        <result property="deleteFlag" column="delete_flag"/>
+        <result property="deletedToken" column="deleted_token"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="updatedBy" column="updated_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, name, mobile, email, enabled, sort, remark,
+        delete_flag, deleted_token, created_by, updated_by, create_time, update_time
+    </sql>
+
+    <sql id="PageWhere">
+        WHERE delete_flag = '0'
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (
+                name LIKE CONCAT('%', #{query.keyword}, '%')
+                OR mobile LIKE CONCAT('%', #{query.keyword}, '%')
+                OR email LIKE CONCAT('%', #{query.keyword}, '%')
+            )
+        </if>
+        <if test="query.enabled != null">
+            AND enabled = #{query.enabled}
+        </if>
+    </sql>
+
+    <select id="selectPage" resultType="com.erp.vo.BasicSalerVO">
+        SELECT id, name, mobile, email, enabled, sort, remark, create_time, update_time
+        FROM basic_saler
+        <include refid="PageWhere"/>
+        ORDER BY sort, id
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*) FROM basic_saler
+        <include refid="PageWhere"/>
+    </select>
+
+    <select id="selectOptions" resultType="com.erp.vo.BasicSalerVO">
+        SELECT id, name
+        FROM basic_saler
+        WHERE enabled = b'1' AND delete_flag = '0'
+        ORDER BY sort, id
+    </select>
+
+    <select id="selectById" resultMap="BasicSalerMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM basic_saler
+        WHERE id = #{id} AND delete_flag = '0'
+    </select>
+
+    <select id="countByName" resultType="int">
+        SELECT COUNT(*)
+        FROM basic_saler
+        WHERE name = #{name} AND delete_flag = '0'
+        <if test="excludeId != null">
+            AND id != #{excludeId}
+        </if>
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO basic_saler (
+            name, mobile, email, enabled, sort, remark,
+            created_by, updated_by, create_time, update_time
+        ) VALUES (
+            #{name}, #{mobile}, #{email}, #{enabled}, #{sort}, #{remark},
+            #{createdBy}, #{updatedBy}, #{createTime}, #{updateTime}
+        )
+    </insert>
+
+    <update id="update">
+        UPDATE basic_saler
+        SET name = #{name},
+            mobile = #{mobile},
+            email = #{email},
+            enabled = #{enabled},
+            sort = #{sort},
+            remark = #{remark},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND delete_flag = '0'
+    </update>
+
+    <update id="updateEnabled">
+        UPDATE basic_saler
+        SET enabled = #{enabled},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND delete_flag = '0'
+    </update>
+
+    <update id="softDelete">
+        UPDATE basic_saler
+        SET delete_flag = '1',
+            deleted_token = #{deletedToken},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND delete_flag = '0'
+    </update>
+
+</mapper>

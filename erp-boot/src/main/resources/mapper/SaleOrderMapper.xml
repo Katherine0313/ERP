@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.SaleOrderMapper">
+
+    <resultMap id="SaleOrderMap" type="com.erp.entity.SaleOrder">
+        <id column="id" property="id"/>
+        <result column="order_no" property="orderNo"/>
+        <result column="customer_id" property="customerId"/>
+        <result column="customer_name" property="customerName"/>
+        <result column="saler_id" property="salerId"/>
+        <result column="saler_name" property="salerName"/>
+        <result column="biz_date" property="bizDate"/>
+        <result column="status" property="status"/>
+        <result column="execute_status" property="executeStatus"/>
+        <result column="total_qty" property="totalQty"/>
+        <result column="total_amount" property="totalAmount"/>
+        <result column="discount_rate" property="discountRate"/>
+        <result column="discount_amount" property="discountAmount"/>
+        <result column="tax_amount" property="taxAmount"/>
+        <result column="total_tax_amount" property="totalTaxAmount"/>
+        <result column="final_amount" property="finalAmount"/>
+        <result column="received_amount" property="receivedAmount"/>
+        <result column="deposit_amount" property="depositAmount"/>
+        <result column="debt_amount" property="debtAmount"/>
+        <result column="pay_type" property="payType"/>
+        <result column="remark" property="remark"/>
+        <result column="delete_flag" property="deleteFlag"/>
+        <result column="deleted_token" property="deletedToken"/>
+        <result column="created_by" property="createdBy"/>
+        <result column="updated_by" property="updatedBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, order_no, customer_id, customer_name, saler_id, saler_name, biz_date,
+        status, execute_status, total_qty, total_amount, discount_rate, discount_amount,
+        tax_amount, total_tax_amount, final_amount, received_amount, deposit_amount,
+        debt_amount, pay_type, remark, delete_flag, deleted_token,
+        created_by, updated_by, create_time, update_time
+    </sql>
+
+    <sql id="PageWhere">
+        WHERE o.delete_flag = '0'
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (
+                o.order_no LIKE CONCAT('%', #{query.keyword}, '%')
+                OR o.customer_name LIKE CONCAT('%', #{query.keyword}, '%')
+            )
+        </if>
+        <if test="query.customerId != null">
+            AND o.customer_id = #{query.customerId}
+        </if>
+        <if test="query.salerId != null">
+            AND o.saler_id = #{query.salerId}
+        </if>
+        <if test="query.status != null and query.status != ''">
+            AND o.status = #{query.status}
+        </if>
+        <if test="query.executeStatus != null and query.executeStatus != ''">
+            AND o.execute_status = #{query.executeStatus}
+        </if>
+        <if test="query.bizDateStart != null">
+            AND o.biz_date &gt;= #{query.bizDateStart}
+        </if>
+        <if test="query.bizDateEnd != null">
+            AND o.biz_date &lt; DATE_ADD(#{query.bizDateEnd}, INTERVAL 1 DAY)
+        </if>
+    </sql>
+
+    <select id="selectPage" resultType="com.erp.vo.SaleOrderListVO">
+        SELECT o.id,
+               o.order_no AS orderNo,
+               o.customer_id AS customerId,
+               o.customer_name AS customerName,
+               o.saler_id AS salerId,
+               o.saler_name AS salerName,
+               o.biz_date AS bizDate,
+               o.status,
+               o.execute_status AS executeStatus,
+               o.total_qty AS totalQty,
+               o.total_amount AS totalAmount,
+               o.tax_amount AS taxAmount,
+               o.total_tax_amount AS totalTaxAmount,
+               o.final_amount AS finalAmount,
+               o.received_amount AS receivedAmount,
+               o.debt_amount AS debtAmount,
+               o.remark,
+               o.create_time AS createTime
+        FROM sales_order o
+        <include refid="PageWhere"/>
+        ORDER BY o.biz_date DESC, o.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*) FROM sales_order o
+        <include refid="PageWhere"/>
+    </select>
+
+    <select id="selectById" resultMap="SaleOrderMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM sales_order
+        WHERE id = #{id} AND delete_flag = '0'
+    </select>
+
+    <select id="selectByIdForUpdate" resultMap="SaleOrderMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM sales_order
+        WHERE id = #{id} AND delete_flag = '0'
+        FOR UPDATE
+    </select>
+
+    <insert id="insert" parameterType="com.erp.entity.SaleOrder"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sales_order (
+            order_no, customer_id, customer_name, saler_id, saler_name, biz_date,
+            status, execute_status, total_qty, total_amount, discount_rate, discount_amount,
+            tax_amount, total_tax_amount, final_amount, received_amount, deposit_amount,
+            debt_amount, pay_type, remark, delete_flag, deleted_token,
+            created_by, updated_by, create_time, update_time
+        ) VALUES (
+            #{orderNo}, #{customerId}, #{customerName}, #{salerId}, #{salerName}, #{bizDate},
+            #{status}, #{executeStatus}, #{totalQty}, #{totalAmount}, #{discountRate}, #{discountAmount},
+            #{taxAmount}, #{totalTaxAmount}, #{finalAmount}, #{receivedAmount}, #{depositAmount},
+            #{debtAmount}, #{payType}, #{remark}, '0', '0',
+            #{createdBy}, #{updatedBy}, #{createTime}, #{updateTime}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.erp.entity.SaleOrder">
+        UPDATE sales_order
+        SET customer_id = #{customerId},
+            customer_name = #{customerName},
+            saler_id = #{salerId},
+            saler_name = #{salerName},
+            biz_date = #{bizDate},
+            discount_rate = #{discountRate},
+            discount_amount = #{discountAmount},
+            total_qty = #{totalQty},
+            total_amount = #{totalAmount},
+            tax_amount = #{taxAmount},
+            total_tax_amount = #{totalTaxAmount},
+            final_amount = #{finalAmount},
+            received_amount = #{receivedAmount},
+            deposit_amount = #{depositAmount},
+            debt_amount = #{debtAmount},
+            pay_type = #{payType},
+            remark = #{remark},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND delete_flag = '0' AND status = '0'
+    </update>
+
+    <update id="updateStatus">
+        UPDATE sales_order
+        SET status = #{toStatus},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND delete_flag = '0' AND status = #{fromStatus}
+    </update>
+
+    <update id="softDelete">
+        UPDATE sales_order
+        SET delete_flag = '1',
+            deleted_token = #{deletedToken},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND delete_flag = '0' AND status = '0'
+    </update>
+
+    <insert id="increaseSequence">
+        INSERT INTO sales_bill_sequence (biz_type, current_value, update_time)
+        VALUES (#{bizType}, 1, #{updateTime})
+        ON DUPLICATE KEY UPDATE
+            current_value = current_value + 1,
+            update_time = VALUES(update_time)
+    </insert>
+
+    <select id="selectSequence" resultType="java.lang.Long">
+        SELECT current_value FROM sales_bill_sequence WHERE biz_type = #{bizType}
+    </select>
+
+</mapper>

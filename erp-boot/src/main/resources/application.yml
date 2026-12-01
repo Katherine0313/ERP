@@ -30,6 +30,30 @@ spring:
       idle-timeout: 600000
       max-lifetime: 1800000
   # Redis：验证码存储与发送限频
+  # RabbitMQ：电商订单事件消费者。
+  # 本项目只引入 spring-rabbit，没有 spring-boot-starter-amqp，
+  # Spring Boot 的 RabbitAutoConfiguration 不会生效（不会自动连 Broker）。
+  # 只有 integration.ecommerce.event.enabled=true 时，EcommerceEventMqConfig
+  # 才会显式声明 ConnectionFactory、RabbitAdmin、ListenerContainerFactory 并连接。
+  # 下方 rabbitmq.host/port/username/password/virtual-host 由该配置类 @Value 读取；
+  # listener.simple.prefetch / retry.* 仅被 EcommerceEventMqConfig 的工厂方法消费，
+  # 其余 Boot AMQP 配置项（比如 publisher-confirm-type）本项目不生效。
+  rabbitmq:
+    host: ${RABBITMQ_HOST:127.0.0.1}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:erp}
+    password: ${RABBITMQ_PASSWORD:erp}
+    virtual-host: ${RABBITMQ_VHOST:/erp}
+    listener:
+      simple:
+        prefetch: 10
+        # 容器管理 ack：处理成功自动 ack，异常按下面重试，耗尽后拒绝并进死信队列
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-attempts: 3
+          initial-interval: 2000
+          multiplier: 2
   data:
     redis:
       host: ${REDIS_HOST:127.0.0.1}
@@ -89,7 +113,27 @@ logging:
 jwt:
   # 密钥，直接取 UTF-8 字节，长度决定 jjwt 自动选用的签名算法
   secret: ${JWT_SECRET}
-  # 令牌有效期（秒），默认 2 小时
-  expire: ${JWT_EXPIRE:7200}
+  # 令牌有效期（秒），默认 7天
+  expire: ${JWT_EXPIRE:604800}
+
+# 电商订单集成。enabled 只控制定时任务，管理员手动拉取/补单不受其限制。
+integration:
+  ecommerce:
+    event:
+      # 实时事件消费开关；关闭时不连 RabbitMQ，API 拉取与对账不受影响
+      enabled: ${ECOMMERCE_EVENT_ENABLED:false}
+    enabled: ${ECOMMERCE_INTEGRATION_ENABLED:false}
+    base-url: ${ECOMMERCE_BASE_URL:}
+    aftersale-base-url: ${ECOMMERCE_AFTERSALE_BASE_URL:http://aftersale-service:9005}
+    token: ${ORDER_INTEGRATION_TOKEN:}
+    source-system: ${ECOMMERCE_SOURCE_SYSTEM:ECOMMERCE}
+    default-customer-id: ${ECOMMERCE_DEFAULT_CUSTOMER_ID:}
+    saler-id: ${ECOMMERCE_SALER_ID:}
+    default-tax-rate: ${ECOMMERCE_DEFAULT_TAX_RATE:0}
+    auto-audit: ${ECOMMERCE_AUTO_AUDIT:false}
+    page-size: ${ECOMMERCE_PAGE_SIZE:100}
+    sync-interval-ms: ${ECOMMERCE_SYNC_INTERVAL_MS:60000}
+    retry-limit: ${ECOMMERCE_RETRY_LIMIT:10}
+    initial-cursor: ${ECOMMERCE_INITIAL_CURSOR:2000-01-01T00:00:00}
 
 

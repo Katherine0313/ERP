@@ -11,7 +11,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SERVER="${DEPLOY_HOST:-ecommerce}"
+SERVER="${DEPLOY_HOST:-erp}"
 REMOTE_BASE="${REMOTE_BASE:-/www/java/erp-boot}"
 SERVICE="erp-boot"
 
@@ -38,7 +38,7 @@ usage() {
   REGISTRY     完整镜像仓库路径（必填，或写在 deploy/.env）
                例如 ccr.ccs.tencentyun.com/erp-boot/erp
   TAG          镜像版本（默认：erp-日期-git短SHA）
-  DEPLOY_HOST  SSH 别名或 user@host（默认 ecommerce）
+  DEPLOY_HOST  SSH 别名或 user@host（默认 erp）
   REMOTE_BASE  服务器部署目录（默认 /www/java/erp-boot）
   PLATFORM     可选，如 linux/amd64
 

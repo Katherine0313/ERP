@@ -39,6 +39,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-webmvc</artifactId>
         </dependency>
+        <!-- RestClient.Builder 由 spring-boot-restclient 自动配置；Spring Boot 4.x 的 webmvc starter 不再传递引入 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-restclient</artifactId>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -62,6 +67,12 @@
             <groupId>org.mybatis.spring.boot</groupId>
             <artifactId>mybatis-spring-boot-starter</artifactId>
             <version>${mybatis-spring-boot.version}</version>
+        </dependency>
+        <!-- RabbitMQ：电商订单事件消费。Boot 4.2 的 amqp starter 面向新客户端，
+             经典 @RabbitListener 由 spring-rabbit 提供，连接与监听容器在 EcommerceEventMqConfig 显式配置。 -->
+        <dependency>
+            <groupId>org.springframework.amqp</groupId>
+            <artifactId>spring-rabbit</artifactId>
         </dependency>
         <!-- Redis：验证码存储 + 发送限频 -->
         <dependency>

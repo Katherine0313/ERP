@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.integration.ecommerce.mapper.SalesExternalOrderMapper">
+
+    <resultMap id="ExternalOrderMap" type="com.erp.integration.ecommerce.entity.SalesExternalOrder">
+        <id column="id" property="id"/>
+        <result column="source_system" property="sourceSystem"/>
+        <result column="source_order_id" property="sourceOrderId"/>
+        <result column="source_order_no" property="sourceOrderNo"/>
+        <result column="erp_order_id" property="erpOrderId"/>
+        <result column="source_status" property="sourceStatus"/>
+        <result column="source_updated_at" property="sourceUpdatedAt"/>
+        <result column="payload_hash" property="payloadHash"/>
+        <result column="biz_hash" property="bizHash"/>
+        <result column="sync_status" property="syncStatus"/>
+        <result column="last_action" property="lastAction"/>
+        <result column="last_action_time" property="lastActionTime"/>
+        <result column="retry_count" property="retryCount"/>
+        <result column="next_retry_time" property="nextRetryTime"/>
+        <result column="last_error" property="lastError"/>
+        <result column="raw_payload" property="rawPayload"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, source_system, source_order_id, source_order_no, erp_order_id,
+        source_status, source_updated_at, payload_hash, biz_hash, sync_status,
+        last_action, last_action_time, retry_count, next_retry_time, last_error,
+        raw_payload, create_time, update_time
+    </sql>
+
+    <sql id="PageWhere">
+        WHERE source_system = #{sourceSystem}
+        <if test="syncStatus != null and syncStatus != ''">
+            AND sync_status = #{syncStatus}
+        </if>
+        <if test="sourceOrderNo != null and sourceOrderNo != ''">
+            AND source_order_no LIKE CONCAT('%', #{sourceOrderNo}, '%')
+        </if>
+        <if test="startTime != null">
+            AND update_time &gt;= #{startTime}
+        </if>
+        <if test="endTime != null">
+            AND update_time &lt; #{endTime}
+        </if>
+    </sql>
+
+    <insert id="upsertSnapshot" parameterType="com.erp.integration.ecommerce.entity.SalesExternalOrder">
+        INSERT INTO sales_external_order (
+            source_system, source_order_id, source_order_no, source_status,
+            source_updated_at, payload_hash, biz_hash, sync_status, retry_count, raw_payload,
+            create_time, update_time
+        ) VALUES (
+            #{sourceSystem}, #{sourceOrderId}, #{sourceOrderNo}, #{sourceStatus},
+            #{sourceUpdatedAt}, #{payloadHash}, #{bizHash}, 'PENDING', 0, #{rawPayload},
+            #{createTime}, #{updateTime}
+        )
+        ON DUPLICATE KEY UPDATE
+            source_order_id = VALUES(source_order_id),
+            source_status = VALUES(source_status),
+            source_updated_at = VALUES(source_updated_at),
+            payload_hash = VALUES(payload_hash),
+            biz_hash = VALUES(biz_hash),
+            raw_payload = VALUES(raw_payload),
+            update_time = VALUES(update_time)
+    </insert>
+
+    <update id="updateSnapshot" parameterType="com.erp.integration.ecommerce.entity.SalesExternalOrder">
+        UPDATE sales_external_order
+        SET source_order_id = #{sourceOrderId},
+            source_status = #{sourceStatus},
+            source_updated_at = #{sourceUpdatedAt},
+            payload_hash = #{payloadHash},
+            biz_hash = #{bizHash},
+            raw_payload = #{rawPayload},
+            update_time = #{updateTime}
+        WHERE id = #{id}
+    </update>
+
+    <insert id="upsertFailure" parameterType="com.erp.integration.ecommerce.entity.SalesExternalOrder">
+        INSERT INTO sales_external_order (
+            source_system, source_order_id, source_order_no, source_status,
+            source_updated_at, payload_hash, biz_hash, sync_status, last_action, last_action_time,
+            retry_count, next_retry_time, last_error, raw_payload, create_time, update_time
+        ) VALUES (
+            #{sourceSystem}, #{sourceOrderId}, #{sourceOrderNo}, #{sourceStatus},
+            #{sourceUpdatedAt}, #{payloadHash}, #{bizHash}, #{syncStatus}, #{lastAction}, #{lastActionTime},
+            #{retryCount}, #{nextRetryTime}, #{lastError}, #{rawPayload}, #{createTime}, #{updateTime}
+        )
+        ON DUPLICATE KEY UPDATE
+            source_order_id = VALUES(source_order_id),
+            source_status = VALUES(source_status),
+            source_updated_at = VALUES(source_updated_at),
+            payload_hash = VALUES(payload_hash),
+            biz_hash = VALUES(biz_hash),
+            sync_status = VALUES(sync_status),
+            last_action = VALUES(last_action),
+            last_action_time = VALUES(last_action_time),
+            retry_count = VALUES(retry_count),
+            next_retry_time = VALUES(next_retry_time),
+            last_error = VALUES(last_error),
+            raw_payload = VALUES(raw_payload),
+            update_time = VALUES(update_time)
+    </insert>
+
+    <select id="selectById" resultMap="ExternalOrderMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM sales_external_order
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectBySourceOrderNoForUpdate" resultMap="ExternalOrderMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM sales_external_order
+        WHERE source_system = #{sourceSystem} AND source_order_no = #{sourceOrderNo}
+        LIMIT 1
+        FOR UPDATE
+    </select>
+
+    <select id="selectPage" resultMap="ExternalOrderMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM sales_external_order
+        <include refid="PageWhere"/>
+        ORDER BY update_time DESC, id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*)
+        FROM sales_external_order
+        <include refid="PageWhere"/>
+    </select>
+
+    <select id="countByStatus" resultType="com.erp.integration.ecommerce.dto.EcommerceSyncStatusCount">
+        SELECT sync_status AS syncStatus, COUNT(*) AS total
+        FROM sales_external_order
+        WHERE source_system = #{sourceSystem}
+        GROUP BY sync_status
+    </select>
+
+    <select id="selectBySourceOrderNos" resultMap="ExternalOrderMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM sales_external_order
+        WHERE source_system = #{sourceSystem}
+          AND source_order_no IN
+        <foreach collection="orderNos" item="orderNo" open="(" separator="," close=")">
+            #{orderNo}
+        </foreach>
+    </select>
+
+    <select id="selectCreatedBetween" resultMap="ExternalOrderMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM sales_external_order
+        WHERE source_system = #{sourceSystem}
+          AND create_time &gt;= #{startTime}
+          AND create_time &lt; #{endTime}
+    </select>
+
+    <update id="updateStatus">
+        UPDATE sales_external_order
+        SET sync_status = #{syncStatus},
+            retry_count = 0,
+            next_retry_time = NULL,
+            last_error = #{lastError},
+            update_time = #{updateTime}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateLastAction">
+        UPDATE sales_external_order
+        SET sync_status = #{syncStatus},
+            last_action = #{lastAction},
+            last_action_time = #{updateTime},
+            retry_count = 0,
+            next_retry_time = NULL,
+            last_error = #{lastError},
+            update_time = #{updateTime}
+        WHERE id = #{id}
+    </update>
+
+    <update id="markSuccess">
+        UPDATE sales_external_order
+        SET erp_order_id = #{erpOrderId},
+            sync_status = 'SUCCESS',
+            last_action = 'CREATED',
+            last_action_time = #{updateTime},
+            retry_count = 0,
+            next_retry_time = NULL,
+            last_error = NULL,
+            update_time = #{updateTime}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectDueRetries" resultMap="ExternalOrderMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM sales_external_order
+        WHERE source_system = #{sourceSystem}
+          AND sync_status = 'RETRY'
+          AND next_retry_time &lt;= #{now}
+          AND raw_payload IS NOT NULL
+        ORDER BY next_retry_time, id
+        LIMIT #{limit}
+    </select>
+</mapper>

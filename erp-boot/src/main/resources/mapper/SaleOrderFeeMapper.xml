@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.SaleOrderFeeMapper">
+
+    <select id="selectByOrderId" resultType="com.erp.vo.SaleOrderFeeVO">
+        SELECT fee_type AS feeType,
+               amount,
+               source
+        FROM sales_order_fee
+        WHERE order_id = #{orderId}
+        ORDER BY id
+    </select>
+
+    <insert id="batchInsert">
+        INSERT INTO sales_order_fee (order_id, fee_type, amount, source, create_time)
+        VALUES
+        <foreach collection="fees" item="it" separator=",">
+            (#{it.orderId}, #{it.feeType}, #{it.amount}, #{it.source}, #{it.createTime})
+        </foreach>
+    </insert>
+
+    <delete id="deleteByOrderId">
+        DELETE FROM sales_order_fee WHERE order_id = #{orderId}
+    </delete>
+
+</mapper>

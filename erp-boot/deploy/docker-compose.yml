@@ -47,8 +47,14 @@ services:
       REDIS_PORT: "6379"
     networks:
       - erp-net
+      # 加入电商 compose 网络：按容器名访问 gateway / aftersale-service
+      - ecommerce-net
 
 networks:
-  # 独立网络，不挤进电商的 java_my-net（服务器内存已偏紧）
+  # 独立网络，ERP 自身的 redis 与后端
   erp-net:
     driver: bridge
+  # 电商项目已存在的网络（COMPOSE_PROJECT_NAME=java），不归本项目管理
+  ecommerce-net:
+    external: true
+    name: java_my-net

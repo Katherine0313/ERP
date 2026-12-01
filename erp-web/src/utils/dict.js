@@ -1,7 +1,7 @@
 /**
- * 商品模块枚举字典。
+ * 业务枚举字典。
  *
- * 与后端 product 表、product_price 表的取值严格对应。
+ * 与后端表结构中的取值严格对应。
  */
 
 /** 商品状态：0草稿 1启用 2停售 3淘汰 */
@@ -44,6 +44,47 @@ export const YES_NO = [
 
 /** SKU 笛卡尔积组合数上限，与后端 ProductServiceImpl.MAX_SKU_COUNT 保持一致 */
 export const MAX_SKU_COUNT = 50
+
+/** 客户类型：1企业客户 2个人客户 */
+export const CUSTOMER_TYPE = [
+    { value: '1', label: '企业客户', color: 'blue' },
+    { value: '2', label: '个人客户', color: 'purple' },
+]
+
+/** 客户等级，与后端 CustomerServiceImpl.CUSTOMER_LEVELS 保持一致 */
+export const CUSTOMER_LEVEL = [
+    { value: '普通', label: '普通' },
+    { value: '银卡', label: '银卡' },
+    { value: '金卡', label: '金卡' },
+    { value: '钻石', label: '钻石' },
+]
+
+/** 销售订单状态：0草稿 1已审核 2已作废 */
+export const ORDER_STATUS = {
+    '0': { text: '草稿', color: 'default' },
+    '1': { text: '已审核', color: 'blue' },
+    '2': { text: '已作废', color: 'red' },
+}
+
+/** 销售退货状态：0草稿 1已审核 2已作废 */
+export const RETURN_STATUS = {
+    '0': { text: '草稿', color: 'default' },
+    '1': { text: '已审核', color: 'blue' },
+    '2': { text: '已作废', color: 'red' },
+}
+
+/** 退货来源：MANUAL手工 ECOMMERCE电商退款 */
+export const RETURN_SOURCE_TYPE = {
+    MANUAL: '手工',
+    ECOMMERCE: '电商退款',
+}
+
+/** 收款方式：1现付 2记账 3预收 */
+export const PAY_TYPE = {
+    '1': '现付',
+    '2': '记账',
+    '3': '预收',
+}
 
 /**
  * 按字典取值对应的标签。

@@ -1,0 +1,65 @@
+package com.erp.integration.ecommerce.controller;
+
+import com.erp.common.result.PageResult;
+import com.erp.common.result.Result;
+import com.erp.integration.ecommerce.config.EcommerceIntegrationProperties;
+import com.erp.integration.ecommerce.entity.SalesSyncReconcile;
+import com.erp.integration.ecommerce.mapper.SalesSyncReconcileMapper;
+import com.erp.integration.ecommerce.service.EcommerceReconcileService;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.time.LocalDate;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/admin/sale/integration/ecommerce/reconcile")
+public class EcommerceReconcileController {
+
+    private final EcommerceIntegrationProperties properties;
+    private final EcommerceReconcileService reconcileService;
+    private final SalesSyncReconcileMapper reconcileMapper;
+
+    public EcommerceReconcileController(EcommerceIntegrationProperties properties,
+                                        EcommerceReconcileService reconcileService,
+                                        SalesSyncReconcileMapper reconcileMapper) {
+        this.properties = properties;
+        this.reconcileService = reconcileService;
+        this.reconcileMapper = reconcileMapper;
+    }
+
+    @PostMapping
+    public Result<SalesSyncReconcile> reconcile(
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        LocalDate target = date == null ? LocalDate.now().minusDays(1) : date;
+        return Result.success(reconcileService.reconcile(target));
+    }
+
+    @GetMapping("/runs")
+    public Result<PageResult<SalesSyncReconcile>> runs(
+            @RequestParam(defaultValue = "1") int pageNum,
+            @RequestParam(defaultValue = "20") int pageSize) {
+        int page = Math.max(1, pageNum);
+        int size = Math.max(1, Math.min(pageSize, 100));
+        long total = reconcileMapper.countPage(properties.getSourceSystem());
+        List<SalesSyncReconcile> records = total == 0
+                ? List.of()
+                : reconcileMapper.selectPage(properties.getSourceSystem(), (page - 1) * size, size);
+        return Result.success(PageResult.of(total, records));
+    }
+
+    @GetMapping("/runs/{id}")
+    public Result<SalesSyncReconcile> run(@PathVariable Long id) {
+        SalesSyncReconcile record = reconcileMapper.selectById(id);
+        if (record == null) {
+            return Result.error(404, "对账记录不存在");
+        }
+        return Result.success(record);
+    }
+}
