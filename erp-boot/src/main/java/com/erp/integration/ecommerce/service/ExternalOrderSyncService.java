@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 
 @Service
@@ -102,14 +103,19 @@ public class ExternalOrderSyncService {
         }
 
         Integer sourceStatus = order.getOrderStatus();
-        if (sourceStatus != null && (sourceStatus == 1 || sourceStatus == 6)) {
+        boolean paid = order.getPayAt() != null;
+        if (sourceStatus != null && sourceStatus == 1) {
             return finishWithoutCreate(current, EcommerceSyncStatus.IGNORED, null);
         }
-        if (sourceStatus != null && sourceStatus == 7) {
-            return finishWithoutCreate(current, EcommerceSyncStatus.MANUAL,
-                    "电商订单已退款，转人工处理");
+        if (sourceStatus != null && sourceStatus == 6 && !paid) {
+            return finishWithoutCreate(current, EcommerceSyncStatus.IGNORED, null);
         }
-        if (sourceStatus == null || (sourceStatus != 3 && sourceStatus != 4 && sourceStatus != 5)) {
+        if (sourceStatus != null && sourceStatus == 7 && !paid) {
+            return finishWithoutCreate(current, EcommerceSyncStatus.MANUAL,
+                    "电商订单已退款且缺少支付时间，转人工处理");
+        }
+        if (sourceStatus == null || (sourceStatus != 3 && sourceStatus != 4 && sourceStatus != 5
+                && sourceStatus != 6 && sourceStatus != 7)) {
             return finishWithoutCreate(current, EcommerceSyncStatus.MANUAL,
                     "不支持的电商订单状态：" + sourceStatus);
         }
@@ -152,10 +158,15 @@ public class ExternalOrderSyncService {
             return markAction(current, EcommerceSyncStatus.MANUAL, EcommerceSyncAction.MANUAL,
                     "电商订单状态为空", now);
         }
+        boolean paid = order.getPayAt() != null;
         return switch (sourceStatus) {
-            case 6 -> handleCancel(current, now);
-            case 7 -> markAction(current, EcommerceSyncStatus.MANUAL, EcommerceSyncAction.MANUAL,
-                    "电商订单已退款，转人工处理", now);
+            case 6 -> paid
+                    ? keepPaidOrder(current, now, "电商订单已取消（已支付），保留ERP订单用于退货冲减")
+                    : handleCancel(current, now);
+            case 7 -> paid
+                    ? keepPaidOrder(current, now, "电商订单已退款（已支付），保留ERP订单用于退货冲减")
+                    : markAction(current, EcommerceSyncStatus.MANUAL, EcommerceSyncAction.MANUAL,
+                            "电商订单已退款且缺少支付时间，转人工处理", now);
             case 3, 4, 5 -> handleContentChange(order, current, now);
             default -> markAction(current, EcommerceSyncStatus.MANUAL, EcommerceSyncAction.MANUAL,
                     "不支持的电商订单状态：" + sourceStatus, now);
@@ -238,6 +249,13 @@ public class ExternalOrderSyncService {
         externalOrderMapper.updateLastAction(current.getId(), status, action,
                 truncateError(message), now);
         return EcommerceSyncResult.of(current.getSourceOrderNo(), status, current.getErpOrderId(), message);
+    }
+
+    /**
+     * 已支付订单在电商侧取消/退款后，ERP 订单不再自动作废，保留为已审核用于退货冲减。
+     */
+    private EcommerceSyncResult keepPaidOrder(SalesExternalOrder current, LocalDateTime now, String message) {
+        return markAction(current, EcommerceSyncStatus.SUCCESS, null, message, now);
     }
 
     private SaleOrderSaveDTO buildSaleOrder(EcommerceOrder order) {
@@ -384,10 +402,6 @@ public class ExternalOrderSyncService {
             if (insuranceFee != null && insuranceFee.compareTo(BigDecimal.ZERO) < 0) {
                 throw ExternalOrderBusinessException.manual("商品保险费不能为负数");
             }
-            String afterSaleStatus = trimToNull(item.getAfterSaleStatus());
-            if (afterSaleStatus != null && !"none".equalsIgnoreCase(afterSaleStatus)) {
-                throw ExternalOrderBusinessException.manual("第一阶段不支持含售后状态的电商订单");
-            }
         }
     }
 
@@ -441,7 +455,28 @@ public class ExternalOrderSyncService {
         if (sourceRemark != null) {
             remark += "；" + sourceRemark;
         }
+        String afterSale = collectAfterSaleStatus(order.getItems());
+        if (afterSale != null) {
+            remark += "；含售后：" + afterSale;
+        }
         return remark.length() <= 500 ? remark : remark.substring(0, 500);
+    }
+
+    private String collectAfterSaleStatus(List<EcommerceOrderItem> items) {
+        if (items == null || items.isEmpty()) {
+            return null;
+        }
+        LinkedHashSet<String> statuses = new LinkedHashSet<>();
+        for (EcommerceOrderItem item : items) {
+            if (item == null) {
+                continue;
+            }
+            String status = trimToNull(item.getAfterSaleStatus());
+            if (status != null && !"none".equalsIgnoreCase(status)) {
+                statuses.add(status);
+            }
+        }
+        return statuses.isEmpty() ? null : String.join("/", statuses);
     }
 
     private void requirePositive(BigDecimal value, String fieldName) {
