@@ -2,9 +2,12 @@ import { createRouter, createWebHistory, RouterView } from 'vue-router'
 import {
   ApiOutlined,
   AppstoreOutlined,
+  DatabaseOutlined,
   DeploymentUnitOutlined,
   HomeOutlined,
   IdcardOutlined,
+  LineChartOutlined,
+  RollbackOutlined,
   ShopOutlined,
   ShoppingCartOutlined,
   ShoppingOutlined,
@@ -133,6 +136,39 @@ const router = createRouter({
               name: 'EcommerceSync',
               meta: { title: '电商同步', icon: SyncOutlined, showInMenu: true },
               component: () => import('@/pages/sale/EcommerceSyncList.vue'),
+            },
+          ],
+        },
+        {
+          path: 'retail',
+          name: 'Retail',
+          redirect: '/layout/retail/order',
+          component: RouterView,
+          meta: { title: '零售管理', icon: ShopOutlined, showInMenu: true },
+          children: [
+            {
+              path: 'order',
+              name: 'RetailOrder',
+              meta: { title: '零售开单', icon: ShoppingOutlined, showInMenu: true },
+              component: () => import('@/pages/retail/RetailOrderList.vue'),
+            },
+            {
+              path: 'return',
+              name: 'RetailReturn',
+              meta: { title: '零售退货', icon: RollbackOutlined, showInMenu: true },
+              component: () => import('@/pages/retail/RetailReturnList.vue'),
+            },
+            {
+              path: 'stock',
+              name: 'RetailStock',
+              meta: { title: '零售库存', icon: DatabaseOutlined, showInMenu: true },
+              component: () => import('@/pages/retail/RetailStockList.vue'),
+            },
+            {
+              path: 'report',
+              name: 'RetailReport',
+              meta: { title: '零售统计', icon: LineChartOutlined, showInMenu: true },
+              component: () => import('@/pages/retail/RetailReport.vue'),
             },
           ],
         }

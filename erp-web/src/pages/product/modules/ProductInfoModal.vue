@@ -17,11 +17,12 @@ import {
   YES_NO,
 } from '@/utils/dict.js'
 import { AMOUNT_PRECISION, TAX_RATE_PRECISION } from '@/utils/number.js'
+import CategoryTreeSelect from '@/component/CategoryTreeSelect.vue'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
   productId: { type: [Number, String], default: null },
-  categoryOptions: { type: Array, default: () => [] },
+  categoryTree: { type: Array, default: () => [] },
 })
 
 const emit = defineEmits(['update:visible', 'saved'])
@@ -416,12 +417,10 @@ async function onSubmit() {
             </a-col>
             <a-col :span="8">
               <a-form-item label="商品类目">
-                <a-select
+                <CategoryTreeSelect
                     v-model:value="form.categoryId"
+                    :tree-data="categoryTree"
                     placeholder="请选择类目"
-                    allow-clear
-                    show-search
-                    :options="categoryOptions.map(item => ({ value: item.id, label: item.name }))"
                 />
               </a-form-item>
             </a-col>

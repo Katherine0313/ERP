@@ -8,7 +8,8 @@ import {
   pageProduct,
   updateProductStatus,
 } from '@/api/product/product.js'
-import { listCategory } from '@/api/product/category.js'
+import { treeCategory } from '@/api/product/category.js'
+import CategoryTreeSelect from '@/component/CategoryTreeSelect.vue'
 import { useListPage } from '@/composables/useListPage.js'
 import { PRODUCT_STATUS } from '@/utils/dict.js'
 import { formatAmount, formatQuantity } from '@/utils/number.js'
@@ -17,12 +18,12 @@ import ProductImportModal from './modules/ProductImportModal.vue'
 import ProductBatchEditModal from './modules/ProductBatchEditModal.vue'
 import ProductBatchNumberModal from './modules/ProductBatchNumberModal.vue'
 
-// ---------------- 下拉选项 ----------------
-const categoryOptions = ref([])
+// ---------------- 类目树 ----------------
+const categoryTree = ref([])
 
-async function loadCategoryOptions() {
-    const res = await listCategory()
-    categoryOptions.value = res.data.data
+async function loadCategoryTree() {
+    const res = await treeCategory()
+    categoryTree.value = res.data.data
 }
 
 // ---------------- 列表 ----------------
@@ -239,7 +240,7 @@ function statusLabel(status) {
 }
 
 onMounted(() => {
-    loadCategoryOptions()
+    loadCategoryTree()
     loadColumnSetting()
     load()
 })
@@ -267,13 +268,11 @@ onMounted(() => {
         />
       </a-form-item>
       <a-form-item label="类目">
-        <a-select
+        <CategoryTreeSelect
             v-model:value="query.categoryId"
+            :tree-data="categoryTree"
             placeholder="全部类目"
-            allow-clear
-            show-search
-            style="width: 160px"
-            :options="categoryOptions.map(item => ({ value: item.id, label: item.name }))"
+            width="180px"
         />
       </a-form-item>
       <a-form-item>
@@ -376,7 +375,7 @@ onMounted(() => {
     <ProductInfoModal
         v-model:visible="modalVisible"
         :product-id="editingId"
-        :category-options="categoryOptions"
+        :category-tree="categoryTree"
         @saved="onSaved"
     />
     <ProductImportModal
@@ -386,7 +385,7 @@ onMounted(() => {
     <ProductBatchEditModal
         v-model:visible="batchEditVisible"
         :ids="selectedRowKeys"
-        :category-options="categoryOptions"
+        :category-tree="categoryTree"
         @saved="onBatchSaved"
     />
     <ProductBatchNumberModal
@@ -398,10 +397,8 @@ onMounted(() => {
   </a-card>
 </template>
 
-<style scoped>
-.toolbar {
-  margin-bottom: 12px;
-}
+<style >
+
 
 .pager {
   margin-top: 16px;

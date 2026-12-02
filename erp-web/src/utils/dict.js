@@ -86,6 +86,45 @@ export const PAY_TYPE = {
     '3': '预收',
 }
 
+/** 零售单状态：0草稿 1已审核 2已作废，与 retail_order.status 一致 */
+export const RETAIL_ORDER_STATUS = {
+    '0': { text: '草稿', color: 'default' },
+    '1': { text: '已审核', color: 'blue' },
+    '2': { text: '已作废', color: 'red' },
+}
+
+/** 零售收款方式，与后端 RetailOrderServiceImpl 的 payMethod 白名单一致 */
+export const RETAIL_PAY_METHOD = {
+    CASH: '现金',
+    WECHAT: '微信',
+    ALIPAY: '支付宝',
+    CARD: '银行卡',
+}
+
+/** 零售退货单状态：0草稿 1已审核 2已作废，与 retail_return.status 一致 */
+export const RETAIL_RETURN_STATUS = {
+    '0': { text: '草稿', color: 'default' },
+    '1': { text: '已审核', color: 'blue' },
+    '2': { text: '已作废', color: 'red' },
+}
+
+/** 零售退款方式，与后端 RetailReturnServiceImpl 的白名单一致 */
+export const RETAIL_REFUND_METHOD = {
+    CASH: '现金',
+    WECHAT: '微信',
+    ALIPAY: '支付宝',
+    CARD: '银行卡',
+}
+
+/** 零售库存流水业务类型，与 retail_stock_flow.biz_type 一致 */
+export const RETAIL_STOCK_BIZ_TYPE = {
+    RETAIL_SALE: '零售出库',
+    RETAIL_RETURN: '退货入库',
+    RETAIL_RETURN_REVERSE: '退货反审核',
+    OPENING: '期初',
+    ADJUST: '调整',
+}
+
 /**
  * 按字典取值对应的标签。
  */
