@@ -3,11 +3,12 @@ import { ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import { batchEditProduct } from '@/api/product/product.js'
 import { PRODUCT_STATUS } from '@/utils/dict.js'
+import CategoryTreeSelect from '@/component/CategoryTreeSelect.vue'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
   ids: { type: Array, default: () => [] },
-  categoryOptions: { type: Array, default: () => [] },
+  categoryTree: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['update:visible', 'saved'])
 
@@ -89,12 +90,10 @@ async function onSubmit() {
     />
     <a-form ref="formRef" :model="form" layout="vertical">
       <a-form-item label="商品类目">
-        <a-select
+        <CategoryTreeSelect
             v-model:value="form.categoryId"
+            :tree-data="categoryTree"
             placeholder="不修改则留空"
-            allow-clear
-            show-search
-            :options="categoryOptions.map(item => ({ value: item.id, label: item.name }))"
         />
       </a-form-item>
       <a-form-item label="状态">

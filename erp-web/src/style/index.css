@@ -5,3 +5,6 @@ html, body {
 body {
     min-height:100vh;
 }
+.toolbar {
+    margin:12px 0;
+}

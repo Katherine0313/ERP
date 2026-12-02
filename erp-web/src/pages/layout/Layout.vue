@@ -3,19 +3,7 @@ import { computed, ref, watch } from 'vue'
 import Header from './Header.vue'
 import SideMenu from '@/pages/layout/SideMenu.vue'
 import Footer from '@/pages/layout/Footer.vue'
-
-const themePresets = [
-  { key: 'light', title: '亮色模式', headerColor: '#1890ff', siderColor: '#ffffff', menuTheme: 'light' },
-  { key: 'side-dark', title: '侧边暗色菜单', headerColor: '#1890ff', siderColor: '#001129', menuTheme: 'dark' },
-  { key: 'header-dark', title: '顶部暗色菜单', headerColor: '#001129', siderColor: '#ffffff', menuTheme: 'light' },
-  { key: 'vscode', title: 'VSCode风', headerColor: '#23272e', siderColor: '#181a1f', menuTheme: 'dark' },
-  { key: 'idea', title: 'IDEA风', headerColor: '#2b2b2b', siderColor: '#3c3f41', menuTheme: 'dark' },
-  { key: 'green', title: '墨绿风', headerColor: '#013a54', siderColor: '#012c40', menuTheme: 'dark' },
-  { key: 'pink', title: '芭比粉', headerColor: '#b6266d', siderColor: '#8c1b52', menuTheme: 'dark' },
-  { key: 'purple', title: '暗夜紫', headerColor: '#361f68', siderColor: '#27164a', menuTheme: 'dark' },
-  { key: 'china', title: '中国红', headerColor: '#e60000', siderColor: '#b80000', menuTheme: 'dark' },
-  { key: 'orange', title: '活力橙', headerColor: '#b1740d', siderColor: '#855a0a', menuTheme: 'dark' },
-]
+import { themePresets } from '@/component/themePresets.js'
 
 const savedTheme = localStorage.getItem('erp-layout-theme')
 const selectedTheme = ref(themePresets.some(item => item.key === savedTheme) ? savedTheme : 'light')
@@ -27,29 +15,40 @@ watch(selectedTheme, value => {
 </script>
 
 <template>
-  <a-layout :style="{ '--erp-header-bg': currentTheme.headerColor }">
-    <a-layout-header>
-      <Header v-model:theme="selectedTheme" :theme-presets="themePresets" />
-    </a-layout-header>
-    <a-layout>
-      <a-layout-sider width="200" :style="{ background: currentTheme.siderColor }">
-        <SideMenu :menu-theme="currentTheme.menuTheme" />
-      </a-layout-sider>
-      <a-layout-content>
-        <router-view />
-      </a-layout-content>
+    <a-layout class="app-layout" :style="{ '--erp-header-bg': currentTheme.headerColor }" >
+      <a-layout-header>
+        <Header v-model:theme="selectedTheme" :theme-presets="themePresets" />
+      </a-layout-header>
+      <a-layout class="app-main">
+        <a-layout-sider width="200" :style="{ background: currentTheme.siderColor }">
+          <SideMenu :menu-theme="currentTheme.menuTheme" />
+        </a-layout-sider>
+        <a-layout-content>
+          <router-view />
+        </a-layout-content>
+      </a-layout>
+      <a-layout-footer>
+        <Footer />
+      </a-layout-footer>
     </a-layout>
-    <a-layout-footer>
-      <Footer />
-    </a-layout-footer>
-  </a-layout>
-
 </template>
 
-<style scoped>
-:deep(.ant-layout-header){
-  padding:0;
-  background: none;
+<style>
+/* 覆盖 antd 默认 header：64px 高、#001529 深色背景、左右 50px padding。
+   原先在非 scoped 样式里写 :deep() 不生效，底层深色背景会从上下和两侧露出，形成色带。 */
+.ant-layout-header {
+  padding: 0;
+  height: 56px;
+  line-height: 56px;
+  background: var(--erp-header-bg);
 }
 
+/* 让内容区撑满视口高度，页脚被顶到底部；内容超高时页脚自然跟在后面 */
+.app-layout {
+  min-height: 100vh;
+}
+.app-main {
+  flex: 1 1 auto;
+  min-height: 0;
+}
 </style>

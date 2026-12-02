@@ -2,6 +2,7 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import Antd from 'ant-design-vue'
 import 'ant-design-vue/dist/antd.css' // 全量样式（含 reset）
+import './style/index.css' // 全局自定义样式
 import dayjs from 'dayjs'
 import 'dayjs/locale/zh-cn'
 

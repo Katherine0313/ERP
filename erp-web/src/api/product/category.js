@@ -41,3 +41,10 @@ export function updateCategory(id, data) {
 export function deleteCategory(id) {
     return request.delete(`/api/admin/product/category/${id}`)
 }
+
+/**
+ * 批量删除商品类目（ids 为逗号分隔的 id）
+ */
+export function batchDeleteCategory(ids) {
+    return request.delete('/api/admin/product/category/batch', { params: { ids } })
+}
