@@ -41,8 +41,8 @@ export function request(url, data = {}, method = 'GET', auth = true) {
 			header,
 			timeout: TIMEOUT,
 			success: (res) => {
-				// 登录态失效：清 token 并跳转登录页
-				if (res.statusCode === 401) {
+				// 登录态失效：清 token 并跳转登录页（登录接口本身不触发，避免把“密码错误”当成过期）
+				if (res.statusCode === 401 && auth) {
 					uni.removeStorageSync(TOKEN_KEY);
 					uni.showToast({
 						title: '登录已过期，请重新登录',
@@ -50,7 +50,7 @@ export function request(url, data = {}, method = 'GET', auth = true) {
 					});
 					// 延迟跳转，让提示先展示出来
 					setTimeout(() => {
-						uni.reLaunch({ url: '/pages/login/login' });
+						uni.reLaunch({ url: '/pages/auth/login' });
 					}, 800);
 					return reject(new Error('unauthorized'));
 				}
