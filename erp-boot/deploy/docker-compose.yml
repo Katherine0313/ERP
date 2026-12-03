@@ -40,6 +40,10 @@ services:
     ports:
       # 只暴露给宿主机宝塔 nginx；公网只开 80/443
       - "127.0.0.1:8082:8082"
+    volumes:
+      # 上传的图片/视频持久化到宿主机，容器重建不丢；
+      # 对应后端 CorsConfig 的 /image/** -> file:./upload/（容器内 WORKDIR=/app）
+      - ./upload:/app/upload
     environment:
       JAVA_OPTS: "-Xms128m -Xmx512m -XX:MaxMetaspaceSize=192m -XX:ReservedCodeCacheSize=64m -Xss256k -XX:+UseSerialGC -Duser.timezone=Asia/Shanghai"
       # Redis 走 Docker 内网容器名，不走宿主机端口

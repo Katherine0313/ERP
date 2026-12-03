@@ -17,13 +17,14 @@ import java.util.Map;
 public class JwtUtil {
 
     /**
-     * 身份类型：用户/顾客（小程序 / PC 端共用）
-     */
-    public static final String TYPE_USER = "user";
-    /**
-     * 身份类型：后台管理员（预留，后台管理系统接入后使用）
+     * 身份类型：后台管理员（Web 管理系统与 App 共用同一账号体系）
      */
     public static final String TYPE_ADMIN = "admin";
+
+    /** 端标识：Web 管理系统 */
+    public static final String PLATFORM_WEB = "web";
+    /** 端标识：App */
+    public static final String PLATFORM_APP = "app";
 
     private final JwtProperties jwtProperties;
     private final SecretKey secretKey;
@@ -35,15 +36,18 @@ public class JwtUtil {
                 jwtProperties.getSecret().getBytes(StandardCharsets.UTF_8));
     }
 
-    /** 签发管理员令牌，claims 含头像 URL，前端解 payload 直接用 */
+    /** 签发管理员令牌，claims 含头像 URL、改价权限与端标识，前端解 payload 直接用 */
     public String generateAdminToken(Long adminId, String username,
                                      List<String> roles, List<String> permissions,
-                                     String sid, String adminAvatar){
+                                     String sid, String adminAvatar, boolean canModifyPrice,
+                                     String platform){
         Map<String, Object> extraClaims = new HashMap<>();
         extraClaims.put("id", adminId);
         extraClaims.put("username", username);
         extraClaims.put("roles", roles == null ? List.of() : roles);
         extraClaims.put("permissions", permissions == null ? List.of() : permissions);
+        extraClaims.put("canModifyPrice", canModifyPrice);
+        extraClaims.put("platform", platform == null ? PLATFORM_WEB : platform);
         // 个人头像 URL：顶栏头像直接解 JWT payload 用
         if (adminAvatar != null && !adminAvatar.isBlank()) {
             extraClaims.put("adminAvatar", adminAvatar);

@@ -18,7 +18,7 @@ public interface ProductAttributeRelMapper {
     /** 新增关联 */
     int insert(@Param("productId") Long productId,
                @Param("groupId") Long groupId,
-               @Param("sort") String sort,
+               @Param("sort") Integer sort,
                @Param("createdBy") Long createdBy,
                @Param("createTime") LocalDateTime createTime);
 

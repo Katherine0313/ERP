@@ -32,6 +32,14 @@ public interface CustomerMapper {
                     @Param("name") String name,
                     @Param("excludeId") Long excludeId);
 
+    /** 租户内排序值是否重复（排除自身） */
+    int countBySort(@Param("tenantId") Long tenantId,
+                    @Param("sort") Integer sort,
+                    @Param("excludeId") Long excludeId);
+
+    /** 租户内最大排序值，用于留空时自动排到末尾 */
+    int selectMaxSort(@Param("tenantId") Long tenantId);
+
     int countByCustomerNo(@Param("tenantId") Long tenantId,
                           @Param("customerNo") String customerNo,
                           @Param("excludeId") Long excludeId);

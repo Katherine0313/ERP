@@ -6,6 +6,8 @@ import com.erp.common.result.PageResult;
 import com.erp.dto.CustomerQueryDTO;
 import com.erp.dto.CustomerSaveDTO;
 import com.erp.entity.Customer;
+import com.erp.entity.CustomerChannel;
+import com.erp.mapper.CustomerChannelMapper;
 import com.erp.mapper.CustomerMapper;
 import com.erp.service.CustomerService;
 import com.erp.vo.CustomerDetailVO;
@@ -41,17 +43,24 @@ public class CustomerServiceImpl implements CustomerService {
     private static final Pattern TAX_NUM_PATTERN =
             Pattern.compile("^[0-9A-HJ-NPQRTUWXY]{2}\\d{6}[0-9A-HJ-NPQRTUWXY]{10}$");
     private static final Set<String> CUSTOMER_LEVELS = Set.of("普通", "银卡", "金卡", "钻石");
+    /** 客户分类：与前端 utils/dict.js 的 CUSTOMER_CATEGORY 保持一致，不建字典表。 */
+    private static final Set<String> CUSTOMER_CATEGORIES = Set.of("RETAIL", "WHOLESALE", "CORP", "INTERNAL");
+    /** 渠道账号渠道值，与 CustomerChannelServiceImpl.CHANNELS 保持一致。 */
+    private static final Set<String> CHANNEL_VALUES = Set.of("ECOMMERCE", "POS", "MANUAL");
     private static final String[] EXCEL_HEADERS = {
-            "客户名称", "客户编号", "客户类型", "公司全称", "法定代表人", "纳税人识别号",
+            "客户名称", "客户编号", "客户类型", "客户分类", "公司全称", "法定代表人", "纳税人识别号",
             "客户等级", "联系人", "手机号码", "联系电话", "电子邮箱", "传真", "地址",
             "邮政编码", "开户行", "银行账号", "期初应收", "税率(%)", "备注", "排序", "状态"
     };
     private static final int[] EXCEL_WIDTHS = {
-            24, 16, 12, 30, 14, 22, 12, 14, 18, 18, 24, 18, 36, 12, 24, 24, 14, 12, 30, 10, 10
+            24, 16, 12, 14, 30, 14, 22, 12, 14, 18, 18, 24, 18, 36, 12, 24, 24, 14, 12, 30, 10, 10
     };
 
     @Resource
     private CustomerMapper customerMapper;
+
+    @Resource
+    private CustomerChannelMapper customerChannelMapper;
 
     @Override
     public PageResult<CustomerListVO> page(CustomerQueryDTO query) {
@@ -85,6 +94,7 @@ public class CustomerServiceImpl implements CustomerService {
         normalizeAndValidate(customer);
         Long tenantId = currentTenantId();
         checkNameUnique(tenantId, customer.getName(), null);
+        customer.setSort(resolveSort(tenantId, customer.getSort(), null, null));
 
         LocalDateTime now = LocalDateTime.now();
         Long userId = currentUserId();
@@ -104,6 +114,7 @@ public class CustomerServiceImpl implements CustomerService {
         Customer customer = fromDTO(dto);
         normalizeAndValidate(customer);
         checkNameUnique(existing.getTenantId(), customer.getName(), id);
+        customer.setSort(resolveSort(existing.getTenantId(), customer.getSort(), id, existing.getSort()));
 
         customer.setId(id);
         customer.setTenantId(existing.getTenantId());
@@ -235,6 +246,7 @@ public class CustomerServiceImpl implements CustomerService {
         customer.setName(cellText(row, headerMap, "客户名称"));
         customer.setCustomerNo(trimToNull(cellText(row, headerMap, "客户编号")));
         customer.setCustomerType(parseCustomerType(cellText(row, headerMap, "客户类型")));
+        customer.setCustomerCategory(parseCustomerCategory(cellText(row, headerMap, "客户分类")));
         customer.setCompanyName(cellText(row, headerMap, "公司全称"));
         customer.setLegalPerson(cellText(row, headerMap, "法定代表人"));
         customer.setTaxNum(cellText(row, headerMap, "纳税人识别号"));
@@ -263,6 +275,7 @@ public class CustomerServiceImpl implements CustomerService {
             }
         }
         checkNameUnique(tenantId, customer.getName(), null);
+        customer.setSort(resolveSort(tenantId, customer.getSort(), null, null));
 
         LocalDateTime now = LocalDateTime.now();
         Long userId = currentUserId();
@@ -290,24 +303,25 @@ public class CustomerServiceImpl implements CustomerService {
             setText(sample, 0, "示例客户", styles.text());
             setText(sample, 1, "", styles.text());
             setText(sample, 2, "企业客户", styles.center());
-            setText(sample, 3, "示例网络科技有限公司", styles.text());
-            setText(sample, 4, "张三", styles.text());
-            setText(sample, 5, "91330106MA27X0K43A", styles.text());
-            setText(sample, 6, "普通", styles.center());
-            setText(sample, 7, "李四", styles.text());
-            setText(sample, 8, "13800000000", styles.text());
-            setText(sample, 9, "0571-00000000", styles.text());
-            setText(sample, 10, "demo@example.com", styles.text());
-            setText(sample, 11, "", styles.text());
-            setText(sample, 12, "杭州市示例路1号", styles.text());
-            setText(sample, 13, "310000", styles.center());
-            setText(sample, 14, "示例银行", styles.text());
-            setText(sample, 15, "3301000000000000", styles.text());
-            setDecimal(sample, 16, BigDecimal.ZERO, styles.amount());
-            setDecimal(sample, 17, new BigDecimal("13"), styles.quantity());
-            setText(sample, 18, "示例行，导入前请删除", styles.text());
-            setInteger(sample, 19, 0, styles.center());
-            setText(sample, 20, "启用", styles.center());
+            setText(sample, 3, "零售散客", styles.center());
+            setText(sample, 4, "示例网络科技有限公司", styles.text());
+            setText(sample, 5, "张三", styles.text());
+            setText(sample, 6, "91330106MA27X0K43A", styles.text());
+            setText(sample, 7, "普通", styles.center());
+            setText(sample, 8, "李四", styles.text());
+            setText(sample, 9, "13800000000", styles.text());
+            setText(sample, 10, "0571-00000000", styles.text());
+            setText(sample, 11, "demo@example.com", styles.text());
+            setText(sample, 12, "", styles.text());
+            setText(sample, 13, "杭州市示例路1号", styles.text());
+            setText(sample, 14, "310000", styles.center());
+            setText(sample, 15, "示例银行", styles.text());
+            setText(sample, 16, "3301000000000000", styles.text());
+            setDecimal(sample, 17, BigDecimal.ZERO, styles.amount());
+            setDecimal(sample, 18, new BigDecimal("13"), styles.quantity());
+            setText(sample, 19, "示例行，导入前请删除", styles.text());
+            setInteger(sample, 20, 0, styles.center());
+            setText(sample, 21, "启用", styles.center());
 
             XSSFSheet help = workbook.createSheet("填写说明");
             String[][] notes = {
@@ -315,12 +329,13 @@ public class CustomerServiceImpl implements CustomerService {
                     {"客户名称", "必填", "租户内唯一；与已有客户重复时该行失败"},
                     {"客户编号", "选填", "留空由后端生成 KH+至少6位数字；填写则保留旧编号，重复时该行失败"},
                     {"客户类型", "选填", "企业客户/个人客户，也支持1/2；留空默认企业客户"},
+                    {"客户分类", "选填", "零售散客/经销商/企业大客户/内部门店；留空默认零售散客"},
                     {"公司全称", "条件必填", "企业客户填写税号时必填；个人客户自动清空"},
                     {"法定代表人/税号", "选填", "仅企业客户有效；个人客户自动清空，税号须为18位统一社会信用代码"},
                     {"客户等级", "选填", "普通/银卡/金卡/钻石，留空默认普通"},
                     {"期初应收", "选填", "最多6位小数，留空默认0"},
                     {"税率(%)", "选填", "0到100，最多4位小数；个人客户也允许保留税率"},
-                    {"排序", "选填", "整数，留空默认0"},
+                    {"排序", "选填", "整数，租户内不能重复；留空自动排到末尾"},
                     {"状态", "选填", "启用/停用，也支持1/0；留空默认启用"},
                     {"导入规则", "—", "只新增、不更新；编号或名称重复均失败，坏行不影响其他行"}
             };
@@ -348,6 +363,7 @@ public class CustomerServiceImpl implements CustomerService {
         Customer customer = new Customer();
         customer.setName(dto.getName());
         customer.setCustomerType(dto.getCustomerType());
+        customer.setCustomerCategory(dto.getCustomerCategory());
         customer.setCompanyName(dto.getCompanyName());
         customer.setLegalPerson(dto.getLegalPerson());
         customer.setContacts(dto.getContacts());
@@ -381,6 +397,12 @@ public class CustomerServiceImpl implements CustomerService {
             throw badRequest("客户类型只能是1（企业客户）或2（个人客户）");
         }
         customer.setCustomerType(type);
+        String category = trimToNull(customer.getCustomerCategory());
+        category = category == null ? "RETAIL" : category.toUpperCase(Locale.ROOT);
+        if (!CUSTOMER_CATEGORIES.contains(category)) {
+            throw badRequest("客户分类只能是零售散客、经销商、企业大客户或内部门店");
+        }
+        customer.setCustomerCategory(category);
         customer.setCompanyName(trimToNull(customer.getCompanyName()));
         customer.setLegalPerson(trimToNull(customer.getLegalPerson()));
         customer.setContacts(trimToNull(customer.getContacts()));
@@ -444,9 +466,7 @@ public class CustomerServiceImpl implements CustomerService {
             customer.setBeginNeedGet(BigDecimal.ZERO);
         }
         checkDecimal("期初应收", customer.getBeginNeedGet(), 18, 6);
-        if (customer.getSort() == null) {
-            customer.setSort(0);
-        }
+        // 排序留空不在这里补 0，保存时统一按「留空自动排到末尾」处理
         if (customer.getEnabled() == null) {
             customer.setEnabled(Boolean.TRUE);
         }
@@ -456,6 +476,89 @@ public class CustomerServiceImpl implements CustomerService {
         if (customerMapper.countByName(tenantId, name, excludeId) > 0) {
             throw badRequest("客户名称已存在");
         }
+    }
+
+    /** 租户内排序：留空沿用原值或排到末尾，填写则不能重复 */
+    private int resolveSort(Long tenantId, Integer sort, Long excludeId, Integer fallback) {
+        int finalSort = sort != null ? sort : (fallback != null ? fallback : customerMapper.selectMaxSort(tenantId) + 1);
+        if (finalSort < 0) {
+            throw badRequest("排序值不能小于0");
+        }
+        if (customerMapper.countBySort(tenantId, finalSort, excludeId) > 0) {
+            throw badRequest("排序值 " + finalSort + " 已被其他客户占用，请使用其他值");
+        }
+        return finalSort;
+    }
+
+    @Override
+    @Transactional
+    public Long findOrCreateChannelCustomer(String channel, String account, String accountName) {
+        String channelValue = trimToNull(channel);
+        channelValue = channelValue == null ? null : channelValue.toUpperCase(Locale.ROOT);
+        if (channelValue == null || !CHANNEL_VALUES.contains(channelValue)) {
+            throw badRequest("渠道只能是电商、门店或手工");
+        }
+        String accountValue = trimToNull(account);
+        if (accountValue == null) {
+            throw badRequest("渠道账号不能为空");
+        }
+        if (accountValue.length() > 128) {
+            throw badRequest("渠道账号长度不能超过128个字符");
+        }
+
+        Long bound = customerChannelMapper.selectCustomerIdByAccount(currentTenantId(), channelValue, accountValue);
+        if (bound != null) {
+            return bound;
+        }
+
+        Customer customer = new Customer();
+        customer.setTenantId(currentTenantId());
+        customer.setCustomerType("2");
+        customer.setCustomerCategory("RETAIL");
+        customer.setName(buildChannelCustomerName(channelValue, accountValue));
+        customer.setCustomerLevel("普通");
+        customer.setTaxRate(BigDecimal.ZERO);
+        customer.setBeginNeedGet(BigDecimal.ZERO);
+        customer.setSort(customerMapper.selectMaxSort(currentTenantId()) + 1);
+        customer.setEnabled(Boolean.TRUE);
+        customer.setRemark("渠道同步自动建档");
+        customer.setCreateTime(LocalDateTime.now());
+        customer.setUpdateTime(LocalDateTime.now());
+        customerMapper.insert(customer);
+        generateCustomerNoIfAbsent(customer);
+
+        CustomerChannel binding = new CustomerChannel();
+        binding.setTenantId(currentTenantId());
+        binding.setCustomerId(customer.getId());
+        binding.setChannel(channelValue);
+        binding.setChannelAccount(accountValue);
+        binding.setChannelAccountName(trimToNull(accountName));
+        binding.setRemark("渠道同步自动建档");
+        binding.setEnabled(Boolean.TRUE);
+        customerChannelMapper.insert(binding);
+        return customer.getId();
+    }
+
+    /** 自动建档名称固定「渠道标签 + 账号」，重名时追加序号，避免 uk_tenant_name 冲突。 */
+    private String buildChannelCustomerName(String channel, String account) {
+        String label = switch (channel) {
+            case "POS" -> "门店客户 ";
+            case "MANUAL" -> "手工客户 ";
+            default -> "电商用户 ";
+        };
+        String base = label + account;
+        if (base.length() > 100) {
+            base = base.substring(0, 100);
+        }
+        String name = base;
+        int seq = 2;
+        while (customerMapper.countByName(currentTenantId(), name, null) > 0) {
+            String suffix = "(" + seq + ")";
+            int keep = Math.min(base.length(), 100 - suffix.length());
+            name = base.substring(0, keep) + suffix;
+            seq++;
+        }
+        return name;
     }
 
     private Customer getExisting(Long id) {
@@ -483,6 +586,7 @@ public class CustomerServiceImpl implements CustomerService {
         CustomerQueryDTO condition = query == null ? new CustomerQueryDTO() : query;
         condition.setKeyword(trimToNull(condition.getKeyword()));
         condition.setCustomerType(trimToNull(condition.getCustomerType()));
+        condition.setCustomerCategory(trimToNull(condition.getCustomerCategory()));
         condition.setCustomerLevel(trimToNull(condition.getCustomerLevel()));
         return condition;
     }
@@ -492,6 +596,7 @@ public class CustomerServiceImpl implements CustomerService {
         vo.setId(customer.getId());
         vo.setCustomerNo(customer.getCustomerNo());
         vo.setCustomerType(customer.getCustomerType());
+        vo.setCustomerCategory(customer.getCustomerCategory());
         vo.setName(customer.getName());
         vo.setCompanyName(customer.getCompanyName());
         vo.setLegalPerson(customer.getLegalPerson());
@@ -520,24 +625,56 @@ public class CustomerServiceImpl implements CustomerService {
         setText(row, 0, nullToEmpty(customer.getName()), styles.text());
         setText(row, 1, nullToEmpty(customer.getCustomerNo()), styles.text());
         setText(row, 2, "2".equals(customer.getCustomerType()) ? "个人客户" : "企业客户", styles.center());
-        setText(row, 3, nullToEmpty(customer.getCompanyName()), styles.text());
-        setText(row, 4, nullToEmpty(customer.getLegalPerson()), styles.text());
-        setText(row, 5, nullToEmpty(customer.getTaxNum()), styles.text());
-        setText(row, 6, nullToEmpty(customer.getCustomerLevel()), styles.center());
-        setText(row, 7, nullToEmpty(customer.getContacts()), styles.text());
-        setText(row, 8, nullToEmpty(customer.getMobile()), styles.text());
-        setText(row, 9, nullToEmpty(customer.getPhone()), styles.text());
-        setText(row, 10, nullToEmpty(customer.getEmail()), styles.text());
-        setText(row, 11, nullToEmpty(customer.getFax()), styles.text());
-        setText(row, 12, nullToEmpty(customer.getAddress()), styles.text());
-        setText(row, 13, nullToEmpty(customer.getPostCode()), styles.text());
-        setText(row, 14, nullToEmpty(customer.getBankName()), styles.text());
-        setText(row, 15, nullToEmpty(customer.getAccountNumber()), styles.text());
-        setDecimal(row, 16, customer.getBeginNeedGet(), styles.amount());
-        setDecimal(row, 17, customer.getTaxRate(), styles.quantity());
-        setText(row, 18, nullToEmpty(customer.getRemark()), styles.text());
-        setInteger(row, 19, customer.getSort(), styles.center());
-        setText(row, 20, Boolean.FALSE.equals(customer.getEnabled()) ? "停用" : "启用", styles.center());
+        setText(row, 3, categoryLabel(customer.getCustomerCategory()), styles.center());
+        setText(row, 4, nullToEmpty(customer.getCompanyName()), styles.text());
+        setText(row, 5, nullToEmpty(customer.getLegalPerson()), styles.text());
+        setText(row, 6, nullToEmpty(customer.getTaxNum()), styles.text());
+        setText(row, 7, nullToEmpty(customer.getCustomerLevel()), styles.center());
+        setText(row, 8, nullToEmpty(customer.getContacts()), styles.text());
+        setText(row, 9, nullToEmpty(customer.getMobile()), styles.text());
+        setText(row, 10, nullToEmpty(customer.getPhone()), styles.text());
+        setText(row, 11, nullToEmpty(customer.getEmail()), styles.text());
+        setText(row, 12, nullToEmpty(customer.getFax()), styles.text());
+        setText(row, 13, nullToEmpty(customer.getAddress()), styles.text());
+        setText(row, 14, nullToEmpty(customer.getPostCode()), styles.text());
+        setText(row, 15, nullToEmpty(customer.getBankName()), styles.text());
+        setText(row, 16, nullToEmpty(customer.getAccountNumber()), styles.text());
+        setDecimal(row, 17, customer.getBeginNeedGet(), styles.amount());
+        setDecimal(row, 18, customer.getTaxRate(), styles.quantity());
+        setText(row, 19, nullToEmpty(customer.getRemark()), styles.text());
+        setInteger(row, 20, customer.getSort(), styles.center());
+        setText(row, 21, Boolean.FALSE.equals(customer.getEnabled()) ? "停用" : "启用", styles.center());
+    }
+
+    /** 客户分类同时接受英文枚举与中文名称，留空交给 normalize 补默认值。 */
+    private String parseCustomerCategory(String text) {
+        String value = trimToNull(text);
+        if (value == null) {
+            return null;
+        }
+        String upper = value.toUpperCase(Locale.ROOT);
+        if (CUSTOMER_CATEGORIES.contains(upper)) {
+            return upper;
+        }
+        return switch (value) {
+            case "零售散客", "零售" -> "RETAIL";
+            case "经销商", "批发客户", "批发" -> "WHOLESALE";
+            case "企业大客户" -> "CORP";
+            case "内部门店", "内部客户" -> "INTERNAL";
+            default -> throw badRequest("客户分类只能填零售散客、经销商、企业大客户或内部门店");
+        };
+    }
+
+    private String categoryLabel(String category) {
+        if (category == null) {
+            return "零售散客";
+        }
+        return switch (category) {
+            case "WHOLESALE" -> "经销商";
+            case "CORP" -> "企业大客户";
+            case "INTERNAL" -> "内部门店";
+            default -> "零售散客";
+        };
     }
 
     private String parseCustomerType(String text) {

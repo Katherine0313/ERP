@@ -6,6 +6,8 @@ import com.erp.integration.ecommerce.config.EcommerceIntegrationProperties;
 import com.erp.integration.ecommerce.entity.SalesSyncReconcile;
 import com.erp.integration.ecommerce.mapper.SalesSyncReconcileMapper;
 import com.erp.integration.ecommerce.service.EcommerceReconcileService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDate;
 import java.util.List;
 
+@Tag(name = "销售管理-电商集成-对账", description = "电商订单对账与对账记录查询")
 @RestController
 @RequestMapping("/api/admin/sale/integration/ecommerce/reconcile")
 public class EcommerceReconcileController {
@@ -33,6 +36,7 @@ public class EcommerceReconcileController {
         this.reconcileMapper = reconcileMapper;
     }
 
+    @Operation(summary = "执行指定日期对账（默认昨天）")
     @PostMapping
     public Result<SalesSyncReconcile> reconcile(
             @RequestParam(required = false)
@@ -41,6 +45,7 @@ public class EcommerceReconcileController {
         return Result.success(reconcileService.reconcile(target));
     }
 
+    @Operation(summary = "对账记录分页")
     @GetMapping("/runs")
     public Result<PageResult<SalesSyncReconcile>> runs(
             @RequestParam(defaultValue = "1") int pageNum,
@@ -54,6 +59,7 @@ public class EcommerceReconcileController {
         return Result.success(PageResult.of(total, records));
     }
 
+    @Operation(summary = "对账记录详情")
     @GetMapping("/runs/{id}")
     public Result<SalesSyncReconcile> run(@PathVariable Long id) {
         SalesSyncReconcile record = reconcileMapper.selectById(id);

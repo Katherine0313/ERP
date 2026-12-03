@@ -7,6 +7,7 @@
         <result column="tenant_id" property="tenantId"/>
         <result column="customer_no" property="customerNo"/>
         <result column="customer_type" property="customerType"/>
+        <result column="customer_category" property="customerCategory"/>
         <result column="name" property="name"/>
         <result column="company_name" property="companyName"/>
         <result column="legal_person" property="legalPerson"/>
@@ -35,7 +36,7 @@
     </resultMap>
 
     <sql id="customerColumns">
-        id, tenant_id, customer_no, customer_type, name, company_name, legal_person,
+        id, tenant_id, customer_no, customer_type, customer_category, name, company_name, legal_person,
         contacts, mobile, phone, fax, email, tax_num, tax_rate, customer_level,
         bank_name, account_number, address, post_code, begin_need_get, sort, enabled,
         remark, delete_flag, deleted_token, created_by, updated_by, create_time, update_time
@@ -54,6 +55,9 @@
         <if test="query.customerType != null and query.customerType != ''">
             AND c.customer_type = #{query.customerType}
         </if>
+        <if test="query.customerCategory != null and query.customerCategory != ''">
+            AND c.customer_category = #{query.customerCategory}
+        </if>
         <if test="query.customerLevel != null and query.customerLevel != ''">
             AND c.customer_level = #{query.customerLevel}
         </if>
@@ -64,6 +68,7 @@
 
     <sql id="listColumns">
         c.id, c.customer_no AS customerNo, c.customer_type AS customerType,
+        c.customer_category AS customerCategory,
         c.name, c.company_name AS companyName, c.contacts, c.mobile, c.phone, c.email,
         c.tax_rate AS taxRate, c.customer_level AS customerLevel,
         c.begin_need_get AS beginNeedGet, c.sort, c.enabled, c.create_time AS createTime
@@ -127,6 +132,24 @@
         </if>
     </select>
 
+    <select id="countBySort" resultType="int">
+        SELECT COUNT(*)
+        FROM basic_customer
+        WHERE tenant_id = #{tenantId}
+          AND delete_flag = '0'
+          AND sort = #{sort}
+        <if test="excludeId != null">
+            AND id != #{excludeId}
+        </if>
+    </select>
+
+    <select id="selectMaxSort" resultType="int">
+        SELECT COALESCE(MAX(sort), 0)
+        FROM basic_customer
+        WHERE tenant_id = #{tenantId}
+          AND delete_flag = '0'
+    </select>
+
     <select id="countByCustomerNo" resultType="int">
         SELECT COUNT(*)
         FROM basic_customer
@@ -141,12 +164,12 @@
     <insert id="insert" parameterType="com.erp.entity.Customer"
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO basic_customer (
-            tenant_id, customer_no, customer_type, name, company_name, legal_person,
+            tenant_id, customer_no, customer_type, customer_category, name, company_name, legal_person,
             contacts, mobile, phone, fax, email, tax_num, tax_rate, customer_level,
             bank_name, account_number, address, post_code, begin_need_get, sort, enabled,
             remark, delete_flag, deleted_token, created_by, updated_by, create_time, update_time
         ) VALUES (
-            #{tenantId}, #{customerNo}, #{customerType}, #{name}, #{companyName}, #{legalPerson},
+            #{tenantId}, #{customerNo}, #{customerType}, #{customerCategory}, #{name}, #{companyName}, #{legalPerson},
             #{contacts}, #{mobile}, #{phone}, #{fax}, #{email}, #{taxNum}, #{taxRate}, #{customerLevel},
             #{bankName}, #{accountNumber}, #{address}, #{postCode}, #{beginNeedGet}, #{sort}, #{enabled},
             #{remark}, '0', '0', #{createdBy}, #{updatedBy}, #{createTime}, #{updateTime}
@@ -156,6 +179,7 @@
     <update id="update" parameterType="com.erp.entity.Customer">
         UPDATE basic_customer SET
             customer_type = #{customerType},
+            customer_category = #{customerCategory},
             name = #{name},
             company_name = #{companyName},
             legal_person = #{legalPerson},

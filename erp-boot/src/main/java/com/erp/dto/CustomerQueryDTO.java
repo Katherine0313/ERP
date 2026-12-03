@@ -12,6 +12,9 @@ public class CustomerQueryDTO {
     /** 客户类型：1企业客户 2个人客户 */
     private String customerType;
 
+    /** 客户分类：RETAIL/WHOLESALE/CORP/INTERNAL */
+    private String customerCategory;
+
     private String customerLevel;
     private Boolean enabled;
     private Integer pageNum = 1;

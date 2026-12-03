@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.RetailOperationLogMapper">
+
+    <insert id="batchInsert">
+        INSERT INTO retail_operation_log (
+            order_id, op_type, sku_id, origin_price, new_price,
+            operator_id, operator_name, op_time
+        ) VALUES
+        <foreach collection="logs" item="l" separator=",">
+            (
+                #{l.orderId}, #{l.opType}, #{l.skuId}, #{l.originPrice}, #{l.newPrice},
+                #{l.operatorId}, #{l.operatorName}, #{l.opTime}
+            )
+        </foreach>
+    </insert>
+
+    <delete id="deleteByOrderId">
+        DELETE FROM retail_operation_log WHERE order_id = #{orderId}
+    </delete>
+
+    <select id="selectPriceChanges" resultType="com.erp.vo.RetailPriceChangeLogVO">
+        SELECT l.sku_id          AS skuId,
+               sk.sku_code       AS skuCode,
+               p.name            AS productName,
+               l.origin_price    AS originPrice,
+               l.new_price       AS newPrice,
+               l.operator_name   AS operatorName,
+               l.op_time         AS opTime
+        FROM retail_operation_log l
+        LEFT JOIN product_sku sk ON sk.id = l.sku_id
+        LEFT JOIN product p ON p.id = sk.product_id
+        WHERE l.order_id = #{orderId}
+        ORDER BY l.id
+    </select>
+
+</mapper>

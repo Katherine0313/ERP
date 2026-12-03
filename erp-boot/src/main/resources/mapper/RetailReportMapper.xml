@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.RetailReportMapper">
+
+    <sql id="RetailWhere">
+        WHERE r.status = '1' AND r.delete_flag = '0'
+        <if test="q.bizDateStart != null">
+            AND r.biz_date &gt;= #{q.bizDateStart}
+        </if>
+        <if test="q.bizDateEnd != null">
+            AND r.biz_date &lt; DATE_ADD(#{q.bizDateEnd}, INTERVAL 1 DAY)
+        </if>
+        <if test="q.salerId != null">
+            AND r.saler_id = #{q.salerId}
+        </if>
+        <if test="q.payMethod != null and q.payMethod != ''">
+            AND r.pay_method = #{q.payMethod}
+        </if>
+    </sql>
+
+    <sql id="RefundWhere">
+        WHERE r.status = '1' AND r.delete_flag = '0'
+        <if test="q.bizDateStart != null">
+            AND r.biz_date &gt;= #{q.bizDateStart}
+        </if>
+        <if test="q.bizDateEnd != null">
+            AND r.biz_date &lt; DATE_ADD(#{q.bizDateEnd}, INTERVAL 1 DAY)
+        </if>
+        <if test="q.salerId != null">
+            AND r.saler_id = #{q.salerId}
+        </if>
+        <if test="q.refundMethod != null and q.refundMethod != ''">
+            AND r.refund_method = #{q.refundMethod}
+        </if>
+    </sql>
+
+    <select id="selectRetailSummary" resultType="java.util.HashMap">
+        SELECT COALESCE(SUM(r.paid_amount), 0)    AS retailsAmount,
+               COALESCE(SUM(r.total_qty), 0)     AS retailsQty,
+               COUNT(*)                          AS ordersCount
+        FROM retail_order r
+        <include refid="RetailWhere"/>
+    </select>
+
+    <select id="selectRetailExpect" resultType="java.util.HashMap">
+        SELECT COALESCE(SUM(r.receivable_amount), 0) AS retailsReceivable
+        FROM retail_order r
+        <include refid="RetailWhere"/>
+    </select>
+
+    <select id="selectRefundSummary" resultType="java.util.HashMap">
+        SELECT COALESCE(SUM(r.refund_amount), 0) AS refundsAmount,
+               COALESCE(SUM(r.total_qty), 0)    AS refundsQty,
+               COUNT(*)                         AS returnsCount
+        FROM retail_return r
+        <include refid="RefundWhere"/>
+    </select>
+
+    <select id="selectRefundExpect" resultType="java.util.HashMap">
+        SELECT COALESCE(SUM(r.total_amount - r.discount_amount), 0) AS refundsExpect
+        FROM retail_return r
+        <include refid="RefundWhere"/>
+    </select>
+
+    <select id="selectRetailTrend" resultType="com.erp.vo.RetailReportTrendVO">
+        SELECT DATE(r.biz_date)             AS date,
+               COALESCE(SUM(r.paid_amount), 0) AS retailsAmount,
+               COALESCE(SUM(r.total_qty), 0)   AS retailsQty
+        FROM retail_order r
+        <include refid="RetailWhere"/>
+        GROUP BY DATE(r.biz_date)
+        ORDER BY DATE(r.biz_date)
+    </select>
+
+    <select id="selectRefundTrend" resultType="com.erp.vo.RetailReportTrendVO">
+        SELECT DATE(r.biz_date)              AS date,
+               COALESCE(SUM(r.refund_amount), 0) AS refundsAmount,
+               COALESCE(SUM(r.total_qty), 0)     AS refundsQty
+        FROM retail_return r
+        <include refid="RefundWhere"/>
+        GROUP BY DATE(r.biz_date)
+        ORDER BY DATE(r.biz_date)
+    </select>
+
+    <select id="selectRetailBySaler" resultType="com.erp.vo.RetailReportBySalerVO">
+        SELECT r.saler_id        AS salerId,
+               r.saler_name      AS salerName,
+               COALESCE(SUM(r.paid_amount), 0) AS retailsAmount,
+               COALESCE(SUM(r.total_qty), 0)   AS retailsQty,
+               COUNT(*)          AS ordersCount
+        FROM retail_order r
+        <include refid="RetailWhere"/>
+        GROUP BY r.saler_id, r.saler_name
+    </select>
+
+    <select id="selectRefundBySaler" resultType="com.erp.vo.RetailReportBySalerVO">
+        SELECT r.saler_id        AS salerId,
+               r.saler_name      AS salerName,
+               COALESCE(SUM(r.refund_amount), 0) AS refundsAmount,
+               COALESCE(SUM(r.total_qty), 0)     AS refundsQty,
+               COUNT(*)          AS returnsCount
+        FROM retail_return r
+        <include refid="RefundWhere"/>
+        GROUP BY r.saler_id, r.saler_name
+    </select>
+
+    <select id="selectRetailByPay" resultType="com.erp.vo.RetailReportByPayVO">
+        SELECT r.pay_method                     AS method,
+               COALESCE(SUM(r.paid_amount), 0) AS amount,
+               COUNT(*)                        AS count,
+               COALESCE(SUM(r.total_qty), 0)   AS qty
+        FROM retail_order r
+        <include refid="RetailWhere"/>
+        GROUP BY r.pay_method
+    </select>
+
+    <select id="selectRefundByPay" resultType="com.erp.vo.RetailReportByPayVO">
+        SELECT r.refund_method                  AS method,
+               COALESCE(SUM(r.refund_amount), 0) AS amount,
+               COUNT(*)                         AS count,
+               COALESCE(SUM(r.total_qty), 0)    AS qty
+        FROM retail_return r
+        <include refid="RefundWhere"/>
+        GROUP BY r.refund_method
+    </select>
+
+</mapper>

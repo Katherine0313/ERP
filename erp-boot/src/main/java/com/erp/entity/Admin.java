@@ -16,7 +16,7 @@ public class Admin {
     /** 登录账号 */
     private String username;
 
-    /** 密码，BCrypt 密文；历史明文账号首次登录后自动升级 */
+    /** 密码，明文存储，不做加密（业务要求） */
     private String password;
 
     /** 姓名 */
@@ -25,11 +25,17 @@ public class Admin {
     /** 手机号 */
     private String phone;
 
+    /** 企业名称 */
+    private String enterpriseName;
+
     /** 头像 URL */
     private String adminAvatar;
 
     /** 状态：1=正常 0=停用 */
     private Integer status;
+
+    /** 是否允许零售改价：1=允许 0=不允许 */
+    private Integer canModifyPrice;
 
     /** 软删除：0=正常 1=已删除 */
     private Integer delFlag;

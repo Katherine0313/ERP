@@ -7,6 +7,8 @@
         <result column="order_no" property="orderNo"/>
         <result column="customer_id" property="customerId"/>
         <result column="customer_name" property="customerName"/>
+        <result column="channel" property="channel"/>
+        <result column="channel_order_no" property="channelOrderNo"/>
         <result column="saler_id" property="salerId"/>
         <result column="saler_name" property="salerName"/>
         <result column="biz_date" property="bizDate"/>
@@ -33,7 +35,7 @@
     </resultMap>
 
     <sql id="BaseColumns">
-        id, order_no, customer_id, customer_name, saler_id, saler_name, biz_date,
+        id, order_no, customer_id, customer_name, channel, channel_order_no, saler_id, saler_name, biz_date,
         status, execute_status, total_qty, total_amount, discount_rate, discount_amount,
         tax_amount, total_tax_amount, final_amount, received_amount, deposit_amount,
         debt_amount, pay_type, remark, delete_flag, deleted_token,
@@ -60,6 +62,9 @@
         <if test="query.executeStatus != null and query.executeStatus != ''">
             AND o.execute_status = #{query.executeStatus}
         </if>
+        <if test="query.channel != null and query.channel != ''">
+            AND o.channel = #{query.channel}
+        </if>
         <if test="query.bizDateStart != null">
             AND o.biz_date &gt;= #{query.bizDateStart}
         </if>
@@ -73,6 +78,8 @@
                o.order_no AS orderNo,
                o.customer_id AS customerId,
                o.customer_name AS customerName,
+               o.channel,
+               o.channel_order_no AS channelOrderNo,
                o.saler_id AS salerId,
                o.saler_name AS salerName,
                o.biz_date AS bizDate,
@@ -114,13 +121,13 @@
     <insert id="insert" parameterType="com.erp.entity.SaleOrder"
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO sales_order (
-            order_no, customer_id, customer_name, saler_id, saler_name, biz_date,
+            order_no, customer_id, customer_name, channel, channel_order_no, saler_id, saler_name, biz_date,
             status, execute_status, total_qty, total_amount, discount_rate, discount_amount,
             tax_amount, total_tax_amount, final_amount, received_amount, deposit_amount,
             debt_amount, pay_type, remark, delete_flag, deleted_token,
             created_by, updated_by, create_time, update_time
         ) VALUES (
-            #{orderNo}, #{customerId}, #{customerName}, #{salerId}, #{salerName}, #{bizDate},
+            #{orderNo}, #{customerId}, #{customerName}, #{channel}, #{channelOrderNo}, #{salerId}, #{salerName}, #{bizDate},
             #{status}, #{executeStatus}, #{totalQty}, #{totalAmount}, #{discountRate}, #{discountAmount},
             #{taxAmount}, #{totalTaxAmount}, #{finalAmount}, #{receivedAmount}, #{depositAmount},
             #{debtAmount}, #{payType}, #{remark}, '0', '0',

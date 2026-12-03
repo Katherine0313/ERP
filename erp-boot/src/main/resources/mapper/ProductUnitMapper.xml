@@ -85,6 +85,20 @@
         <if test="excludeId != null">AND id != #{excludeId}</if>
     </select>
 
+    <select id="countBySort" resultType="int">
+        SELECT COUNT(*) FROM product_unit
+        WHERE delete_flag = '0'
+          AND group_id = #{groupId}
+          AND sort = #{sort}
+        <if test="excludeId != null">AND id != #{excludeId}</if>
+    </select>
+
+    <select id="selectMaxSort" resultType="int">
+        SELECT COALESCE(MAX(sort), 0) FROM product_unit
+        WHERE delete_flag = '0'
+          AND group_id = #{groupId}
+    </select>
+
     <!-- 删除校验：基础单位下还有副单位 -->
     <select id="countChildren" resultType="int">
         SELECT COUNT(*) FROM product_unit

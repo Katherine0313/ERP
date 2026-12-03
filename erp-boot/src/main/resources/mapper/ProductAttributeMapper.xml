@@ -70,6 +70,22 @@
         </if>
     </select>
 
+    <select id="countGroupBySort" resultType="int">
+        SELECT COUNT(*)
+        FROM product_attribute_group
+        WHERE delete_flag = '0'
+          AND sort = #{sort}
+        <if test="excludeId != null">
+            AND id != #{excludeId}
+        </if>
+    </select>
+
+    <select id="selectGroupMaxSort" resultType="int">
+        SELECT COALESCE(MAX(sort), 0)
+        FROM product_attribute_group
+        WHERE delete_flag = '0'
+    </select>
+
     <!-- 组下的属性值数量 -->
     <select id="countGroupValues" resultType="int">
         SELECT COUNT(*)
@@ -172,6 +188,24 @@
         <if test="excludeId != null">
             AND id != #{excludeId}
         </if>
+    </select>
+
+    <select id="countValueBySort" resultType="int">
+        SELECT COUNT(*)
+        FROM product_attribute_value
+        WHERE delete_flag = '0'
+          AND group_id = #{groupId}
+          AND sort = #{sort}
+        <if test="excludeId != null">
+            AND id != #{excludeId}
+        </if>
+    </select>
+
+    <select id="selectValueMaxSort" resultType="int">
+        SELECT COALESCE(MAX(sort), 0)
+        FROM product_attribute_value
+        WHERE delete_flag = '0'
+          AND group_id = #{groupId}
     </select>
 
     <!-- 属性值被 SKU 引用次数 -->

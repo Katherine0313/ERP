@@ -28,7 +28,7 @@ public class ProductCategory {
     private String serialNo;
 
     /** 显示顺序 */
-    private String sort;
+    private Integer sort;
 
     /** 备注 */
     private String remark;

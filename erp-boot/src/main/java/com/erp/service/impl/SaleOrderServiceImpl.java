@@ -41,7 +41,9 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -51,6 +53,8 @@ public class SaleOrderServiceImpl implements SaleOrderService {
     private static final String ORDER_PREFIX = "XSDD";
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyyMMdd");
+    /** 订单渠道：手工开单默认 MANUAL，门店与电商按来源写入 */
+    private static final Set<String> CHANNELS = Set.of("MANUAL", "POS", "ECOMMERCE");
 
     @Resource
     private SaleOrderMapper saleOrderMapper;
@@ -335,11 +339,12 @@ public class SaleOrderServiceImpl implements SaleOrderService {
         return items;
     }
 
-    private SaleOrder buildOrder(SaleOrderSaveDTO dto, Customer customer, BasicSaler saler,
-                                 List<SaleOrderItem> items, LocalDateTime now) {
+    private SaleOrder buildOrder(SaleOrderSaveDTO dto, Customer customer, BasicSaler saler,                                 List<SaleOrderItem> items, LocalDateTime now) {
         SaleOrder order = new SaleOrder();
         order.setCustomerId(customer.getId());
         order.setCustomerName(customer.getName());
+        order.setChannel(normalizeChannel(dto.getChannel()));
+        order.setChannelOrderNo(trimToNull(dto.getChannelOrderNo()));
         order.setSalerId(saler.getId());
         order.setSalerName(saler.getName());
         order.setBizDate(dto.getBizDate().atStartOfDay());
@@ -351,6 +356,19 @@ public class SaleOrderServiceImpl implements SaleOrderService {
         order.setUpdateTime(now);
         applyTotals(order, dto, items);
         return order;
+    }
+
+    /** 手工开单不传渠道，默认 MANUAL；取值限定手工 / 门店 / 电商。 */
+    private String normalizeChannel(String channel) {
+        String value = trimToNull(channel);
+        if (value == null) {
+            return "MANUAL";
+        }
+        String upper = value.toUpperCase(Locale.ROOT);
+        if (!CHANNELS.contains(upper)) {
+            throw badRequest("渠道只能是手工、门店或电商");
+        }
+        return upper;
     }
 
     /** 费用合计并校验类型与金额；运费、保险费计入应收，优惠仍走 discountAmount 不重复计费。 */

@@ -27,4 +27,7 @@ public interface ProductCategoryService {
 
     /** 删除类目（软删） */
     void delete(Long id);
+
+    /** 批量删除类目，ids 为逗号分隔的 id */
+    void deleteBatch(String ids);
 }

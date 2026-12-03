@@ -116,8 +116,14 @@ jwt:
   # 令牌有效期（秒），默认 7天
   expire: ${JWT_EXPIRE:604800}
 
-# 电商订单集成。enabled 只控制定时任务，管理员手动拉取/补单不受其限制。
-integration:
+# 零售模块业务开关
+erp:
+  retail:
+    return:
+      # 无原单退货：不校验原单、不校验退款上限，生产务必保持 false
+      allow-no-source: ${ERP_RETAIL_ALLOW_NO_SOURCE:false}
+
+# 电商订单集成。enabled 只控制定时任务，管理员手动拉取/补单不受其限制。integration:
   ecommerce:
     event:
       # 实时事件消费开关；关闭时不连 RabbitMQ，API 拉取与对账不受影响

@@ -13,6 +13,10 @@ public class SaleOrderListVO {
     private String orderNo;
     private Long customerId;
     private String customerName;
+    /** 订单渠道：MANUAL手工 / POS门店 / ECOMMERCE电商 */
+    private String channel;
+    /** 渠道侧单号；电商为平台订单号 */
+    private String channelOrderNo;
     private Long salerId;
     private String salerName;
     private LocalDateTime bizDate;

@@ -18,6 +18,8 @@ public class AdminUserVO {
     private String phone;
     /** 头像 URL，未设置时为 null，前端回退默认头像 */
     private String adminAvatar;
+    /** 是否允许零售改价 */
+    private Boolean canModifyPrice;
     /** 创建时间 */
     private LocalDateTime createTime;
 }

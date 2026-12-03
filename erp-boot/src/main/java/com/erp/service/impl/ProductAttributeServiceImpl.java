@@ -71,7 +71,7 @@ public class ProductAttributeServiceImpl implements ProductAttributeService {
 
         ProductAttributeGroup group = new ProductAttributeGroup();
         group.setName(name);
-        group.setSort(dto.getSort());
+        group.setSort(resolveGroupSort(dto.getSort(), null, null));
         group.setEnabled(dto.getEnabled() == null ? Boolean.TRUE : dto.getEnabled());
         group.setCreatedBy(currentUserId());
         group.setUpdatedBy(currentUserId());
@@ -95,7 +95,7 @@ public class ProductAttributeServiceImpl implements ProductAttributeService {
         ProductAttributeGroup group = new ProductAttributeGroup();
         group.setId(id);
         group.setName(name);
-        group.setSort(dto.getSort());
+        group.setSort(resolveGroupSort(dto.getSort(), id, existing.getSort()));
         group.setEnabled(dto.getEnabled() == null ? Boolean.TRUE : dto.getEnabled());
         group.setUpdatedBy(currentUserId());
         group.setUpdateTime(LocalDateTime.now());
@@ -153,7 +153,7 @@ public class ProductAttributeServiceImpl implements ProductAttributeService {
         ProductAttributeValue entity = new ProductAttributeValue();
         entity.setGroupId(dto.getGroupId());
         entity.setValue(value);
-        entity.setSort(dto.getSort());
+        entity.setSort(resolveValueSort(dto.getGroupId(), dto.getSort(), null, null));
         entity.setEnabled(dto.getEnabled() == null ? Boolean.TRUE : dto.getEnabled());
         entity.setCreatedBy(currentUserId());
         entity.setUpdatedBy(currentUserId());
@@ -183,7 +183,7 @@ public class ProductAttributeServiceImpl implements ProductAttributeService {
         entity.setId(id);
         entity.setGroupId(dto.getGroupId());
         entity.setValue(value);
-        entity.setSort(dto.getSort());
+        entity.setSort(resolveValueSort(dto.getGroupId(), dto.getSort(), id, existing.getSort()));
         entity.setEnabled(dto.getEnabled() == null ? Boolean.TRUE : dto.getEnabled());
         entity.setUpdatedBy(currentUserId());
         entity.setUpdateTime(LocalDateTime.now());
@@ -244,6 +244,32 @@ public class ProductAttributeServiceImpl implements ProductAttributeService {
         ProductAttributeGroup group = productAttributeMapper.selectGroupById(value.getGroupId());
         vo.setGroupName(group == null ? "-" : group.getName());
         return vo;
+    }
+
+    // ==================== 排序校验 ====================
+
+    /** 属性组排序：留空沿用原值或排到末尾，填写则全局不能重复 */
+    private int resolveGroupSort(Integer sort, Long excludeId, Integer fallback) {
+        int finalSort = sort != null ? sort : (fallback != null ? fallback : productAttributeMapper.selectGroupMaxSort() + 1);
+        if (finalSort < 0) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "排序值不能小于0");
+        }
+        if (productAttributeMapper.countGroupBySort(finalSort, excludeId) > 0) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "排序值 " + finalSort + " 已被其他属性组占用，请使用其他值");
+        }
+        return finalSort;
+    }
+
+    /** 属性值排序：留空沿用原值或排到同组末尾，填写则同组内不能重复 */
+    private int resolveValueSort(Long groupId, Integer sort, Long excludeId, Integer fallback) {
+        int finalSort = sort != null ? sort : (fallback != null ? fallback : productAttributeMapper.selectValueMaxSort(groupId) + 1);
+        if (finalSort < 0) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "排序值不能小于0");
+        }
+        if (productAttributeMapper.countValueBySort(groupId, finalSort, excludeId) > 0) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "同组下排序值 " + finalSort + " 已存在，请使用其他值");
+        }
+        return finalSort;
     }
 
     /**

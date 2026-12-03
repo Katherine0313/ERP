@@ -29,6 +29,9 @@ public interface CustomerService {
 
     void batchUpdateStatus(List<Long> ids, Boolean enabled);
 
+    /** 按渠道账号找客户，找不到时自动建档（个人客户 + 渠道账号绑定），返回客户 id。 */
+    Long findOrCreateChannelCustomer(String channel, String account, String accountName);
+
     byte[] exportExcel(CustomerQueryDTO query);
 
     CustomerImportResultVO importExcel(MultipartFile file);

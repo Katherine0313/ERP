@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -66,6 +67,13 @@ public class ProductCategoryController {
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         productCategoryService.delete(id);
+        return Result.success();
+    }
+
+    @Operation(summary = "批量删除商品类目")
+    @DeleteMapping("/batch")
+    public Result<Void> deleteBatch(@RequestParam String ids) {
+        productCategoryService.deleteBatch(ids);
         return Result.success();
     }
 }

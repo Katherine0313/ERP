@@ -25,6 +25,12 @@ public interface BasicSalerMapper {
 
     int countByName(@Param("name") String name, @Param("excludeId") Long excludeId);
 
+    /** 排序值是否重复（排除自身） */
+    int countBySort(@Param("sort") Integer sort, @Param("excludeId") Long excludeId);
+
+    /** 最大排序值，用于留空时自动排到末尾 */
+    int selectMaxSort();
+
     int insert(BasicSaler saler);
 
     int update(BasicSaler saler);

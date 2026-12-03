@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.RetailOrderMapper">
+
+    <resultMap id="RetailOrderMap" type="com.erp.entity.RetailOrder">
+        <id column="id" property="id"/>
+        <result column="order_no" property="orderNo"/>
+        <result column="biz_date" property="bizDate"/>
+        <result column="depot_id" property="depotId"/>
+        <result column="customer_id" property="customerId"/>
+        <result column="customer_name" property="customerName"/>
+        <result column="channel" property="channel"/>
+        <result column="member_id" property="memberId"/>
+        <result column="member_name" property="memberName"/>
+        <result column="saler_id" property="salerId"/>
+        <result column="saler_name" property="salerName"/>
+        <result column="pay_method" property="payMethod"/>
+        <result column="transaction_no" property="transactionNo"/>
+        <result column="total_qty" property="totalQty"/>
+        <result column="total_amount" property="totalAmount"/>
+        <result column="discount_amount" property="discountAmount"/>
+        <result column="receivable_amount" property="receivableAmount"/>
+        <result column="paid_amount" property="paidAmount"/>
+        <result column="change_amount" property="changeAmount"/>
+        <result column="status" property="status"/>
+        <result column="audit_by" property="auditBy"/>
+        <result column="audit_time" property="auditTime"/>
+        <result column="remark" property="remark"/>
+        <result column="client_request_id" property="clientRequestId"/>
+        <result column="delete_flag" property="deleteFlag"/>
+        <result column="deleted_token" property="deletedToken"/>
+        <result column="created_by" property="createdBy"/>
+        <result column="updated_by" property="updatedBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, order_no, biz_date, depot_id, customer_id, customer_name, channel,
+        member_id, member_name, saler_id, saler_name,
+        pay_method, transaction_no, total_qty, total_amount, discount_amount,
+        receivable_amount, paid_amount, change_amount, status, audit_by, audit_time,
+        remark, client_request_id, delete_flag, deleted_token,
+        created_by, updated_by, create_time, update_time
+    </sql>
+
+    <sql id="PageWhere">
+        WHERE o.delete_flag = '0'
+        <if test="query.keyword != null and query.keyword != ''">
+            AND o.order_no LIKE CONCAT('%', #{query.keyword}, '%')
+        </if>
+        <if test="query.status != null and query.status != ''">
+            AND o.status = #{query.status}
+        </if>
+        <if test="query.payMethod != null and query.payMethod != ''">
+            AND o.pay_method = #{query.payMethod}
+        </if>
+        <if test="query.salerId != null">
+            AND o.saler_id = #{query.salerId}
+        </if>
+        <if test="query.bizDateStart != null">
+            AND o.biz_date &gt;= #{query.bizDateStart}
+        </if>
+        <if test="query.bizDateEnd != null">
+            AND o.biz_date &lt; DATE_ADD(#{query.bizDateEnd}, INTERVAL 1 DAY)
+        </if>
+    </sql>
+
+    <select id="selectPage" resultType="com.erp.vo.RetailOrderListVO">
+        SELECT o.id,
+               o.order_no AS orderNo,
+               o.biz_date AS bizDate,
+               o.saler_id AS salerId,
+               o.saler_name AS salerName,
+               o.customer_id AS customerId,
+               o.customer_name AS customerName,
+               o.channel,
+               o.pay_method AS payMethod,
+               o.transaction_no AS transactionNo,
+               o.total_qty AS totalQty,
+               o.total_amount AS totalAmount,
+               o.discount_amount AS discountAmount,
+               o.receivable_amount AS receivableAmount,
+               o.paid_amount AS paidAmount,
+               o.change_amount AS changeAmount,
+               o.status,
+               o.audit_time AS auditTime,
+               o.remark,
+               o.create_time AS createTime
+        FROM retail_order o
+        <include refid="PageWhere"/>
+        ORDER BY o.biz_date DESC, o.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*) FROM retail_order o
+        <include refid="PageWhere"/>
+    </select>
+
+    <select id="selectById" resultMap="RetailOrderMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM retail_order
+        WHERE id = #{id} AND delete_flag = '0'
+    </select>
+
+    <select id="selectByIdForUpdate" resultMap="RetailOrderMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM retail_order
+        WHERE id = #{id} AND delete_flag = '0'
+        FOR UPDATE
+    </select>
+
+    <select id="selectByClientRequestId" resultMap="RetailOrderMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM retail_order
+        WHERE client_request_id = #{clientRequestId}
+        ORDER BY id
+        LIMIT 1
+    </select>
+
+    <select id="selectByOrderNo" resultMap="RetailOrderMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM retail_order
+        WHERE order_no = #{orderNo} AND delete_flag = '0'
+        LIMIT 1
+    </select>
+
+    <select id="selectRetailPrice" resultType="java.math.BigDecimal">
+        SELECT pr.price
+        FROM product_price pr
+        WHERE pr.sku_id = #{skuId}
+          AND pr.price_type = '2'
+          AND pr.delete_flag = '0'
+          AND pr.enabled = b'1'
+          AND pr.unit_id IN (#{unitId}, 0)
+        ORDER BY CASE WHEN pr.unit_id = #{unitId} THEN 0 ELSE 1 END, pr.id
+        LIMIT 1
+    </select>
+
+    <select id="searchSkuOptions" resultType="com.erp.vo.RetailSkuOptionVO">
+        SELECT sku.id AS skuId,
+               sku.product_id AS productId,
+               p.product_no AS productNo,
+               p.name AS productName,
+               sku.sku_code AS skuCode,
+               sku.bar_code AS barCode,
+               (SELECT pr.price
+                FROM product_price pr
+                WHERE pr.sku_id = sku.id
+                  AND pr.price_type = '2'
+                  AND pr.delete_flag = '0'
+                  AND pr.enabled = b'1'
+                ORDER BY CASE WHEN pr.unit_id = 0 THEN 0 ELSE 1 END, pr.id
+                LIMIT 1) AS retailPrice,
+               COALESCE(s.qty, 0) AS availableQty
+        FROM product_sku sku
+        JOIN product p ON p.id = sku.product_id
+        LEFT JOIN retail_stock s ON s.depot_id = #{depotId} AND s.sku_id = sku.id
+        WHERE sku.enabled = b'1'
+          AND p.status = '1'
+          AND (
+              sku.sku_code LIKE CONCAT('%', #{keyword}, '%')
+              OR p.name LIKE CONCAT('%', #{keyword}, '%')
+              OR p.mnemonic LIKE CONCAT('%', #{keyword}, '%')
+              OR sku.bar_code LIKE CONCAT('%', #{keyword}, '%')
+          )
+        ORDER BY sku.id
+        LIMIT #{limit}
+    </select>
+
+    <insert id="insert" parameterType="com.erp.entity.RetailOrder"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO retail_order (
+            order_no, biz_date, depot_id, customer_id, customer_name, channel,
+            member_id, member_name, saler_id, saler_name,
+            pay_method, transaction_no, total_qty, total_amount, discount_amount,
+            receivable_amount, paid_amount, change_amount, status, audit_by, audit_time,
+            remark, client_request_id, delete_flag, deleted_token,
+            created_by, updated_by, create_time, update_time
+        ) VALUES (
+            #{orderNo}, #{bizDate}, #{depotId}, #{customerId}, #{customerName}, #{channel},
+            #{memberId}, #{memberName}, #{salerId}, #{salerName},
+            #{payMethod}, #{transactionNo}, #{totalQty}, #{totalAmount}, #{discountAmount},
+            #{receivableAmount}, #{paidAmount}, #{changeAmount}, #{status}, #{auditBy}, #{auditTime},
+            #{remark}, #{clientRequestId}, '0', '0',
+            #{createdBy}, #{updatedBy}, #{createTime}, #{updateTime}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.erp.entity.RetailOrder">
+        UPDATE retail_order
+        SET biz_date = #{bizDate},
+            customer_id = #{customerId},
+            customer_name = #{customerName},
+            saler_id = #{salerId},
+            saler_name = #{salerName},
+            pay_method = #{payMethod},
+            transaction_no = #{transactionNo},
+            total_qty = #{totalQty},
+            total_amount = #{totalAmount},
+            discount_amount = #{discountAmount},
+            receivable_amount = #{receivableAmount},
+            paid_amount = #{paidAmount},
+            change_amount = #{changeAmount},
+            remark = #{remark},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND delete_flag = '0' AND status = '0'
+    </update>
+
+    <update id="updateStatus">
+        UPDATE retail_order
+        SET status = #{toStatus},
+            audit_by = #{auditBy},
+            audit_time = #{auditTime},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND delete_flag = '0' AND status = #{fromStatus}
+    </update>
+
+    <update id="softDelete">
+        UPDATE retail_order
+        SET delete_flag = '1',
+            deleted_token = #{deletedToken},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND delete_flag = '0' AND status = '0'
+    </update>
+
+    <insert id="increaseSequence">
+        INSERT INTO sales_bill_sequence (biz_type, current_value, update_time)
+        VALUES (#{bizType}, 1, #{updateTime})
+        ON DUPLICATE KEY UPDATE
+            current_value = current_value + 1,
+            update_time = VALUES(update_time)
+    </insert>
+
+    <select id="selectSequence" resultType="java.lang.Long">
+        SELECT current_value FROM sales_bill_sequence WHERE biz_type = #{bizType}
+    </select>
+
+</mapper>

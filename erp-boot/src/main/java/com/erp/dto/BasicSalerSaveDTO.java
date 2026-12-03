@@ -1,5 +1,6 @@
 package com.erp.dto;
 
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
@@ -19,6 +20,8 @@ public class BasicSalerSaveDTO {
     private String email;
 
     private Boolean enabled;
+    /** 排序：留空自动排到末尾，填写则不能与其他销售员重复 */
+    @Min(value = 0, message = "排序值不能小于0")
     private Integer sort;
 
     @Size(max = 500, message = "备注不能超过500个字符")

@@ -181,7 +181,7 @@ if [[ $SYNC_COMPOSE -eq 1 ]]; then
   if [[ $DRY_RUN -eq 1 ]]; then
     echo "[dry-run] scp deploy/docker-compose.yml $SERVER:$REMOTE_BASE/docker-compose.yml"
   else
-    ssh "$SERVER" "mkdir -p '$REMOTE_BASE'"
+    ssh "$SERVER" "mkdir -p '$REMOTE_BASE' '$REMOTE_BASE/upload'"
     scp "$ROOT/deploy/docker-compose.yml" "$SERVER:$REMOTE_BASE/docker-compose.yml"
     # Dockerfile 也同步一份，服务器上万一要手工 build 用得上
     scp "$ROOT/deploy/Dockerfile" "$SERVER:$REMOTE_BASE/Dockerfile"

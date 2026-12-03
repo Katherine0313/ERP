@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.RetailReturnItemMapper">
+
+    <select id="selectByReturnId" resultType="com.erp.vo.RetailReturnItemVO">
+        SELECT id,
+               return_id AS returnId,
+               line_no AS lineNo,
+               source_item_id AS sourceItemId,
+               product_id AS productId,
+               sku_id AS skuId,
+               sku_code AS skuCode,
+               bar_code AS barCode,
+               product_name AS productName,
+               spec_text AS specText,
+               unit_id AS unitId,
+               unit_name AS unitName,
+               ratio,
+               qty,
+               base_qty AS baseQty,
+               price,
+               amount,
+               discount_amount AS discountAmount,
+               tax_rate AS taxRate,
+               include_tax AS includeTax,
+               tax_amount AS taxAmount,
+               tax_total_amount AS taxTotalAmount,
+               refund_amount AS refundAmount,
+               cost_price AS costPrice,
+               cost_amount AS costAmount,
+               remark
+        FROM retail_return_item
+        WHERE return_id = #{returnId} AND delete_flag = '0'
+        ORDER BY line_no, id
+    </select>
+
+    <select id="selectByReturnIds" resultType="com.erp.vo.RetailReturnItemVO">
+        SELECT id,
+               return_id AS returnId,
+               line_no AS lineNo,
+               source_item_id AS sourceItemId,
+               product_id AS productId,
+               sku_id AS skuId,
+               sku_code AS skuCode,
+               bar_code AS barCode,
+               product_name AS productName,
+               spec_text AS specText,
+               unit_id AS unitId,
+               unit_name AS unitName,
+               ratio,
+               qty,
+               base_qty AS baseQty,
+               price,
+               amount,
+               discount_amount AS discountAmount,
+               tax_rate AS taxRate,
+               include_tax AS includeTax,
+               tax_amount AS taxAmount,
+               tax_total_amount AS taxTotalAmount,
+               refund_amount AS refundAmount,
+               cost_price AS costPrice,
+               cost_amount AS costAmount,
+               remark
+        FROM retail_return_item
+        WHERE return_id IN
+        <foreach collection="returnIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+          AND delete_flag = '0'
+        ORDER BY return_id, line_no, id
+    </select>
+
+    <select id="selectEntitiesByReturnId" resultType="com.erp.entity.RetailReturnItem">
+        SELECT id,
+               return_id AS returnId,
+               line_no AS lineNo,
+               source_item_id AS sourceItemId,
+               product_id AS productId,
+               sku_id AS skuId,
+               sku_code AS skuCode,
+               bar_code AS barCode,
+               product_name AS productName,
+               spec_text AS specText,
+               unit_id AS unitId,
+               unit_name AS unitName,
+               ratio,
+               qty,
+               base_qty AS baseQty,
+               price,
+               amount,
+               discount_amount AS discountAmount,
+               tax_rate AS taxRate,
+               include_tax AS includeTax,
+               tax_amount AS taxAmount,
+               tax_total_amount AS taxTotalAmount,
+               refund_amount AS refundAmount,
+               cost_price AS costPrice,
+               cost_amount AS costAmount,
+               remark
+        FROM retail_return_item
+        WHERE return_id = #{returnId} AND delete_flag = '0'
+        ORDER BY line_no, id
+    </select>
+
+    <insert id="batchInsert">
+        INSERT INTO retail_return_item (
+            return_id, line_no, source_item_id, product_id, sku_id, sku_code, bar_code,
+            product_name, spec_text, unit_id, unit_name, ratio,
+            qty, base_qty, price, amount, discount_amount,
+            tax_rate, include_tax, tax_amount, tax_total_amount,
+            refund_amount, cost_price, cost_amount, remark,
+            delete_flag, deleted_token, created_by, updated_by, create_time, update_time
+        ) VALUES
+        <foreach collection="items" item="it" separator=",">
+            (
+                #{it.returnId}, #{it.lineNo}, #{it.sourceItemId}, #{it.productId}, #{it.skuId}, #{it.skuCode}, #{it.barCode},
+                #{it.productName}, #{it.specText}, #{it.unitId}, #{it.unitName}, #{it.ratio},
+                #{it.qty}, #{it.baseQty}, #{it.price}, #{it.amount}, #{it.discountAmount},
+                #{it.taxRate}, #{it.includeTax}, #{it.taxAmount}, #{it.taxTotalAmount},
+                #{it.refundAmount}, #{it.costPrice}, #{it.costAmount}, #{it.remark},
+                '0', '0', #{it.createdBy}, #{it.updatedBy}, #{it.createTime}, #{it.updateTime}
+            )
+        </foreach>
+    </insert>
+
+    <update id="markDeletedByReturnId">
+        UPDATE retail_return_item
+        SET delete_flag = '1',
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE return_id = #{returnId} AND delete_flag = '0'
+    </update>
+
+    <update id="updateCost">
+        UPDATE retail_return_item
+        SET cost_price = #{costPrice},
+            cost_amount = #{costAmount},
+            refund_amount = #{refundAmount},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id}
+    </update>
+
+</mapper>
