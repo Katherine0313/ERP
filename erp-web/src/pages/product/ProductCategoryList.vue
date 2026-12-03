@@ -46,8 +46,8 @@
           <a-input v-model:value="form.serialNo" placeholder="请输入类目编号" allow-clear />
         </a-form-item>
         <a-form-item label="显示顺序" name="sort">
-          <a-input-number v-model:value="form.sort" placeholder="留空自动排到最后" :min="0" :precision="0"
-                          style="width: 100%" />
+          <a-input-number v-model:value="form.sort" :placeholder="`留空排到最后（${sortRange.min} ~ ${sortRange.max}），重复时自动对调`"
+                          :min="sortRange.min" :precision="0" style="width: 100%" />
         </a-form-item>
         <a-form-item label="备注">
           <a-textarea v-model:value="form.remark" placeholder="请输入备注" :rows="3" />
@@ -123,17 +123,25 @@ const validateName = (rule, value) => {
       ? Promise.reject(new Error('同级下已存在同名类目'))
       : Promise.resolve()
 }
-// 同级排序值校验：留空表示自动排到末尾，填写则同级不能重复
-const validateSort = (rule, value) => {
-  if (value === null || value === undefined) return Promise.resolve()
+// 可填的排序范围：新增或换上级时最大为同级数量+1，编辑同上级时最大为同级数量
+const sortRange = computed(() => {
   const siblings = form.parentId === 0
       ? treeData.value
       : (findNode(treeData.value, form.parentId)?.children || [])
-  const duplicated = siblings.some(node => node.raw && node.raw.sort === value && node.key !== form.id)
-  return duplicated
-      ? Promise.reject(new Error('同级下已存在该排序值'))
-      : Promise.resolve()
+  const originalParentId = form.id ? (findNode(treeData.value, form.id)?.raw?.parentId || 0) : null
+  const inserting = !form.id || originalParentId !== form.parentId
+  return { min: 1, max: Math.max(1, siblings.length + (inserting ? 1 : 0)) }
+})
+
+// 排序值只校验范围，重复时由后端自动对调
+const validateSort = (rule, value) => {
+  if (value === null || value === undefined) return Promise.resolve()
+  const { min, max } = sortRange.value
+  return value >= min && value <= max
+      ? Promise.resolve()
+      : Promise.reject(new Error(`排序值应在 ${min} ~ ${max} 之间`))
 }
+
 const formRules = {
   name: [
     { required: true, message: '请输入类目名称', trigger: 'blur' },
