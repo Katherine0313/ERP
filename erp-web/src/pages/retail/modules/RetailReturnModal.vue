@@ -1,393 +1,3 @@
-<script setup>
-import { computed, reactive, ref, watch } from 'vue'
-import dayjs from 'dayjs'
-import { message } from 'ant-design-vue'
-import {
-    addRetailReturn,
-    auditRetailReturn,
-    getRetailReturn,
-    getRetailReturnAvailableItems,
-    getRetailReturnConfig,
-    getRetailReturnSourceOrder,
-    updateRetailReturn,
-} from '@/api/retail/return.js'
-import { searchRetailSku } from '@/api/retail/order.js'
-import { listSaler } from '@/api/basic/saler.js'
-import { RETAIL_REFUND_METHOD } from '@/utils/dict.js'
-
-const props = defineProps({
-    visible: { type: Boolean, default: false },
-    returnId: { type: [Number, String], default: null },
-})
-const emit = defineEmits(['update:visible', 'saved'])
-
-const formRef = ref()
-const submitting = ref(false)
-const salerOptions = ref([])
-const sourceLoading = ref(false)
-const sourceOrderNoInput = ref('')
-
-const sourceOrder = ref(null)     // RetailReturnSourceOrderVO
-const availableRows = ref([])      // RetailReturnAvailableItemVO 原始可退行
-const rows = ref([])               // 可编辑的当前退货行（基于 availableRows 深拷贝 + 本次数量）
-
-// 无原单退货
-const sourceType = ref('ORDER')    // ORDER / NONE
-const allowNoSource = ref(false)
-const configLoaded = ref(false)
-const skuKeyword = ref('')
-const skuSearching = ref(false)
-const skuOptions = ref([])
-const noSourceRows = ref([])
-
-const isNoSource = computed(() => sourceType.value === 'NONE')
-
-const form = reactive({
-    bizDate: null,
-    salerId: undefined,
-    refundMethod: 'CASH',
-    refundNo: '',
-    refundAmount: 0,
-    remark: '',
-    sourceOrderId: null,
-})
-const clientRequestId = ref(null)
-
-const isNew = computed(() => !props.returnId)
-const isCash = computed(() => form.refundMethod === 'CASH')
-const needRefundNo = computed(() => form.refundMethod === 'WECHAT' || form.refundMethod === 'ALIPAY')
-const refundMethodOptions = Object.keys(RETAIL_REFUND_METHOD).map(v => ({
-    value: v, label: RETAIL_REFUND_METHOD[v],
-}))
-
-// 每行已退合计中，其它单据的部分；本次编辑时排除本 returnId
-const loadFilterOptions = async () => {
-    if (salerOptions.value.length) return
-    const res = await listSaler()
-    salerOptions.value = res.data.data || []
-}
-
-function resetForm() {
-    form.bizDate = dayjs()
-    form.salerId = undefined
-    form.refundMethod = 'CASH'
-    form.refundNo = ''
-    form.refundAmount = 0
-    form.remark = ''
-    form.sourceOrderId = null
-    sourceOrderNoInput.value = ''
-    sourceOrder.value = null
-    availableRows.value = []
-    rows.value = []
-    sourceType.value = 'ORDER'
-    noSourceRows.value = []
-    skuKeyword.value = ''
-    skuOptions.value = []
-    form.totalAmount = 0
-    form.discountAmount = 0
-    form.expectRefund = 0
-    clientRequestId.value = isNew.value ? crypto.randomUUID() : null
-}
-
-async function loadConfig() {
-    if (configLoaded.value) return
-    try {
-        const res = await getRetailReturnConfig()
-        allowNoSource.value = !!res.data.data?.allowNoSource
-    } catch (_) { /* 取不到就当关闭 */ }
-    configLoaded.value = true
-}
-
-async function onSkuSearch() {
-    const kw = skuKeyword.value?.trim()
-    if (!kw) return
-    skuSearching.value = true
-    try {
-        const res = await searchRetailSku(kw)
-        skuOptions.value = res.data.data || []
-    } finally {
-        skuSearching.value = false
-    }
-}
-
-function addSkuRow(skuId) {
-    const opt = skuOptions.value.find(o => o.skuId === skuId)
-    if (!opt) return
-    if (noSourceRows.value.some(r => r.skuId === skuId)) {
-        message.warning('该商品已在退货明细中')
-        return
-    }
-    noSourceRows.value.push({
-        skuId: opt.skuId,
-        skuCode: opt.skuCode,
-        productName: opt.productName,
-        specText: opt.specText,
-        unitId: opt.unitId,
-        unitName: opt.unitName,
-        ratio: Number(opt.ratio || 1),
-        retailPrice: Number(opt.retailPrice || 0),
-        qty: 1,
-        amount: 0,
-    })
-    skuKeyword.value = ''
-    skuOptions.value = []
-    recalcNoSource()
-}
-
-function removeSkuRow(row) {
-    noSourceRows.value = noSourceRows.value.filter(r => r.skuId !== row.skuId)
-    recalcNoSource()
-}
-
-function recalcNoSource() {
-    let sum = 0
-    for (const r of noSourceRows.value) {
-        // 与后端一致：单价直接取该单位零售价，不再乘换算比例
-        const unitPrice = Number(r.retailPrice || 0)
-        r.unitPrice = unitPrice
-        r.amount = Number(r.qty || 0) * unitPrice
-        sum += r.amount
-    }
-    form.totalAmount = sum
-    form.discountAmount = 0
-    form.expectRefund = Math.max(0, sum)
-    if (!isCash.value) {
-        form.refundAmount = Number(form.expectRefund).toFixed(2)
-    } else if (!form.refundAmount || Number(form.refundAmount) > Number(form.expectRefund)) {
-        form.refundAmount = Number(form.expectRefund).toFixed(2)
-    }
-}
-
-function deepCloneAvailable(list) {
-    return list.map(r => ({
-        ...r,
-        qty: 0,
-        amount: 0,
-    }))
-}
-
-async function querySourceOrder() {
-    const no = sourceOrderNoInput.value?.trim()
-    if (!no) { message.warning('请输入小票号'); return }
-    sourceLoading.value = true
-    try {
-        const res = await getRetailReturnSourceOrder(no)
-        sourceOrder.value = res.data.data
-        form.sourceOrderId = sourceOrder.value.orderId
-        form.salerId = form.salerId || sourceOrder.value.salerId
-        form.refundMethod = form.refundMethod || sourceOrder.value.payMethod || 'CASH'
-        const availRes = await getRetailReturnAvailableItems(sourceOrder.value.orderId, props.returnId || null)
-        availableRows.value = availRes.data.data
-        rows.value = deepCloneAvailable(availableRows.value)
-        recalcAmount()
-    } catch (e) { /* request 层已 toast */ }
-    finally { sourceLoading.value = false }
-}
-
-function recalcAmount() {
-    // 每行 amount = netPrice * qty（按录入单位），基于当前 sourceOrder.total_qty 比例分摊整单优惠
-    const order = sourceOrder.value
-    if (!order) return
-    const orderDiscount = Number(order.discountAmount || 0)
-    const totalQty = Number(order.totalQty || 0) || 1
-    let sumAmount = 0
-    let sumDiscount = 0
-    for (const r of rows.value) {
-        if (!r.qty) { r.amount = 0; r.rowDiscount = 0; r.rowRefund = 0; continue }
-        const baseQty = Number(r.qty) * Number(r.ratio || 1)
-        r.amount = Number(r.netPrice || 0) * baseQty
-        r.rowDiscount = orderDiscount * (baseQty / totalQty)
-        sumAmount += r.amount
-        sumDiscount += r.rowDiscount
-    }
-    form.totalAmount = sumAmount
-    form.discountAmount = sumDiscount
-    form.expectRefund = Math.max(0, sumAmount - sumDiscount)
-    // 只有现金允许手动调整，非现金锁定
-    if (!isCash.value) {
-        form.refundAmount = Number(form.expectRefund).toFixed(2)
-    } else if (!form.refundAmount || Number(form.refundAmount) > Number(form.expectRefund)) {
-        form.refundAmount = Number(form.expectRefund).toFixed(2)
-    }
-    // 每行分摊实退
-    const totalRefund = Number(form.refundAmount || 0)
-    let allocated = 0
-    const nonZero = rows.value.filter(r => Number(r.amount) > 0)
-    nonZero.forEach((r, i) => {
-        if (i < nonZero.length - 1) {
-            r.rowRefund = totalRefund * (r.amount / sumAmount)
-            allocated += r.rowRefund
-        } else {
-            r.rowRefund = totalRefund - allocated
-        }
-    })
-}
-
-function onQtyChange(row) {
-    if (row.qty && Number(row.qty) > Number(row.returnableQty)) {
-        row.qty = row.returnableQty
-    }
-    if (row.qty && Number(row.qty) < 0) row.qty = 0
-    recalcAmount()
-}
-
-// 编辑回填
-async function loadDetail() {
-    const res = await getRetailReturn(props.returnId)
-    const d = res.data.data
-    form.bizDate = dayjs(d.bizDate)
-    form.salerId = d.salerId
-    form.refundMethod = d.refundMethod
-    form.refundNo = d.refundNo
-    form.refundAmount = Number(d.refundAmount).toFixed(2)
-    form.remark = d.remark
-    form.sourceOrderId = d.sourceOrderId
-    sourceOrderNoInput.value = d.sourceOrderNo
-    sourceType.value = d.sourceType === 'NONE' ? 'NONE' : 'ORDER'
-    if (sourceType.value === 'NONE') {
-        noSourceRows.value = (d.items || []).map(it => ({
-            skuId: it.skuId,
-            skuCode: it.skuCode,
-            productName: it.productName,
-            specText: it.specText,
-            unitId: it.unitId,
-            unitName: it.unitName,
-            ratio: Number(it.ratio || 1),
-            retailPrice: Number(it.price || 0),
-            qty: Number(it.qty || 0),
-            amount: Number(it.amount || 0),
-        }))
-        recalcNoSource()
-        return
-    }
-    // 同时拉原单摘要和可退行（本单据仍算可退）
-    const soRes = await getRetailReturnSourceOrder(d.sourceOrderNo)
-    sourceOrder.value = soRes.data.data
-    const availRes = await getRetailReturnAvailableItems(d.sourceOrderId, props.returnId)
-    availableRows.value = availRes.data.data
-    rows.value = deepCloneAvailable(availableRows.value)
-    // 按原 return 的 items 回填本次数量
-    const srcMap = {}
-    for (const it of d.items || []) srcMap[it.sourceItemId] = Number(it.qty)
-    for (const r of rows.value) {
-        if (srcMap[r.sourceItemId] != null) r.qty = srcMap[r.sourceItemId]
-    }
-    recalcAmount()
-}
-
-watch(() => props.visible, async (v) => {
-    if (!v) return
-    await loadFilterOptions()
-    await loadConfig()
-    if (props.returnId) {
-        await loadDetail()
-    } else {
-        resetForm()
-    }
-})
-
-watch(() => form.refundMethod, () => {
-    form.refundNo = ''
-    if (isNoSource.value) {
-        recalcNoSource()
-    } else {
-        recalcAmount()
-    }
-})
-
-watch(sourceType, () => {
-    form.refundAmount = 0
-    form.refundNo = ''
-    form.totalAmount = 0
-    form.discountAmount = 0
-    form.expectRefund = 0
-    if (isNoSource.value) {
-        sourceOrder.value = null
-        availableRows.value = []
-        rows.value = []
-        form.sourceOrderId = null
-        sourceOrderNoInput.value = ''
-        recalcNoSource()
-    } else {
-        noSourceRows.value = []
-        skuKeyword.value = ''
-        skuOptions.value = []
-    }
-})
-
-function validate() {
-    if (isNoSource.value) {
-        const active = noSourceRows.value.filter(r => Number(r.qty) > 0)
-        if (!active.length) { message.error('请至少添加一件退货商品'); return false }
-        if (!isCash.value && Math.abs(Number(form.refundAmount) - Number(form.expectRefund)) > 0.01) {
-            message.error('非现金退款金额必须等于应退合计'); return false
-        }
-        if (Number(form.refundAmount) > Number(form.expectRefund) + 0.001) {
-            message.error('现金退款金额不能超过应退合计'); return false
-        }
-        if (needRefundNo.value && !form.refundNo) { message.error('微信/支付宝必须填写退款流水号'); return false }
-        return true
-    }
-    if (!form.sourceOrderId) { message.error('请先查询原零售单'); return false }
-    const active = rows.value.filter(r => Number(r.qty) > 0)
-    if (!active.length) { message.error('请至少选择一件退货商品'); return false }
-    if (!isCash.value && Math.abs(Number(form.refundAmount) - Number(form.expectRefund)) > 0.01) {
-        message.error('非现金退款金额必须等于应退合计'); return false
-    }
-    if (Number(form.refundAmount) > Number(sourceOrder.value.refundableAmount) + 0.001) {
-        message.error('退款金额超过原单可退上限'); return false
-    }
-    if (needRefundNo.value && !form.refundNo) { message.error('微信/支付宝必须填写退款流水号'); return false }
-    return true
-}
-
-async function submit(mode) {
-    if (!validate()) return
-    submitting.value = true
-    try {
-        const isNone = isNoSource.value
-        const payload = {
-            sourceType: isNone ? 'NONE' : 'ORDER',
-            sourceOrderId: isNone ? null : form.sourceOrderId,
-            bizDate: form.bizDate.isValid() ? form.bizDate.format('YYYY-MM-DDTHH:mm:ss') : null,
-            salerId: form.salerId,
-            refundMethod: form.refundMethod,
-            refundNo: form.refundNo || null,
-            refundAmount: Number(form.refundAmount),
-            remark: form.remark || '',
-            clientRequestId: clientRequestId.value,
-            auditImmediately: mode === 'audit',
-            items: isNone
-                ? noSourceRows.value.filter(r => Number(r.qty) > 0).map(r => ({
-                    skuId: r.skuId,
-                    unitId: r.unitId,
-                    qty: Number(r.qty),
-                    remark: '',
-                }))
-                : rows.value.filter(r => Number(r.qty) > 0).map(r => ({
-                    sourceItemId: r.sourceItemId,
-                    unitId: r.unitId,
-                    qty: Number(r.qty),
-                    remark: '',
-                })),
-        }
-        if (props.returnId) {
-            await updateRetailReturn(props.returnId, payload)
-            if (mode === 'audit') {
-                await auditRetailReturn(props.returnId)
-            }
-        } else {
-            await addRetailReturn(payload)
-        }
-        message.success(mode === 'audit' ? '保存并审核成功' : '保存成功')
-        emit('saved')
-        emit('update:visible', false)
-    } finally {
-        submitting.value = false
-    }
-}
-</script>
-
 <template>
   <a-modal :open="visible"
            @update:open="(v) => emit('update:visible', v)"
@@ -554,6 +164,426 @@ async function submit(mode) {
     </a-spin>
   </a-modal>
 </template>
+
+<script setup>
+import { computed, reactive, ref, watch } from 'vue'
+import dayjs from 'dayjs'
+import { message } from 'ant-design-vue'
+import {
+    addRetailReturn,
+    auditRetailReturn,
+    getRetailReturn,
+    getRetailReturnAvailableItems,
+    getRetailReturnConfig,
+    getRetailReturnSourceOrder,
+    updateRetailReturn,
+} from '@/api/retail/return.js'
+import { searchRetailSku } from '@/api/retail/order.js'
+import { listSaler } from '@/api/basic/saler.js'
+import { RETAIL_REFUND_METHOD } from '@/utils/dict.js'
+
+const props = defineProps({
+    visible: { type: Boolean, default: false },
+    returnId: { type: [Number, String], default: null },
+})
+const emit = defineEmits(['update:visible', 'saved'])
+
+const formRef = ref()
+const submitting = ref(false)
+const salerOptions = ref([])
+const sourceLoading = ref(false)
+const sourceOrderNoInput = ref('')
+
+const sourceOrder = ref(null)     // RetailReturnSourceOrderVO
+const availableRows = ref([])      // RetailReturnAvailableItemVO 原始可退行
+const rows = ref([])               // 可编辑的当前退货行（基于 availableRows 深拷贝 + 本次数量）
+
+// 无原单退货
+const sourceType = ref('ORDER')    // ORDER / NONE
+const allowNoSource = ref(false)
+const configLoaded = ref(false)
+const skuKeyword = ref('')
+const skuSearching = ref(false)
+const skuOptions = ref([])
+const noSourceRows = ref([])
+
+const isNoSource = computed(() => sourceType.value === 'NONE')
+
+const form = reactive({
+    bizDate: null,
+    salerId: undefined,
+    refundMethod: 'CASH',
+    refundNo: '',
+    refundAmount: 0,
+    remark: '',
+    sourceOrderId: null,
+})
+const clientRequestId = ref(null)
+
+const isNew = computed(() => !props.returnId)
+const isCash = computed(() => form.refundMethod === 'CASH')
+const needRefundNo = computed(() => form.refundMethod === 'WECHAT' || form.refundMethod === 'ALIPAY')
+const refundMethodOptions = Object.keys(RETAIL_REFUND_METHOD).map(v => ({
+    value: v, label: RETAIL_REFUND_METHOD[v],
+}))
+
+// 每行已退合计中，其它单据的部分；本次编辑时排除本 returnId
+const loadFilterOptions = () => {
+    if (salerOptions.value.length) return Promise.resolve()
+    return listSaler().then(res => {
+        salerOptions.value = res.data.data || []
+    })
+}
+
+const resetForm = () => {
+    form.bizDate = dayjs()
+    form.salerId = undefined
+    form.refundMethod = 'CASH'
+    form.refundNo = ''
+    form.refundAmount = 0
+    form.remark = ''
+    form.sourceOrderId = null
+    sourceOrderNoInput.value = ''
+    sourceOrder.value = null
+    availableRows.value = []
+    rows.value = []
+    sourceType.value = 'ORDER'
+    noSourceRows.value = []
+    skuKeyword.value = ''
+    skuOptions.value = []
+    form.totalAmount = 0
+    form.discountAmount = 0
+    form.expectRefund = 0
+    clientRequestId.value = isNew.value ? crypto.randomUUID() : null
+}
+
+const loadConfig = () => {
+    if (configLoaded.value) return Promise.resolve()
+    return getRetailReturnConfig()
+        .then(res => {
+            allowNoSource.value = !!res.data.data?.allowNoSource
+        })
+        .catch(() => { /* 取不到就当关闭 */ })
+        .then(() => {
+            configLoaded.value = true
+        })
+}
+
+const onSkuSearch = () => {
+    const kw = skuKeyword.value?.trim()
+    if (!kw) return
+    skuSearching.value = true
+    searchRetailSku(kw)
+        .then(res => {
+            skuOptions.value = res.data.data || []
+        })
+        .catch(err => {
+            console.log('SKU 搜索失败', err)
+        })
+        .finally(() => {
+            skuSearching.value = false
+        })
+}
+
+const addSkuRow = (skuId) => {
+    const opt = skuOptions.value.find(o => o.skuId === skuId)
+    if (!opt) return
+    if (noSourceRows.value.some(r => r.skuId === skuId)) {
+        message.warning('该商品已在退货明细中')
+        return
+    }
+    noSourceRows.value.push({
+        skuId: opt.skuId,
+        skuCode: opt.skuCode,
+        productName: opt.productName,
+        specText: opt.specText,
+        unitId: opt.unitId,
+        unitName: opt.unitName,
+        ratio: Number(opt.ratio || 1),
+        retailPrice: Number(opt.retailPrice || 0),
+        qty: 1,
+        amount: 0,
+    })
+    skuKeyword.value = ''
+    skuOptions.value = []
+    recalcNoSource()
+}
+
+const removeSkuRow = (row) => {
+    noSourceRows.value = noSourceRows.value.filter(r => r.skuId !== row.skuId)
+    recalcNoSource()
+}
+
+const recalcNoSource = () => {
+    let sum = 0
+    for (const r of noSourceRows.value) {
+        // 与后端一致：单价直接取该单位零售价，不再乘换算比例
+        const unitPrice = Number(r.retailPrice || 0)
+        r.unitPrice = unitPrice
+        r.amount = Number(r.qty || 0) * unitPrice
+        sum += r.amount
+    }
+    form.totalAmount = sum
+    form.discountAmount = 0
+    form.expectRefund = Math.max(0, sum)
+    if (!isCash.value) {
+        form.refundAmount = Number(form.expectRefund).toFixed(2)
+    } else if (!form.refundAmount || Number(form.refundAmount) > Number(form.expectRefund)) {
+        form.refundAmount = Number(form.expectRefund).toFixed(2)
+    }
+}
+
+const deepCloneAvailable = (list) => {
+    return list.map(r => ({
+        ...r,
+        qty: 0,
+        amount: 0,
+    }))
+}
+
+const querySourceOrder = () => {
+    const no = sourceOrderNoInput.value?.trim()
+    if (!no) {
+        message.warning('请输入小票号')
+        return
+    }
+    sourceLoading.value = true
+    getRetailReturnSourceOrder(no)
+        .then(res => {
+            sourceOrder.value = res.data.data
+            form.sourceOrderId = sourceOrder.value.orderId
+            form.salerId = form.salerId || sourceOrder.value.salerId
+            form.refundMethod = form.refundMethod || sourceOrder.value.payMethod || 'CASH'
+            return getRetailReturnAvailableItems(sourceOrder.value.orderId, props.returnId || null)
+        })
+        .then(availRes => {
+            availableRows.value = availRes.data.data
+            rows.value = deepCloneAvailable(availableRows.value)
+            recalcAmount()
+        })
+        .catch(() => { /* request 层已 toast */ })
+        .finally(() => {
+            sourceLoading.value = false
+        })
+}
+
+const recalcAmount = () => {
+    // 每行 amount = netPrice * qty（按录入单位），基于当前 sourceOrder.total_qty 比例分摊整单优惠
+    const order = sourceOrder.value
+    if (!order) return
+    const orderDiscount = Number(order.discountAmount || 0)
+    const totalQty = Number(order.totalQty || 0) || 1
+    let sumAmount = 0
+    let sumDiscount = 0
+    for (const r of rows.value) {
+        if (!r.qty) { r.amount = 0; r.rowDiscount = 0; r.rowRefund = 0; continue }
+        const baseQty = Number(r.qty) * Number(r.ratio || 1)
+        r.amount = Number(r.netPrice || 0) * baseQty
+        r.rowDiscount = orderDiscount * (baseQty / totalQty)
+        sumAmount += r.amount
+        sumDiscount += r.rowDiscount
+    }
+    form.totalAmount = sumAmount
+    form.discountAmount = sumDiscount
+    form.expectRefund = Math.max(0, sumAmount - sumDiscount)
+    // 只有现金允许手动调整，非现金锁定
+    if (!isCash.value) {
+        form.refundAmount = Number(form.expectRefund).toFixed(2)
+    } else if (!form.refundAmount || Number(form.refundAmount) > Number(form.expectRefund)) {
+        form.refundAmount = Number(form.expectRefund).toFixed(2)
+    }
+    // 每行分摊实退
+    const totalRefund = Number(form.refundAmount || 0)
+    let allocated = 0
+    const nonZero = rows.value.filter(r => Number(r.amount) > 0)
+    nonZero.forEach((r, i) => {
+        if (i < nonZero.length - 1) {
+            r.rowRefund = totalRefund * (r.amount / sumAmount)
+            allocated += r.rowRefund
+        } else {
+            r.rowRefund = totalRefund - allocated
+        }
+    })
+}
+
+const onQtyChange = (row) => {
+    if (row.qty && Number(row.qty) > Number(row.returnableQty)) {
+        row.qty = row.returnableQty
+    }
+    if (row.qty && Number(row.qty) < 0) row.qty = 0
+    recalcAmount()
+}
+
+// 编辑回填
+const loadDetail = () => {
+    return getRetailReturn(props.returnId)
+        .then(res => {
+            const d = res.data.data
+            form.bizDate = dayjs(d.bizDate)
+            form.salerId = d.salerId
+            form.refundMethod = d.refundMethod
+            form.refundNo = d.refundNo
+            form.refundAmount = Number(d.refundAmount).toFixed(2)
+            form.remark = d.remark
+            form.sourceOrderId = d.sourceOrderId
+            sourceOrderNoInput.value = d.sourceOrderNo
+            sourceType.value = d.sourceType === 'NONE' ? 'NONE' : 'ORDER'
+            if (sourceType.value === 'NONE') {
+                noSourceRows.value = (d.items || []).map(it => ({
+                    skuId: it.skuId,
+                    skuCode: it.skuCode,
+                    productName: it.productName,
+                    specText: it.specText,
+                    unitId: it.unitId,
+                    unitName: it.unitName,
+                    ratio: Number(it.ratio || 1),
+                    retailPrice: Number(it.price || 0),
+                    qty: Number(it.qty || 0),
+                    amount: Number(it.amount || 0),
+                }))
+                recalcNoSource()
+                return null
+            }
+            // 同时拉原单摘要和可退行（本单据仍算可退）
+            return getRetailReturnSourceOrder(d.sourceOrderNo)
+                .then(soRes => {
+                    sourceOrder.value = soRes.data.data
+                    return getRetailReturnAvailableItems(d.sourceOrderId, props.returnId)
+                })
+                .then(availRes => ({ availRes, d }))
+        })
+        .then(result => {
+            if (!result) return
+            const { availRes, d } = result
+            availableRows.value = availRes.data.data
+            rows.value = deepCloneAvailable(availableRows.value)
+            // 按原 return 的 items 回填本次数量
+            const srcMap = {}
+            for (const it of d.items || []) srcMap[it.sourceItemId] = Number(it.qty)
+            for (const r of rows.value) {
+                if (srcMap[r.sourceItemId] != null) r.qty = srcMap[r.sourceItemId]
+            }
+            recalcAmount()
+        })
+        .catch(err => {
+            console.log('零售退货单详情加载失败', err)
+        })
+}
+
+// 弹窗打开时：加载下拉与配置，再回填详情或重置表单
+watch(() => props.visible, v => {
+    if (!v) return
+    loadFilterOptions()
+        .then(loadConfig)
+        .then(() => (props.returnId ? loadDetail() : resetForm()))
+        .catch(err => {
+            console.log('零售退货单弹窗数据加载失败', err)
+        })
+})
+
+watch(() => form.refundMethod, () => {
+    form.refundNo = ''
+    if (isNoSource.value) {
+        recalcNoSource()
+    } else {
+        recalcAmount()
+    }
+})
+
+watch(sourceType, () => {
+    form.refundAmount = 0
+    form.refundNo = ''
+    form.totalAmount = 0
+    form.discountAmount = 0
+    form.expectRefund = 0
+    if (isNoSource.value) {
+        sourceOrder.value = null
+        availableRows.value = []
+        rows.value = []
+        form.sourceOrderId = null
+        sourceOrderNoInput.value = ''
+        recalcNoSource()
+    } else {
+        noSourceRows.value = []
+        skuKeyword.value = ''
+        skuOptions.value = []
+    }
+})
+
+const validate = () => {
+    if (isNoSource.value) {
+        const active = noSourceRows.value.filter(r => Number(r.qty) > 0)
+        if (!active.length) { message.error('请至少添加一件退货商品'); return false }
+        if (!isCash.value && Math.abs(Number(form.refundAmount) - Number(form.expectRefund)) > 0.01) {
+            message.error('非现金退款金额必须等于应退合计'); return false
+        }
+        if (Number(form.refundAmount) > Number(form.expectRefund) + 0.001) {
+            message.error('现金退款金额不能超过应退合计'); return false
+        }
+        if (needRefundNo.value && !form.refundNo) { message.error('微信/支付宝必须填写退款流水号'); return false }
+        return true
+    }
+    if (!form.sourceOrderId) { message.error('请先查询原零售单'); return false }
+    const active = rows.value.filter(r => Number(r.qty) > 0)
+    if (!active.length) { message.error('请至少选择一件退货商品'); return false }
+    if (!isCash.value && Math.abs(Number(form.refundAmount) - Number(form.expectRefund)) > 0.01) {
+        message.error('非现金退款金额必须等于应退合计'); return false
+    }
+    if (Number(form.refundAmount) > Number(sourceOrder.value.refundableAmount) + 0.001) {
+        message.error('退款金额超过原单可退上限'); return false
+    }
+    if (needRefundNo.value && !form.refundNo) { message.error('微信/支付宝必须填写退款流水号'); return false }
+    return true
+}
+
+const submit = (mode) => {
+    if (!validate()) return
+    submitting.value = true
+    const isNone = isNoSource.value
+    const payload = {
+        sourceType: isNone ? 'NONE' : 'ORDER',
+        sourceOrderId: isNone ? null : form.sourceOrderId,
+        bizDate: form.bizDate.isValid() ? form.bizDate.format('YYYY-MM-DDTHH:mm:ss') : null,
+        salerId: form.salerId,
+        refundMethod: form.refundMethod,
+        refundNo: form.refundNo || null,
+        refundAmount: Number(form.refundAmount),
+        remark: form.remark || '',
+        clientRequestId: clientRequestId.value,
+        auditImmediately: mode === 'audit',
+        items: isNone
+            ? noSourceRows.value.filter(r => Number(r.qty) > 0).map(r => ({
+                skuId: r.skuId,
+                unitId: r.unitId,
+                qty: Number(r.qty),
+                remark: '',
+            }))
+            : rows.value.filter(r => Number(r.qty) > 0).map(r => ({
+                sourceItemId: r.sourceItemId,
+                unitId: r.unitId,
+                qty: Number(r.qty),
+                remark: '',
+            })),
+    }
+    const request = props.returnId
+        ? updateRetailReturn(props.returnId, payload)
+            .then(() => (mode === 'audit' ? auditRetailReturn(props.returnId) : null))
+        : addRetailReturn(payload)
+    request
+        .then(() => {
+            message.success(mode === 'audit' ? '保存并审核成功' : '保存成功')
+            emit('saved')
+            emit('update:visible', false)
+        })
+        .catch(err => {
+            message.error('保存失败')
+            console.log('零售退货单保存失败', err)
+        })
+        .finally(() => {
+            submitting.value = false
+        })
+}
+</script>
 
 <style scoped>
 .mb-3 { margin-bottom: 12px; }

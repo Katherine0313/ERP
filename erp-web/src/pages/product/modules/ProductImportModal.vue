@@ -1,62 +1,3 @@
-<script setup>
-import { ref } from 'vue'
-import { message } from 'ant-design-vue'
-import {
-  downloadImportTemplate,
-  importProduct,
-} from '@/api/product/product.js'
-
-defineProps({ visible: { type: Boolean, default: false } })
-const emit = defineEmits(['update:visible', 'imported'])
-
-const file = ref(null)
-const uploading = ref(false)
-const result = ref(null)
-
-function beforeUpload(selected) {
-    file.value = selected
-    result.value = null
-    return false
-}
-
-function close() {
-    emit('update:visible', false)
-}
-
-async function onUpload() {
-    if (!file.value) {
-        message.warning('请先选择 Excel 文件')
-        return
-    }
-    const formData = new FormData()
-    formData.append('file', file.value)
-    uploading.value = true
-    try {
-        const res = await importProduct(formData)
-        result.value = res.data.data
-        message.success(`导入完成：成功 ${result.value.success} 条，失败 ${result.value.fail} 条`)
-        emit('imported')
-    } finally {
-        uploading.value = false
-    }
-}
-
-async function onDownloadTemplate() {
-    const res = await downloadImportTemplate()
-    const blob = new Blob([res.data], {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = '商品导入模板.xlsx'
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
-}
-</script>
-
 <template>
   <a-modal
       :visible="visible"
@@ -106,6 +47,76 @@ async function onDownloadTemplate() {
     />
   </a-modal>
 </template>
+
+<script setup>
+import { ref } from 'vue'
+import { message } from 'ant-design-vue'
+import {
+  downloadImportTemplate,
+  importProduct,
+} from '@/api/product/product.js'
+
+defineProps({ visible: { type: Boolean, default: false } })
+const emit = defineEmits(['update:visible', 'imported'])
+
+const file = ref(null)
+const uploading = ref(false)
+const result = ref(null)
+
+const beforeUpload = (selected) => {
+    file.value = selected
+    result.value = null
+    return false
+}
+
+const close = () => {
+    emit('update:visible', false)
+}
+
+const onUpload = () => {
+    if (!file.value) {
+        message.warning('请先选择 Excel 文件')
+        return
+    }
+    const formData = new FormData()
+    formData.append('file', file.value)
+    uploading.value = true
+    importProduct(formData)
+        .then(res => {
+            result.value = res.data.data
+            message.success(`导入完成：成功 ${result.value.success} 条，失败 ${result.value.fail} 条`)
+            emit('imported')
+        })
+        .catch(err => {
+            message.error('导入失败')
+            console.log('商品导入失败', err)
+        })
+        .finally(() => {
+            uploading.value = false
+        })
+}
+
+const onDownloadTemplate = () => {
+    downloadImportTemplate()
+        .then(res => {
+            const blob = new Blob([res.data], {
+                type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            })
+            const url = URL.createObjectURL(blob)
+            const link = document.createElement('a')
+            link.href = url
+            link.download = '商品导入模板.xlsx'
+            document.body.appendChild(link)
+            link.click()
+            document.body.removeChild(link)
+            URL.revokeObjectURL(url)
+        })
+        .catch(err => {
+            message.error('模板下载失败')
+            console.log('商品模板下载失败', err)
+        })
+}
+</script>
 
 <style scoped>
 .import-row {

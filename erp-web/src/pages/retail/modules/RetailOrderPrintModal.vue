@@ -1,49 +1,3 @@
-<script setup>
-import { ref, watch } from 'vue'
-import dayjs from 'dayjs'
-import { getRetailOrder } from '@/api/retail/order.js'
-import { RETAIL_PAY_METHOD } from '@/utils/dict.js'
-
-const props = defineProps({
-    visible: { type: Boolean, default: false },
-    orderId: { type: [Number, String], default: null },
-})
-const emit = defineEmits(['update:visible'])
-
-const COMPANY_NAME = import.meta.env.VITE_COMPANY_NAME || '公司名称'
-
-const loading = ref(false)
-const detail = ref(null)
-const items = ref([])
-const paperSize = ref('80mm')
-
-async function loadDetail(id) {
-    loading.value = true
-    try {
-        const res = await getRetailOrder(id)
-        detail.value = res.data.data
-        items.value = res.data.data.items || []
-    } finally {
-        loading.value = false
-    }
-}
-
-watch(() => props.visible, (v) => {
-    if (!v) return
-    if (props.orderId) loadDetail(props.orderId)
-})
-
-function close() { emit('update:visible', false) }
-function doPrint() { window.print() }
-
-function fAmt(v) { return v == null ? '0.00' : Number(v).toFixed(2) }
-function fQty(v) { return v == null ? '0' : Number(v).toFixed(4) }
-function fDate(v, withTime = false) {
-    if (!v) return '-'
-    return withTime ? dayjs(v).format('YYYY-MM-DD HH:mm:ss') : dayjs(v).format('YYYY-MM-DD')
-}
-</script>
-
 <template>
   <a-modal :visible="visible" title="零售小票打印预览" :width="paperSize === '80mm' ? 420 : 900"
            :footer="null" @cancel="close">
@@ -170,6 +124,56 @@ function fDate(v, withTime = false) {
     </a-spin>
   </a-modal>
 </template>
+
+<script setup>
+import { ref, watch } from 'vue'
+import dayjs from 'dayjs'
+import { getRetailOrder } from '@/api/retail/order.js'
+import { RETAIL_PAY_METHOD } from '@/utils/dict.js'
+
+const props = defineProps({
+    visible: { type: Boolean, default: false },
+    orderId: { type: [Number, String], default: null },
+})
+const emit = defineEmits(['update:visible'])
+
+const COMPANY_NAME = import.meta.env.VITE_COMPANY_NAME || '公司名称'
+
+const loading = ref(false)
+const detail = ref(null)
+const items = ref([])
+const paperSize = ref('80mm')
+
+const loadDetail = (id) => {
+    loading.value = true
+    getRetailOrder(id)
+        .then(res => {
+            detail.value = res.data.data
+            items.value = res.data.data.items || []
+        })
+        .catch(err => {
+            console.log('零售单详情加载失败', err)
+        })
+        .finally(() => {
+            loading.value = false
+        })
+}
+
+watch(() => props.visible, (v) => {
+    if (!v) return
+    if (props.orderId) loadDetail(props.orderId)
+})
+
+const close = () => emit('update:visible', false)
+const doPrint = () => window.print()
+
+const fAmt = (v) => (v == null ? '0.00' : Number(v).toFixed(2))
+const fQty = (v) => (v == null ? '0' : Number(v).toFixed(4))
+const fDate = (v, withTime = false) => {
+    if (!v) return '-'
+    return withTime ? dayjs(v).format('YYYY-MM-DD HH:mm:ss') : dayjs(v).format('YYYY-MM-DD')
+}
+</script>
 
 <style scoped>
 .print-toolbar { display:flex; justify-content:flex-end; gap:8px; margin-bottom:12px; align-items:center; }

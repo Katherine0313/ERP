@@ -1,55 +1,3 @@
-<script setup>
-import { computed, ref, watch } from 'vue'
-import { message } from 'ant-design-vue'
-import {
-  batchUpdateCost,
-  batchUpdateStock,
-} from '@/api/product/product.js'
-import { AMOUNT_PRECISION, QUANTITY_PRECISION } from '@/utils/number.js'
-
-const props = defineProps({
-  visible: { type: Boolean, default: false },
-  ids: { type: Array, default: () => [] },
-  /** stock=修正库存，cost=修正成本 */
-  mode: { type: String, default: 'stock' },
-})
-const emit = defineEmits(['update:visible', 'saved'])
-
-const value = ref(null)
-const saving = ref(false)
-const isStock = computed(() => props.mode === 'stock')
-
-watch(() => props.visible, visible => {
-    if (visible) {
-        value.value = null
-    }
-})
-
-function close() {
-    emit('update:visible', false)
-}
-
-async function onSubmit() {
-    if (value.value === null || value.value === undefined) {
-        message.warning('请输入数值')
-        return
-    }
-    saving.value = true
-    try {
-        if (isStock.value) {
-            await batchUpdateStock(props.ids, value.value)
-        } else {
-            await batchUpdateCost(props.ids, value.value)
-        }
-        message.success(`已${isStock.value ? '修正库存' : '修正成本'} ${props.ids.length} 个商品`)
-        close()
-        emit('saved')
-    } finally {
-        saving.value = false
-    }
-}
-</script>
-
 <template>
   <a-modal
       :visible="visible"
@@ -80,3 +28,59 @@ async function onSubmit() {
     </a-form>
   </a-modal>
 </template>
+
+<script setup>
+import { computed, ref, watch } from 'vue'
+import { message } from 'ant-design-vue'
+import {
+  batchUpdateCost,
+  batchUpdateStock,
+} from '@/api/product/product.js'
+import { AMOUNT_PRECISION, QUANTITY_PRECISION } from '@/utils/number.js'
+
+const props = defineProps({
+  visible: { type: Boolean, default: false },
+  ids: { type: Array, default: () => [] },
+  /** stock=修正库存，cost=修正成本 */
+  mode: { type: String, default: 'stock' },
+})
+const emit = defineEmits(['update:visible', 'saved'])
+
+const value = ref(null)
+const saving = ref(false)
+const isStock = computed(() => props.mode === 'stock')
+
+watch(() => props.visible, visible => {
+    if (visible) {
+        value.value = null
+    }
+})
+
+const close = () => {
+    emit('update:visible', false)
+}
+
+const onSubmit = () => {
+    if (value.value === null || value.value === undefined) {
+        message.warning('请输入数值')
+        return
+    }
+    saving.value = true
+    const request = isStock.value
+        ? batchUpdateStock(props.ids, value.value)
+        : batchUpdateCost(props.ids, value.value)
+    request
+        .then(() => {
+            message.success(`已${isStock.value ? '修正库存' : '修正成本'} ${props.ids.length} 个商品`)
+            close()
+            emit('saved')
+        })
+        .catch(err => {
+            message.error('操作失败')
+            console.log('商品批量修正失败', err)
+        })
+        .finally(() => {
+            saving.value = false
+        })
+}
+</script>

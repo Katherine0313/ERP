@@ -1,303 +1,3 @@
-<script setup>
-import { computed, reactive, ref, watch } from 'vue'
-import dayjs from 'dayjs'
-import { message } from 'ant-design-vue'
-import { getSaleOrder, pageSaleOrder } from '@/api/sale/order.js'
-import {
-    addSaleReturn,
-    getAvailableReturnItems,
-    getSaleReturn,
-    updateSaleReturn,
-} from '@/api/sale/return.js'
-import { formatAmount, formatQuantity, formatTaxRate } from '@/utils/number.js'
-
-const props = defineProps({
-    visible: { type: Boolean, default: false },
-    returnId: { type: [Number, String], default: null },
-})
-
-const emit = defineEmits(['update:visible', 'saved'])
-
-const formRef = ref()
-const submitting = ref(false)
-const loading = ref(false)
-
-const orderOptions = ref([])
-const sourceOrder = ref(null)
-const sourceFees = ref({ INSURANCE: 0, FREIGHT: 0 })
-const rows = ref([])
-
-const form = reactive({
-    sourceOrderId: undefined,
-    bizDate: null,
-    remark: '',
-})
-
-const formRules = {
-    sourceOrderId: [{ required: true, message: '请选择源销售订单', trigger: 'change' }],
-    bizDate: [{ required: true, message: '请选择业务日期', trigger: 'change' }],
-}
-
-const insuranceAmount = ref(0)
-const insuranceManual = ref(false)
-const freightAmount = ref(0)
-
-function round6(value) {
-    return Math.round(Number(value || 0) * 1e6) / 1e6
-}
-
-function rowAmount(row) {
-    return round6(Number(row.price || 0) * Number(row.qty || 0))
-}
-
-function rowTaxAmount(row) {
-    return round6(rowAmount(row) * Number(row.taxRate || 0) / 100)
-}
-
-function rowTaxTotal(row) {
-    return round6(rowAmount(row) + rowTaxAmount(row))
-}
-
-const validRows = computed(() => rows.value.filter(row => Number(row.qty || 0) > 0))
-
-const totals = computed(() => {
-    let totalQty = 0
-    let totalAmount = 0
-    let taxAmount = 0
-    let totalTaxAmount = 0
-    for (const row of validRows.value) {
-        totalQty = round6(totalQty + Number(row.qty || 0))
-        totalAmount = round6(totalAmount + rowAmount(row))
-        taxAmount = round6(taxAmount + rowTaxAmount(row))
-        totalTaxAmount = round6(totalTaxAmount + rowTaxTotal(row))
-    }
-    const discount = Math.max(0, Number(sourceOrder.value?.discountAmount || 0))
-    const feeTotal = round6(Number(insuranceAmount.value || 0) + Number(freightAmount.value || 0))
-    const finalAmount = round6(totalTaxAmount - discount + feeTotal)
-    return { totalQty, totalAmount, taxAmount, totalTaxAmount, discount, feeTotal, finalAmount }
-})
-
-const computedInsurance = computed(() => {
-    const sourceQty = Number(sourceOrder.value?.totalQty || 0)
-    if (sourceQty <= 0 || Number(sourceFees.value.INSURANCE || 0) <= 0) {
-        return 0
-    }
-    return round6(Number(sourceFees.value.INSURANCE) * totals.value.totalQty / sourceQty)
-})
-
-watch(computedInsurance, value => {
-    if (!insuranceManual.value) {
-        insuranceAmount.value = value
-    }
-})
-
-const isFullReturn = computed(() => {
-    if (rows.value.length === 0) {
-        return false
-    }
-    return rows.value.every(row => {
-        const returned = Number(row.qty || 0) + Number(row.returnedQty || 0)
-        return returned >= Number(row.sourceQty || 0) - 0.00005
-    })
-})
-
-watch(isFullReturn, full => {
-    freightAmount.value = full ? round6(sourceFees.value.FREIGHT) : 0
-})
-
-function onInsuranceChange() {
-    insuranceManual.value = true
-}
-
-async function loadApprovedOrders() {
-    const res = await pageSaleOrder({ status: '1', pageNum: 1, pageSize: 100 })
-    orderOptions.value = (res.data.data.records || []).map(item => ({
-        value: item.id,
-        label: item.customerName
-            ? `${item.orderNo}（${item.customerName}）`
-            : item.orderNo,
-    }))
-}
-
-async function onSourceOrderChange() {
-    if (!form.sourceOrderId) {
-        return
-    }
-    loading.value = true
-    try {
-        await loadSource(form.sourceOrderId)
-    } finally {
-        loading.value = false
-    }
-}
-
-async function loadSource(orderId) {
-    const [orderRes, availableRes] = await Promise.all([
-        getSaleOrder(orderId),
-        getAvailableReturnItems(orderId),
-    ])
-    sourceOrder.value = orderRes.data.data
-    const fees = { INSURANCE: 0, FREIGHT: 0 }
-    for (const fee of sourceOrder.value.fees || []) {
-        if (fee.feeType) {
-            fees[fee.feeType] = round6(Number(fees[fee.feeType] || 0) + Number(fee.amount || 0))
-        }
-    }
-    sourceFees.value = fees
-    rows.value = (availableRes.data.data || []).map(item => ({
-        ...item,
-        sourceQty: item.qty,
-        qty: 0,
-        remark: '',
-    }))
-    insuranceManual.value = false
-    insuranceAmount.value = 0
-    freightAmount.value = 0
-    insuranceAmount.value = computedInsurance.value
-    freightAmount.value = isFullReturn.value ? fees.FREIGHT : 0
-}
-
-function resetForm() {
-    Object.assign(form, {
-        sourceOrderId: undefined,
-        bizDate: dayjs(),
-        remark: '',
-    })
-    sourceOrder.value = null
-    sourceFees.value = { INSURANCE: 0, FREIGHT: 0 }
-    rows.value = []
-    insuranceAmount.value = 0
-    insuranceManual.value = false
-    freightAmount.value = 0
-    formRef.value?.clearValidate()
-}
-
-async function loadDetail(id) {
-    const res = await getSaleReturn(id)
-    const data = res.data.data
-    Object.assign(form, {
-        sourceOrderId: data.sourceOrderId,
-        bizDate: data.bizDate ? dayjs(data.bizDate) : dayjs(),
-        remark: data.remark || '',
-    })
-    loading.value = true
-    try {
-        await loadSource(data.sourceOrderId)
-    } finally {
-        loading.value = false
-    }
-    const qtyMap = new Map((data.items || []).map(item => [item.sourceItemId, Number(item.qty || 0)]))
-    rows.value = rows.value.map(row => ({
-        ...row,
-        qty: qtyMap.get(row.id) || 0,
-    }))
-    const insurance = (data.fees || []).find(fee => fee.feeType === 'INSURANCE')
-    if (insurance) {
-        insuranceAmount.value = round6(Number(insurance.amount || 0))
-        insuranceManual.value = true
-    }
-}
-
-watch(() => props.visible, async visible => {
-    if (!visible) {
-        return
-    }
-    resetForm()
-    loading.value = true
-    try {
-        await loadApprovedOrders()
-        if (props.returnId) {
-            await loadDetail(props.returnId)
-        }
-    } finally {
-        loading.value = false
-    }
-})
-
-function close() {
-    emit('update:visible', false)
-}
-
-function validateRows() {
-    if (validRows.value.length === 0) {
-        message.warning('请至少录入一行退货数量')
-        return false
-    }
-    for (const row of validRows.value) {
-        const qty = Number(row.qty || 0)
-        if (qty > Number(row.availableQty || 0)) {
-            message.warning(`商品「${row.productName || ''}」可退数量为 ${formatQuantity(row.availableQty)}`)
-            return false
-        }
-    }
-    if (Number(insuranceAmount.value || 0) > Number(sourceFees.value.INSURANCE || 0)) {
-        message.warning('退还保险费不能大于源订单保险费')
-        return false
-    }
-    if (totals.value.finalAmount < 0) {
-        message.warning('应退金额不能为负数')
-        return false
-    }
-    return true
-}
-
-async function onSubmit() {
-    try {
-        await formRef.value.validate()
-    } catch (error) {
-        return
-    }
-    if (!validateRows()) {
-        return
-    }
-    const payload = {
-        sourceOrderId: form.sourceOrderId,
-        bizDate: form.bizDate.format('YYYY-MM-DD'),
-        remark: form.remark || '',
-        items: validRows.value.map(row => ({
-            sourceItemId: row.id,
-            qty: Number(row.qty),
-            remark: row.remark || '',
-        })),
-        fees: [
-            { feeType: 'INSURANCE', amount: Number(insuranceAmount.value || 0) },
-            { feeType: 'FREIGHT', amount: Number(freightAmount.value || 0) },
-        ],
-    }
-    submitting.value = true
-    try {
-        if (props.returnId) {
-            await updateSaleReturn(props.returnId, payload)
-            message.success('修改成功')
-        } else {
-            await addSaleReturn(payload)
-            message.success('新增成功')
-        }
-        emit('saved')
-        close()
-    } finally {
-        submitting.value = false
-    }
-}
-
-const columns = [
-    { title: '行号', dataIndex: 'lineNo', key: 'lineNo', width: 60, align: 'center' },
-    { title: '商品', key: 'productName', width: 170 },
-    { title: '规格', key: 'specText', width: 130 },
-    { title: '单位', key: 'unitName', width: 80, align: 'center' },
-    { title: '原数量', key: 'sourceQty', width: 90, align: 'right' },
-    { title: '已退', key: 'returnedQty', width: 80, align: 'right' },
-    { title: '可退', key: 'availableQty', width: 80, align: 'right' },
-    { title: '单价', key: 'price', width: 100, align: 'right' },
-    { title: '税率', key: 'taxRate', width: 80, align: 'right' },
-    { title: '退货数量', key: 'qty', width: 110, align: 'right' },
-    { title: '金额', key: 'amount', width: 100, align: 'right' },
-    { title: '税额', key: 'taxAmount', width: 90, align: 'right' },
-    { title: '价税合计', key: 'taxTotalAmount', width: 105, align: 'right' },
-    { title: '备注', key: 'remark', width: 140 },
-]
-</script>
-
 <template>
   <a-modal
       :visible="visible"
@@ -437,6 +137,315 @@ const columns = [
     </a-spin>
   </a-modal>
 </template>
+
+<script setup>
+import { computed, reactive, ref, watch } from 'vue'
+import dayjs from 'dayjs'
+import { message } from 'ant-design-vue'
+import { getSaleOrder, pageSaleOrder } from '@/api/sale/order.js'
+import {
+    addSaleReturn,
+    getAvailableReturnItems,
+    getSaleReturn,
+    updateSaleReturn,
+} from '@/api/sale/return.js'
+import { formatAmount, formatQuantity, formatTaxRate } from '@/utils/number.js'
+
+const props = defineProps({
+    visible: { type: Boolean, default: false },
+    returnId: { type: [Number, String], default: null },
+})
+
+const emit = defineEmits(['update:visible', 'saved'])
+
+const formRef = ref()
+const submitting = ref(false)
+const loading = ref(false)
+
+const orderOptions = ref([])
+const sourceOrder = ref(null)
+const sourceFees = ref({ INSURANCE: 0, FREIGHT: 0 })
+const rows = ref([])
+
+const form = reactive({
+    sourceOrderId: undefined,
+    bizDate: null,
+    remark: '',
+})
+
+const formRules = {
+    sourceOrderId: [{ required: true, message: '请选择源销售订单', trigger: 'change' }],
+    bizDate: [{ required: true, message: '请选择业务日期', trigger: 'change' }],
+}
+
+const insuranceAmount = ref(0)
+const insuranceManual = ref(false)
+const freightAmount = ref(0)
+
+const round6 = (value) => {
+    return Math.round(Number(value || 0) * 1e6) / 1e6
+}
+
+const rowAmount = (row) => {
+    return round6(Number(row.price || 0) * Number(row.qty || 0))
+}
+
+const rowTaxAmount = (row) => {
+    return round6(rowAmount(row) * Number(row.taxRate || 0) / 100)
+}
+
+const rowTaxTotal = (row) => {
+    return round6(rowAmount(row) + rowTaxAmount(row))
+}
+
+const validRows = computed(() => rows.value.filter(row => Number(row.qty || 0) > 0))
+
+const totals = computed(() => {
+    let totalQty = 0
+    let totalAmount = 0
+    let taxAmount = 0
+    let totalTaxAmount = 0
+    for (const row of validRows.value) {
+        totalQty = round6(totalQty + Number(row.qty || 0))
+        totalAmount = round6(totalAmount + rowAmount(row))
+        taxAmount = round6(taxAmount + rowTaxAmount(row))
+        totalTaxAmount = round6(totalTaxAmount + rowTaxTotal(row))
+    }
+    const discount = Math.max(0, Number(sourceOrder.value?.discountAmount || 0))
+    const feeTotal = round6(Number(insuranceAmount.value || 0) + Number(freightAmount.value || 0))
+    const finalAmount = round6(totalTaxAmount - discount + feeTotal)
+    return { totalQty, totalAmount, taxAmount, totalTaxAmount, discount, feeTotal, finalAmount }
+})
+
+const computedInsurance = computed(() => {
+    const sourceQty = Number(sourceOrder.value?.totalQty || 0)
+    if (sourceQty <= 0 || Number(sourceFees.value.INSURANCE || 0) <= 0) {
+        return 0
+    }
+    return round6(Number(sourceFees.value.INSURANCE) * totals.value.totalQty / sourceQty)
+})
+
+watch(computedInsurance, value => {
+    if (!insuranceManual.value) {
+        insuranceAmount.value = value
+    }
+})
+
+const isFullReturn = computed(() => {
+    if (rows.value.length === 0) {
+        return false
+    }
+    return rows.value.every(row => {
+        const returned = Number(row.qty || 0) + Number(row.returnedQty || 0)
+        return returned >= Number(row.sourceQty || 0) - 0.00005
+    })
+})
+
+watch(isFullReturn, full => {
+    freightAmount.value = full ? round6(sourceFees.value.FREIGHT) : 0
+})
+
+const onInsuranceChange = () => {
+    insuranceManual.value = true
+}
+
+const loadApprovedOrders = () => {
+    return pageSaleOrder({ status: '1', pageNum: 1, pageSize: 100 })
+        .then(res => {
+            orderOptions.value = (res.data.data.records || []).map(item => ({
+                value: item.id,
+                label: item.customerName
+                    ? `${item.orderNo}（${item.customerName}）`
+                    : item.orderNo,
+            }))
+        })
+}
+
+const onSourceOrderChange = () => {
+    if (!form.sourceOrderId) return
+    loading.value = true
+    loadSource(form.sourceOrderId)
+        .catch(err => {
+            console.log('源订单加载失败', err)
+        })
+        .finally(() => {
+            loading.value = false
+        })
+}
+
+const loadSource = (orderId) => {
+    return Promise.all([getSaleOrder(orderId), getAvailableReturnItems(orderId)])
+        .then(([orderRes, availableRes]) => {
+            sourceOrder.value = orderRes.data.data
+            const fees = { INSURANCE: 0, FREIGHT: 0 }
+            for (const fee of sourceOrder.value.fees || []) {
+                if (fee.feeType) {
+                    fees[fee.feeType] = round6(Number(fees[fee.feeType] || 0) + Number(fee.amount || 0))
+                }
+            }
+            sourceFees.value = fees
+            rows.value = (availableRes.data.data || []).map(item => ({
+                ...item,
+                sourceQty: item.qty,
+                qty: 0,
+                remark: '',
+            }))
+            insuranceManual.value = false
+            insuranceAmount.value = 0
+            freightAmount.value = 0
+            insuranceAmount.value = computedInsurance.value
+            freightAmount.value = isFullReturn.value ? fees.FREIGHT : 0
+        })
+}
+
+const resetForm = () => {
+    Object.assign(form, {
+        sourceOrderId: undefined,
+        bizDate: dayjs(),
+        remark: '',
+    })
+    sourceOrder.value = null
+    sourceFees.value = { INSURANCE: 0, FREIGHT: 0 }
+    rows.value = []
+    insuranceAmount.value = 0
+    insuranceManual.value = false
+    freightAmount.value = 0
+    formRef.value?.clearValidate()
+}
+
+const loadDetail = (id) => {
+    return getSaleReturn(id)
+        .then(res => {
+            const data = res.data.data
+            Object.assign(form, {
+                sourceOrderId: data.sourceOrderId,
+                bizDate: data.bizDate ? dayjs(data.bizDate) : dayjs(),
+                remark: data.remark || '',
+            })
+            loading.value = true
+            return loadSource(data.sourceOrderId).then(() => data)
+        })
+        .then(data => {
+            const qtyMap = new Map((data.items || []).map(item => [item.sourceItemId, Number(item.qty || 0)]))
+            rows.value = rows.value.map(row => ({
+                ...row,
+                qty: qtyMap.get(row.id) || 0,
+            }))
+            const insurance = (data.fees || []).find(fee => fee.feeType === 'INSURANCE')
+            if (insurance) {
+                insuranceAmount.value = round6(Number(insurance.amount || 0))
+                insuranceManual.value = true
+            }
+        })
+        .catch(err => {
+            console.log('销售退货单详情加载失败', err)
+        })
+        .finally(() => {
+            loading.value = false
+        })
+}
+
+// 弹窗打开时：加载已审核订单，再回填详情
+watch(() => props.visible, visible => {
+    if (!visible) return
+    resetForm()
+    loading.value = true
+    loadApprovedOrders()
+        .then(() => (props.returnId ? loadDetail(props.returnId) : null))
+        .catch(err => {
+            console.log('销售退货单弹窗数据加载失败', err)
+        })
+        .finally(() => {
+            loading.value = false
+        })
+})
+
+const close = () => {
+    emit('update:visible', false)
+}
+
+const validateRows = () => {
+    if (validRows.value.length === 0) {
+        message.warning('请至少录入一行退货数量')
+        return false
+    }
+    for (const row of validRows.value) {
+        const qty = Number(row.qty || 0)
+        if (qty > Number(row.availableQty || 0)) {
+            message.warning(`商品「${row.productName || ''}」可退数量为 ${formatQuantity(row.availableQty)}`)
+            return false
+        }
+    }
+    if (Number(insuranceAmount.value || 0) > Number(sourceFees.value.INSURANCE || 0)) {
+        message.warning('退还保险费不能大于源订单保险费')
+        return false
+    }
+    if (totals.value.finalAmount < 0) {
+        message.warning('应退金额不能为负数')
+        return false
+    }
+    return true
+}
+
+const onSubmit = () => {
+    formRef.value.validate()
+        .then(() => {
+            if (!validateRows()) return null
+            return {
+                sourceOrderId: form.sourceOrderId,
+                bizDate: form.bizDate.format('YYYY-MM-DD'),
+                remark: form.remark || '',
+                items: validRows.value.map(row => ({
+                    sourceItemId: row.id,
+                    qty: Number(row.qty),
+                    remark: row.remark || '',
+                })),
+                fees: [
+                    { feeType: 'INSURANCE', amount: Number(insuranceAmount.value || 0) },
+                    { feeType: 'FREIGHT', amount: Number(freightAmount.value || 0) },
+                ],
+            }
+        })
+        .then(payload => {
+            if (!payload) return
+            submitting.value = true
+            return props.returnId
+                ? updateSaleReturn(props.returnId, payload)
+                : addSaleReturn(payload)
+        })
+        .then(() => {
+            message.success(props.returnId ? '修改成功' : '新增成功')
+            emit('saved')
+            close()
+        })
+        .catch(err => {
+            // 表单校验失败时不提示，只处理接口错误
+            if (err && err.errorFields) return
+            message.error('保存失败')
+            console.log('销售退货单保存失败', err)
+        })
+        .finally(() => {
+            submitting.value = false
+        })
+}
+
+const columns = [
+    { title: '行号', dataIndex: 'lineNo', key: 'lineNo', width: 60, align: 'center' },
+    { title: '商品', key: 'productName', width: 170 },
+    { title: '规格', key: 'specText', width: 130 },
+    { title: '单位', key: 'unitName', width: 80, align: 'center' },
+    { title: '原数量', key: 'sourceQty', width: 90, align: 'right' },
+    { title: '已退', key: 'returnedQty', width: 80, align: 'right' },
+    { title: '可退', key: 'availableQty', width: 80, align: 'right' },
+    { title: '单价', key: 'price', width: 100, align: 'right' },
+    { title: '税率', key: 'taxRate', width: 80, align: 'right' },
+    { title: '退货数量', key: 'qty', width: 110, align: 'right' },
+    { title: '金额', key: 'amount', width: 100, align: 'right' },
+    { title: '税额', key: 'taxAmount', width: 90, align: 'right' },
+    { title: '价税合计', key: 'taxTotalAmount', width: 105, align: 'right' },
+    { title: '备注', key: 'remark', width: 140 },
+]
+</script>
 
 <style scoped>
 .source-info {

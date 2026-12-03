@@ -1,59 +1,3 @@
-<script setup>
-import { ref } from 'vue'
-import { message } from 'ant-design-vue'
-import { downloadCustomerTemplate, importCustomer } from '@/api/basic/customer.js'
-
-defineProps({ visible: { type: Boolean, default: false } })
-const emit = defineEmits(['update:visible', 'imported'])
-
-const file = ref(null)
-const uploading = ref(false)
-const result = ref(null)
-
-function beforeUpload(selected) {
-    file.value = selected
-    result.value = null
-    return false
-}
-
-function close() {
-    emit('update:visible', false)
-}
-
-async function onUpload() {
-    if (!file.value) {
-        message.warning('请先选择 Excel 文件')
-        return
-    }
-    const formData = new FormData()
-    formData.append('file', file.value)
-    uploading.value = true
-    try {
-        const res = await importCustomer(formData)
-        result.value = res.data.data
-        message.success(`导入完成：成功 ${result.value.success} 条，失败 ${result.value.fail} 条`)
-        emit('imported')
-    } finally {
-        uploading.value = false
-    }
-}
-
-async function onDownloadTemplate() {
-    const res = await downloadCustomerTemplate()
-    const blob = new Blob([res.data], {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = '客户导入模板.xlsx'
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
-}
-</script>
-
 <template>
   <a-modal
       :visible="visible"
@@ -83,7 +27,7 @@ async function onDownloadTemplate() {
     </div>
 
     <div class="columns-hint">
-      列顺序不限制，按表头名称识别。模板列：客户名称* / 客户编号 / 客户类型 / 公司全称 / 法定代表人 /
+      列顺序不限制，按表头名称识别。模板列：客户名称* / 客户编号 / 客户类型 / 客户分类 / 公司全称 / 法定代表人 /
       纳税人识别号 / 客户等级 / 联系人 / 手机号码 / 联系电话 / 电子邮箱 / 传真 / 地址 / 邮政编码 /
       开户行 / 银行账号 / 期初应收 / 税率(%) / 备注 / 排序 / 状态
     </div>
@@ -105,6 +49,73 @@ async function onDownloadTemplate() {
     />
   </a-modal>
 </template>
+
+<script setup>
+import { ref } from 'vue'
+import { message } from 'ant-design-vue'
+import { downloadCustomerTemplate, importCustomer } from '@/api/basic/customer.js'
+
+defineProps({ visible: { type: Boolean, default: false } })
+const emit = defineEmits(['update:visible', 'imported'])
+
+const file = ref(null)
+const uploading = ref(false)
+const result = ref(null)
+
+const beforeUpload = (selected) => {
+    file.value = selected
+    result.value = null
+    return false
+}
+
+const close = () => {
+    emit('update:visible', false)
+}
+
+const onUpload = () => {
+    if (!file.value) {
+        message.warning('请先选择 Excel 文件')
+        return
+    }
+    const formData = new FormData()
+    formData.append('file', file.value)
+    uploading.value = true
+    importCustomer(formData)
+        .then(res => {
+            result.value = res.data.data
+            message.success(`导入完成：成功 ${result.value.success} 条，失败 ${result.value.fail} 条`)
+            emit('imported')
+        })
+        .catch(err => {
+            message.error('导入失败')
+            console.log('客户导入失败', err)
+        })
+        .finally(() => {
+            uploading.value = false
+        })
+}
+
+const onDownloadTemplate = () => {
+    downloadCustomerTemplate()
+        .then(res => {
+            const blob = new Blob([res.data], {
+                type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            })
+            const url = URL.createObjectURL(blob)
+            const link = document.createElement('a')
+            link.href = url
+            link.download = '客户导入模板.xlsx'
+            document.body.appendChild(link)
+            link.click()
+            document.body.removeChild(link)
+            URL.revokeObjectURL(url)
+        })
+        .catch(err => {
+            message.error('模板下载失败')
+            console.log('客户模板下载失败', err)
+        })
+}
+</script>
 
 <style scoped>
 .import-row {
