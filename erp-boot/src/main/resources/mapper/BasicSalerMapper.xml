@@ -64,6 +64,21 @@
         WHERE id = #{id} AND delete_flag = '0'
     </select>
 
+    <select id="countBySort" resultType="int">
+        SELECT COUNT(*)
+        FROM basic_saler
+        WHERE sort = #{sort} AND delete_flag = '0'
+        <if test="excludeId != null">
+            AND id != #{excludeId}
+        </if>
+    </select>
+
+    <select id="selectMaxSort" resultType="int">
+        SELECT COALESCE(MAX(sort), 0)
+        FROM basic_saler
+        WHERE delete_flag = '0'
+    </select>
+
     <select id="countByName" resultType="int">
         SELECT COUNT(*)
         FROM basic_saler

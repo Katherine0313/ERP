@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.CustomerChannelMapper">
+
+    <select id="selectByCustomer" resultType="com.erp.vo.CustomerChannelVO">
+        SELECT id,
+               customer_id          AS customerId,
+               channel,
+               channel_account      AS channelAccount,
+               channel_account_name AS channelAccountName,
+               remark,
+               enabled,
+               create_time          AS createTime
+        FROM basic_customer_channel
+        WHERE tenant_id = #{tenantId}
+          AND customer_id = #{customerId}
+        ORDER BY enabled DESC, id DESC
+    </select>
+
+    <select id="selectById" resultType="com.erp.entity.CustomerChannel">
+        SELECT id,
+               tenant_id            AS tenantId,
+               customer_id          AS customerId,
+               channel,
+               channel_account      AS channelAccount,
+               channel_account_name AS channelAccountName,
+               remark,
+               enabled,
+               created_by           AS createdBy,
+               create_time          AS createTime,
+               update_time          AS updateTime
+        FROM basic_customer_channel
+        WHERE tenant_id = #{tenantId}
+          AND id = #{id}
+    </select>
+
+    <select id="selectCustomerIdByAccount" resultType="java.lang.Long">
+        SELECT customer_id
+        FROM basic_customer_channel
+        WHERE tenant_id = #{tenantId}
+          AND channel = #{channel}
+          AND channel_account = #{channelAccount}
+          AND enabled = b'1'
+        LIMIT 1
+    </select>
+
+    <select id="selectBound" resultType="com.erp.vo.CustomerChannelVO">
+        SELECT c.id,
+               c.customer_id          AS customerId,
+               c.channel,
+               c.channel_account      AS channelAccount,
+               c.channel_account_name AS channelAccountName,
+               c.remark,
+               c.enabled,
+               c.create_time          AS createTime,
+               b.name                 AS customerName
+        FROM basic_customer_channel c
+        LEFT JOIN basic_customer b ON b.id = c.customer_id
+        WHERE c.tenant_id = #{tenantId}
+          AND c.channel = #{channel}
+          AND c.channel_account = #{channelAccount}
+        LIMIT 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO basic_customer_channel (
+            tenant_id, customer_id, channel, channel_account, channel_account_name,
+            remark, enabled, created_by
+        ) VALUES (
+            #{tenantId}, #{customerId}, #{channel}, #{channelAccount}, #{channelAccountName},
+            #{remark}, #{enabled}, #{createdBy}
+        )
+    </insert>
+
+    <update id="updateEnabled">
+        UPDATE basic_customer_channel
+        SET enabled = #{enabled}
+        WHERE tenant_id = #{tenantId}
+          AND customer_id = #{customerId}
+          AND id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM basic_customer_channel
+        WHERE tenant_id = #{tenantId}
+          AND customer_id = #{customerId}
+          AND id = #{id}
+    </delete>
+
+</mapper>

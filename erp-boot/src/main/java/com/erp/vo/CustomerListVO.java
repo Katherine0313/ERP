@@ -12,6 +12,8 @@ public class CustomerListVO {
     private Long id;
     private String customerNo;
     private String customerType;
+    /** 客户分类：RETAIL零售散客 WHOLESALE经销商 CORP企业大客户 INTERNAL内部门店 */
+    private String customerCategory;
     private String name;
     private String companyName;
     private String contacts;

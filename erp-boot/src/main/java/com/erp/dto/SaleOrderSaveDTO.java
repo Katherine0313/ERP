@@ -35,6 +35,14 @@ public class SaleOrderSaveDTO {
     /** 1现付 2记账 3预收 */
     private String payType;
 
+    /** 订单渠道：MANUAL手工 / POS门店 / ECOMMERCE电商；留空默认 MANUAL */
+    @Size(max = 20, message = "渠道长度不能超过20个字符")
+    private String channel;
+
+    /** 渠道侧单号，电商为平台订单号 */
+    @Size(max = 64, message = "渠道单号长度不能超过64个字符")
+    private String channelOrderNo;
+
     @Size(max = 500, message = "备注不能超过500个字符")
     private String remark;
 

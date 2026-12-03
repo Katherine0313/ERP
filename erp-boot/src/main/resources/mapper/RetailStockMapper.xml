@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.RetailStockMapper">
+
+    <resultMap id="RetailStockMap" type="com.erp.entity.RetailStock">
+        <id column="id" property="id"/>
+        <result column="depot_id" property="depotId"/>
+        <result column="product_id" property="productId"/>
+        <result column="sku_id" property="skuId"/>
+        <result column="qty" property="qty"/>
+        <result column="amount" property="amount"/>
+        <result column="avg_cost" property="avgCost"/>
+        <result column="version" property="version"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, depot_id, product_id, sku_id, qty, amount, avg_cost, version, create_time, update_time
+    </sql>
+
+    <update id="deduct">
+        UPDATE retail_stock
+        SET qty = qty - #{baseQty},
+            amount = amount - #{baseQty} * avg_cost,
+            version = version + 1,
+            update_time = #{updateTime}
+        WHERE depot_id = #{depotId}
+          AND sku_id = #{skuId}
+          AND qty &gt;= #{baseQty}
+    </update>
+
+    <update id="deductWithCost">
+        UPDATE retail_stock
+        SET qty = qty - #{baseQty},
+            amount = amount - #{costAmount},
+            version = version + 1,
+            update_time = #{updateTime}
+        WHERE depot_id = #{depotId}
+          AND sku_id = #{skuId}
+          AND qty &gt;= #{baseQty}
+    </update>
+
+    <update id="add">
+        UPDATE retail_stock
+        SET qty = qty + #{baseQty},
+            amount = amount + #{costAmount},
+            version = version + 1,
+            update_time = #{updateTime}
+        WHERE depot_id = #{depotId}
+          AND sku_id = #{skuId}
+    </update>
+
+    <select id="selectByDepotAndSku" resultMap="RetailStockMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM retail_stock
+        WHERE depot_id = #{depotId} AND sku_id = #{skuId}
+        LIMIT 1
+    </select>
+
+    <select id="selectBySkuIds" resultMap="RetailStockMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM retail_stock
+        WHERE depot_id = #{depotId}
+          AND sku_id IN
+        <foreach collection="skuIds" item="skuId" open="(" separator="," close=")">
+            #{skuId}
+        </foreach>
+    </select>
+
+    <select id="selectList" resultType="com.erp.vo.RetailStockListVO">
+        SELECT s.sku_id   AS skuId,
+               sk.sku_code AS skuCode,
+               sk.bar_code AS barCode,
+               p.name AS productName,
+               COALESCE(s.qty, 0)   AS qty,
+               COALESCE(s.amount, 0) AS amount,
+               CASE WHEN COALESCE(s.qty, 0) = 0 THEN 0
+                    ELSE COALESCE(s.amount, 0) / s.qty
+               END                  AS avgCost
+        FROM product_sku sk
+        JOIN product p ON p.id = sk.product_id
+        LEFT JOIN retail_stock s
+               ON s.sku_id = sk.id AND s.depot_id = #{depotId}
+        <where>
+          <if test="skuKeyword != null and skuKeyword != ''">
+              AND (sk.sku_code LIKE CONCAT('%', #{skuKeyword}, '%')
+                   OR sk.bar_code LIKE CONCAT('%', #{skuKeyword}, '%')
+                   OR p.name LIKE CONCAT('%', #{skuKeyword}, '%'))
+          </if>
+        </where>
+        ORDER BY p.name, sk.sku_code
+    </select>
+
+    <update id="adjust">
+        UPDATE retail_stock
+        SET qty = #{targetQty},
+            amount = #{targetAmount},
+            avg_cost = CASE WHEN #{targetQty} = 0 THEN 0
+                            ELSE #{targetAmount} / #{targetQty}
+                       END,
+            version = version + 1,
+            update_time = #{updateTime}
+        WHERE depot_id = #{depotId} AND sku_id = #{skuId}
+    </update>
+
+    <update id="ensureRow">
+        INSERT INTO retail_stock (
+            depot_id, product_id, sku_id, qty, amount, avg_cost, version, create_time, update_time
+        )
+        SELECT #{depotId}, sk.product_id, #{skuId}, 0, 0, 0, 0, #{updateTime}, #{updateTime}
+        FROM product_sku sk
+        WHERE sk.id = #{skuId}
+          AND NOT EXISTS (
+              SELECT 1 FROM retail_stock
+              WHERE depot_id = #{depotId} AND sku_id = #{skuId}
+          )
+    </update>
+
+</mapper>

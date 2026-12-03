@@ -85,7 +85,7 @@ public class ProductUnitServiceImpl implements ProductUnitService {
         unit.setGroupId(groupId);
         unit.setRatio(ratio);
         unit.setIsBasic(isBasic);
-        unit.setSort(dto.getSort());
+        unit.setSort(resolveSort(groupId, dto.getSort(), null, null));
         unit.setEnabled(dto.getEnabled() == null ? Boolean.TRUE : dto.getEnabled());
         unit.setCreatedBy(currentUserId());
         unit.setUpdatedBy(currentUserId());
@@ -121,7 +121,7 @@ public class ProductUnitServiceImpl implements ProductUnitService {
         unit.setId(id);
         unit.setName(name);
         unit.setRatio(ratio);
-        unit.setSort(dto.getSort());
+        unit.setSort(resolveSort(existing.getGroupId(), dto.getSort(), id, existing.getSort()));
         unit.setEnabled(dto.getEnabled() == null ? Boolean.TRUE : dto.getEnabled());
         unit.setUpdatedBy(currentUserId());
         unit.setUpdateTime(LocalDateTime.now());
@@ -170,6 +170,20 @@ public class ProductUnitServiceImpl implements ProductUnitService {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "状态不能为空");
         }
         productUnitMapper.batchUpdateEnabled(ids, enabled, currentUserId(), LocalDateTime.now());
+    }
+
+    /**
+     * 校验同组排序值：留空时沿用原值（修改）或自动排到末尾（新增），填写时必须同组唯一。
+     */
+    private Integer resolveSort(Long groupId, Integer sort, Long excludeId, Integer fallback) {
+        int finalSort = sort != null ? sort : (fallback != null ? fallback : productUnitMapper.selectMaxSort(groupId) + 1);
+        if (finalSort < 0) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "排序值不能小于0");
+        }
+        if (productUnitMapper.countBySort(groupId, finalSort, excludeId) > 0) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "同组下排序值 " + finalSort + " 已存在，请使用其他值");
+        }
+        return finalSort;
     }
 
     /** 取当前登录人 id。JWT 上下文未接入时先返回 null，不阻塞功能。 */

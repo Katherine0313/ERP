@@ -30,7 +30,7 @@ public class ProductUnit {
     private String isBasic;
 
     /** 排序 */
-    private String sort;
+    private Integer sort;
 
     /** 是否启用 */
     private Boolean enabled;

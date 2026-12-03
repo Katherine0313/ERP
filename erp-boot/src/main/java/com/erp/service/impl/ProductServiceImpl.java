@@ -1,6 +1,7 @@
 package com.erp.service.impl;
 
 import com.erp.common.exception.BusinessException;
+import com.erp.common.excel.ExcelStyles;
 import com.erp.common.result.PageResult;
 import com.erp.dto.ProductBatchEditDTO;
 import com.erp.dto.ProductPriceDTO;
@@ -29,7 +30,7 @@ import com.erp.vo.ProductImportResultVO;
 import com.erp.vo.ProductListVO;
 import com.erp.vo.ProductSkuVO;
 import jakarta.annotation.Resource;
-import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.xssf.usermodel.XSSFCell;
 import org.apache.poi.xssf.usermodel.XSSFRow;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
@@ -163,41 +164,41 @@ public class ProductServiceImpl implements ProductService {
                 "采购价", "零售价", "销售价", "最低售价", "库存数量", "成本价",
                 "状态", "序列号", "批次", "创建时间",
         };
+        // 各列宽度（字符数）：名称类给宽，编码/单位/状态给窄
+        int[] widths = {14, 28, 10, 14, 10, 8, 12, 12, 12, 12, 12, 12, 10, 8, 8, 20};
 
         try (XSSFWorkbook workbook = new XSSFWorkbook();
              ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             XSSFSheet sheet = workbook.createSheet("商品信息");
-
-            XSSFRow headerRow = sheet.createRow(0);
-            for (int i = 0; i < headers.length; i++) {
-                headerRow.createCell(i).setCellValue(headers[i]);
-            }
+            ExcelStyles styles = new ExcelStyles(workbook);
+            styles.writeHeader(sheet, headers);
+            styles.layout(sheet, widths);
 
             for (int i = 0; i < list.size(); i++) {
                 ProductListVO vo = list.get(i);
                 XSSFRow row = sheet.createRow(i + 1);
-                row.createCell(0).setCellValue(nullToEmpty(vo.getProductNo()));
-                row.createCell(1).setCellValue(nullToEmpty(vo.getName()));
-                row.createCell(2).setCellValue(nullToEmpty(vo.getMnemonic()));
-                row.createCell(3).setCellValue(nullToEmpty(vo.getCategoryName()));
-                row.createCell(4).setCellValue(nullToEmpty(vo.getUnitName()));
-                row.createCell(5).setCellValue(vo.getSkuCount() == null ? 0 : vo.getSkuCount());
-                setPriceCell(row, 6, vo.getPurchasePrice());
-                setPriceCell(row, 7, vo.getRetailPrice());
-                setPriceCell(row, 8, vo.getSalePrice());
-                setPriceCell(row, 9, vo.getLowPrice());
-                setPriceCell(row, 10, vo.getStockQuantity());
-                setPriceCell(row, 11, vo.getCostPrice());
-                row.createCell(12).setCellValue(statusLabel(vo.getStatus()));
-                row.createCell(13).setCellValue("1".equals(vo.getEnableSerialNumber()) ? "是" : "否");
-                row.createCell(14).setCellValue("1".equals(vo.getEnableBatchNumber()) ? "是" : "否");
-                row.createCell(15).setCellValue(vo.getCreateTime() == null
-                        ? "" : vo.getCreateTime().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+                int r = i + 1;
+
+                setTextCell(row, 0, nullToEmpty(vo.getProductNo()), styles.text());
+                setTextCell(row, 1, nullToEmpty(vo.getName()), styles.text());
+                setTextCell(row, 2, nullToEmpty(vo.getMnemonic()), styles.text());
+                setTextCell(row, 3, nullToEmpty(vo.getCategoryName()), styles.text());
+                setTextCell(row, 4, nullToEmpty(vo.getUnitName()), styles.center());
+                setNumberCell(row, 5, vo.getSkuCount() == null ? 0 : vo.getSkuCount(), styles.center());
+                setAmountCell(row, 6, vo.getPurchasePrice(), styles.amount());
+                setAmountCell(row, 7, vo.getRetailPrice(), styles.amount());
+                setAmountCell(row, 8, vo.getSalePrice(), styles.amount());
+                setAmountCell(row, 9, vo.getLowPrice(), styles.amount());
+                setAmountCell(row, 10, vo.getStockQuantity(), styles.quantity());
+                setAmountCell(row, 11, vo.getCostPrice(), styles.amount());
+                setTextCell(row, 12, statusLabel(vo.getStatus()), styles.center());
+                setTextCell(row, 13, "1".equals(vo.getEnableSerialNumber()) ? "是" : "否", styles.center());
+                setTextCell(row, 14, "1".equals(vo.getEnableBatchNumber()) ? "是" : "否", styles.center());
+                setTextCell(row, 15, vo.getCreateTime() == null
+                        ? "" : vo.getCreateTime().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")), styles.center());
             }
 
-            for (int i = 0; i < headers.length; i++) {
-                sheet.autoSizeColumn(i);
-            }
+            styles.autoFilter(sheet, headers.length - 1, list.size());
             workbook.write(out);
             return out.toByteArray();
         } catch (IOException e) {
@@ -205,15 +206,31 @@ public class ProductServiceImpl implements ProductService {
         }
     }
 
-    private String nullToEmpty(String value) {
-        return value == null ? "" : value;
+    /** 写入文本单元格 */
+    private void setTextCell(XSSFRow row, int index, String value, CellStyle style) {
+        XSSFCell cell = row.createCell(index);
+        cell.setCellStyle(style);
+        cell.setCellValue(value);
     }
 
-    private void setPriceCell(XSSFRow row, int index, BigDecimal value) {
-        Cell cell = row.createCell(index);
+    /** 写入整数单元格 */
+    private void setNumberCell(XSSFRow row, int index, int value, CellStyle style) {
+        XSSFCell cell = row.createCell(index);
+        cell.setCellStyle(style);
+        cell.setCellValue(value);
+    }
+
+    /** 写入金额/数量单元格（null 时留空但保留样式） */
+    private void setAmountCell(XSSFRow row, int index, BigDecimal value, CellStyle style) {
+        XSSFCell cell = row.createCell(index);
+        cell.setCellStyle(style);
         if (value != null) {
             cell.setCellValue(value.doubleValue());
         }
+    }
+
+    private String nullToEmpty(String value) {
+        return value == null ? "" : value;
     }
 
     private String statusLabel(String status) {
@@ -501,21 +518,66 @@ public class ProductServiceImpl implements ProductService {
                 "商品编码*", "商品名称*", "助记码", "类目名称", "默认单位", "状态",
                 "采购价", "零售价", "销售价", "最低售价", "成本价", "库存数量", "品牌", "制造商", "备注",
         };
+        int[] widths = {14, 24, 10, 14, 10, 8, 12, 12, 12, 12, 12, 12, 12, 14, 20};
+
         try (XSSFWorkbook workbook = new XSSFWorkbook();
              ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             XSSFSheet sheet = workbook.createSheet("商品导入模板");
-            XSSFRow header = sheet.createRow(0);
-            for (int i = 0; i < headers.length; i++) {
-                header.createCell(i).setCellValue(headers[i]);
-            }
+            ExcelStyles styles = new ExcelStyles(workbook);
+            styles.writeHeader(sheet, headers);
+            styles.layout(sheet, widths);
+
+            // 示例行：用浅灰斜体标出，提示用户照这个格式填
             XSSFRow sample = sheet.createRow(1);
-            sample.createCell(0).setCellValue("P9001");
-            sample.createCell(1).setCellValue("示例商品");
-            sample.createCell(5).setCellValue("启用");
-            sample.createCell(7).setCellValue(100);
-            for (int i = 0; i < headers.length; i++) {
-                sheet.autoSizeColumn(i);
+            sample.setHeightInPoints(18);
+            setTextCell(sample, 0, "P9001", styles.text());
+            setTextCell(sample, 1, "示例商品", styles.text());
+            setTextCell(sample, 2, "slsp", styles.text());
+            setTextCell(sample, 3, "手机通讯", styles.text());
+            setTextCell(sample, 4, "个", styles.center());
+            setTextCell(sample, 5, "启用", styles.center());
+            setAmountCell(sample, 6, new BigDecimal("100"), styles.amount());
+            setAmountCell(sample, 7, new BigDecimal("150"), styles.amount());
+            setAmountCell(sample, 8, new BigDecimal("130"), styles.amount());
+            setAmountCell(sample, 9, new BigDecimal("120"), styles.amount());
+            setAmountCell(sample, 10, new BigDecimal("80"), styles.amount());
+            setAmountCell(sample, 11, new BigDecimal("100"), styles.quantity());
+            setTextCell(sample, 12, "示例品牌", styles.text());
+            setTextCell(sample, 13, "示例制造商", styles.text());
+            setTextCell(sample, 14, "这一行是示例，导入前请删除", styles.text());
+
+            // 填写说明表：放在第二个 sheet，不干扰主表的导入解析
+            XSSFSheet help = workbook.createSheet("填写说明");
+            ExcelStyles helpStyles = new ExcelStyles(workbook);
+            String[][] notes = {
+                    {"字段", "是否必填", "说明"},
+                    {"商品编码", "必填", "唯一标识。已存在则按编码更新，不存在则新增"},
+                    {"商品名称", "必填", "商品显示名"},
+                    {"助记码", "选填", "用于快速搜索的拼音首字母"},
+                    {"类目名称", "选填", "按名称匹配已有类目，匹配不到则留空"},
+                    {"默认单位", "选填", "按名称匹配已有计量单位，匹配不到则留空"},
+                    {"状态", "选填", "可填 启用 / 草稿 / 停售 / 淘汰，或 1 / 0 / 2 / 3；留空默认启用"},
+                    {"采购价/零售价/销售价/最低售价", "选填", "金额，保留两位小数"},
+                    {"成本价", "选填", "金额，保留两位小数"},
+                    {"库存数量", "选填", "数量，最多四位小数"},
+                    {"品牌/制造商/备注", "选填", "自由文本"},
+            };
+            for (int r = 0; r < notes.length; r++) {
+                XSSFRow row = help.createRow(r);
+                if (r == 0) {
+                    for (int c = 0; c < notes[r].length; c++) {
+                        setTextCell(row, c, notes[r][c], helpStyles.header());
+                    }
+                } else {
+                    for (int c = 0; c < notes[r].length; c++) {
+                        setTextCell(row, c, notes[r][c], c == 1 ? helpStyles.center() : helpStyles.text());
+                    }
+                }
             }
+            help.setColumnWidth(0, 30 * 256);
+            help.setColumnWidth(1, 12 * 256);
+            help.setColumnWidth(2, 60 * 256);
+
             workbook.write(out);
             return out.toByteArray();
         } catch (IOException e) {
@@ -689,7 +751,7 @@ public class ProductServiceImpl implements ProductService {
 
         int sort = 1;
         for (Long groupId : groupIds) {
-            productAttributeRelMapper.insert(id, groupId, String.valueOf(sort++), userId, now);
+            productAttributeRelMapper.insert(id, groupId, sort++, userId, now);
         }
 
         for (ProductSkuDTO skuDto : skus) {

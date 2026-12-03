@@ -26,6 +26,20 @@ public interface ProductCategoryMapper {
                     @Param("name") String name,
                     @Param("excludeId") Long excludeId);
 
+    /** 同级未删除类目，按 sort、id 升序，用于保存后把顺序号归一化为 1..n */
+    List<ProductCategory> selectByParent(@Param("parentId") Long parentId);
+
+    /** 只更新排序值，归一化时使用 */
+    int updateSort(@Param("id") Long id, @Param("sort") Integer sort);
+
+    /** 查同级下指定排序值的类目，excludeId 用于排除自身 */
+    ProductCategory selectBySort(@Param("parentId") Long parentId,
+                                 @Param("sort") Integer sort,
+                                 @Param("excludeId") Long excludeId);
+
+    /** 把同级中排序值 >= fromSort 的类目整体后移一位，用于插入占位 */
+    int shiftSortFrom(@Param("parentId") Long parentId, @Param("fromSort") Integer fromSort);
+
     /** 该类目下未删除的子类目数量 */
     int countChildren(@Param("id") Long id);
 

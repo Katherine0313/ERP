@@ -19,6 +19,8 @@ public class Customer {
     private String customerNo;
     /** 客户类型：1企业客户 2个人客户 */
     private String customerType;
+    /** 客户分类：RETAIL零售散客 WHOLESALE经销商 CORP企业大客户 INTERNAL内部门店 */
+    private String customerCategory;
     private String name;
     private String companyName;
     private String legalPerson;

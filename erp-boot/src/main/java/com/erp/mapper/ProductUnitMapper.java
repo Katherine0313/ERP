@@ -34,6 +34,14 @@ public interface ProductUnitMapper {
     /** 单位名是否重复（排除自身） */
     int countByName(@Param("name") String name, @Param("excludeId") Long excludeId);
 
+    /** 同组下排序值是否已存在（排除自身 id） */
+    int countBySort(@Param("groupId") Long groupId,
+                    @Param("sort") Integer sort,
+                    @Param("excludeId") Long excludeId);
+
+    /** 同组下最大排序值，用于留空时自动排到末尾 */
+    int selectMaxSort(@Param("groupId") Long groupId);
+
     /** 有多少副单位挂在该基础单位下 */
     int countChildren(@Param("id") Long id);
 

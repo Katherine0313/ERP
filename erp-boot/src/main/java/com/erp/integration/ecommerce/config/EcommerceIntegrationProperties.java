@@ -18,6 +18,7 @@ public class EcommerceIntegrationProperties {
     private String aftersaleBaseUrl;
     private String token;
     private String sourceSystem = "ECOMMERCE";
+    /** 兜底客户：仅当平台完全不提供买家标识时使用，不推荐配置；有买家 ID 时会自动建档 */
     private Long defaultCustomerId;
     private Long salerId;
     private BigDecimal defaultTaxRate = BigDecimal.ZERO;

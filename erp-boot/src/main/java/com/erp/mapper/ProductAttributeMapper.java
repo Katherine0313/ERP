@@ -36,6 +36,12 @@ public interface ProductAttributeMapper {
     /** 属性组名是否重复（排除自身） */
     int countGroupByName(@Param("name") String name, @Param("excludeId") Long excludeId);
 
+    /** 属性组排序值是否重复（排除自身） */
+    int countGroupBySort(@Param("sort") Integer sort, @Param("excludeId") Long excludeId);
+
+    /** 属性组最大排序值，用于留空时自动排到末尾 */
+    int selectGroupMaxSort();
+
     /** 该属性组下的属性值数量 */
     int countGroupValues(@Param("groupId") Long groupId);
 
@@ -69,6 +75,14 @@ public interface ProductAttributeMapper {
     int countValueByValue(@Param("groupId") Long groupId,
                           @Param("value") String value,
                           @Param("excludeId") Long excludeId);
+
+    /** 同一组下排序值是否重复（排除自身） */
+    int countValueBySort(@Param("groupId") Long groupId,
+                         @Param("sort") Integer sort,
+                         @Param("excludeId") Long excludeId);
+
+    /** 同一组下最大排序值，用于留空时自动排到末尾 */
+    int selectValueMaxSort(@Param("groupId") Long groupId);
 
     /** 该属性值被多少个 SKU 引用 */
     int countSkuUsage(@Param("valueId") Long valueId);

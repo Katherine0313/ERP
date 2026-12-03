@@ -18,6 +18,12 @@ public interface ProductPriceMapper {
     /** 查 SKU 的价格（含单位名） */
     List<ProductPriceVO> selectBySkuId(@Param("skuId") Long skuId);
 
+    /** 销售取价：客户协议价 > 客户等级价 > 批发价 > 零售价，单位精确优先 */
+    ProductPrice selectSalePrice(@Param("skuId") Long skuId,
+                                 @Param("unitId") Long unitId,
+                                 @Param("customerId") Long customerId,
+                                 @Param("customerLevel") String customerLevel);
+
     /** 新增价格（回填自增 id） */
     int insert(ProductPrice price);
 

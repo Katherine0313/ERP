@@ -6,8 +6,7 @@
 --       应用层用的 erp_db 账号本身没有这些权限。
 --
 -- 初始管理员：admin / admin123
--- 密码以明文入库，首次登录成功后由后端自动升级为 BCrypt 密文
--- （见 AdminLoginServiceImpl 中 isEncoded 的兼容逻辑）。
+-- 密码以明文入库，不做加密（业务要求）。
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
@@ -34,20 +33,22 @@ USE erp_db;
 CREATE TABLE IF NOT EXISTS `admin` (
     `id`           BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
     `username`     VARCHAR(50)  NOT NULL COMMENT '登录账号',
-    `password`     VARCHAR(100) NOT NULL COMMENT '密码，BCrypt 密文；历史明文账号首次登录后自动升级',
+    `password`     VARCHAR(100) NOT NULL COMMENT '密码，明文存储，不做加密',
     `name`         VARCHAR(50)           DEFAULT NULL COMMENT '姓名',
     `phone`        VARCHAR(20)           DEFAULT NULL COMMENT '手机号',
+    `enterprise_name` VARCHAR(100)       DEFAULT NULL COMMENT '企业名称',
     `admin_avatar` VARCHAR(255)          DEFAULT NULL COMMENT '头像 URL',
     `status`       TINYINT      NOT NULL DEFAULT 1 COMMENT '状态：1=正常 0=停用',
     `del_flag`     TINYINT      NOT NULL DEFAULT 0 COMMENT '软删除：0=正常 1=已删除',
     `create_time`  DATETIME              DEFAULT NULL COMMENT '创建时间',
     `update_time`  DATETIME              DEFAULT NULL COMMENT '更新时间',
     PRIMARY KEY (`id`),
-    UNIQUE KEY `uk_admin_username` (`username`)
+    UNIQUE KEY `uk_admin_username` (`username`),
+    UNIQUE KEY `uk_admin_phone` (`phone`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT ='管理员';
 
 -- ---------------------------------------------------------------------
--- 3. 初始管理员（密码明文 admin123，首次登录后自动升级为 BCrypt）
+-- 3. 初始管理员（密码明文 admin123，不做加密）
 -- ---------------------------------------------------------------------
 INSERT INTO `admin` (`username`, `password`, `name`, `phone`, `status`, `create_time`, `update_time`)
 VALUES ('admin', 'admin123', '超级管理员', '13800000000', 1, NOW(), NOW())

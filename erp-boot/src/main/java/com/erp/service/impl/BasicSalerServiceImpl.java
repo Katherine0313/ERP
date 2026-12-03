@@ -57,6 +57,7 @@ public class BasicSalerServiceImpl implements BasicSalerService {
         if (basicSalerMapper.countByName(saler.getName(), null) > 0) {
             throw badRequest("销售员姓名已存在");
         }
+        saler.setSort(resolveSort(saler.getSort(), null, null));
         saler.setCreatedBy(currentUserId());
         saler.setUpdatedBy(currentUserId());
         saler.setCreateTime(LocalDateTime.now());
@@ -66,11 +67,12 @@ public class BasicSalerServiceImpl implements BasicSalerService {
 
     @Override
     public void update(Long id, BasicSalerSaveDTO dto) {
-        getExisting(id);
+        BasicSaler existing = getExisting(id);
         BasicSaler saler = build(dto);
         if (basicSalerMapper.countByName(saler.getName(), id) > 0) {
             throw badRequest("销售员姓名已存在");
         }
+        saler.setSort(resolveSort(saler.getSort(), id, existing.getSort()));
         saler.setId(id);
         saler.setUpdatedBy(currentUserId());
         saler.setUpdateTime(LocalDateTime.now());
@@ -128,7 +130,7 @@ public class BasicSalerServiceImpl implements BasicSalerService {
         saler.setMobile(mobile);
         saler.setEmail(email);
         saler.setEnabled(dto.getEnabled() == null ? Boolean.TRUE : dto.getEnabled());
-        saler.setSort(dto.getSort() == null ? 0 : dto.getSort());
+        saler.setSort(dto.getSort());
         saler.setRemark(remark);
         return saler;
     }
@@ -156,6 +158,18 @@ public class BasicSalerServiceImpl implements BasicSalerService {
         vo.setCreateTime(saler.getCreateTime());
         vo.setUpdateTime(saler.getUpdateTime());
         return vo;
+    }
+
+    /** 排序：留空沿用原值或排到末尾，填写则不能重复 */
+    private int resolveSort(Integer sort, Long excludeId, Integer fallback) {
+        int finalSort = sort != null ? sort : (fallback != null ? fallback : basicSalerMapper.selectMaxSort() + 1);
+        if (finalSort < 0) {
+            throw badRequest("排序值不能小于0");
+        }
+        if (basicSalerMapper.countBySort(finalSort, excludeId) > 0) {
+            throw badRequest("排序值 " + finalSort + " 已被其他销售员占用，请使用其他值");
+        }
+        return finalSort;
     }
 
     private Long currentUserId() {

@@ -60,6 +60,45 @@
         </if>
     </select>
 
+    <!-- 同级未删除类目，按 sort、id 升序，保存后用于归一化顺序号 -->
+    <select id="selectByParent" resultMap="categoryResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM product_category
+        WHERE delete_flag = '0'
+          AND parent_id = #{parentId}
+        ORDER BY sort, id
+    </select>
+
+    <!-- 只改排序值：归一化是系统行为，不改 updated_by / update_time 以免污染修改记录 -->
+    <update id="updateSort">
+        UPDATE product_category
+        SET sort = #{sort}
+        WHERE id = #{id}
+          AND delete_flag = '0'
+    </update>
+
+    <!-- 同级下指定排序值的类目，excludeId 排除自身 -->
+    <select id="selectBySort" resultMap="categoryResultMap">
+        SELECT <include refid="baseColumns"/>
+        FROM product_category
+        WHERE delete_flag = '0'
+          AND parent_id = #{parentId}
+          AND sort = #{sort}
+        <if test="excludeId != null">
+            AND id &lt;&gt; #{excludeId}
+        </if>
+        LIMIT 1
+    </select>
+
+    <!-- 同级中排序值 >= fromSort 的整体后移一位，腾出位置给新类目 -->
+    <update id="shiftSortFrom">
+        UPDATE product_category
+        SET sort = sort + 1
+        WHERE delete_flag = '0'
+          AND parent_id = #{parentId}
+          AND sort &gt;= #{fromSort}
+    </update>
+
     <!-- 子类目数量 -->
     <select id="countChildren" resultType="int">
         SELECT COUNT(*)

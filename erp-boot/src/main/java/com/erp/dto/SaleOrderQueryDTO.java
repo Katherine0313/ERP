@@ -17,6 +17,9 @@ public class SaleOrderQueryDTO {
     private String status;
     private String executeStatus;
 
+    /** 订单渠道：MANUAL / POS / ECOMMERCE */
+    private String channel;
+
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate bizDateStart;
 

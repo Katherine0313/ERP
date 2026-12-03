@@ -9,6 +9,7 @@ import com.erp.vo.ProductCategoryVO;
 import jakarta.annotation.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -54,6 +55,7 @@ public class ProductCategoryServiceImpl implements ProductCategoryService {
     }
 
     @Override
+    @Transactional
     public void create(ProductCategoryDTO dto) {
         // 1. 同级同名校验
         Long parentId = dto.getParentId() == null ? 0L : dto.getParentId();
@@ -72,22 +74,29 @@ public class ProductCategoryServiceImpl implements ProductCategoryService {
             level = (parent.getCategoryLevel() == null ? 1 : parent.getCategoryLevel()) + 1;
         }
 
-        // 3. 入库
+        // 3. 排序值：留空自动排到同级末尾；与已有顺序重复时占位者及其后顺延一位
+        int sort = resolveCreateSort(parentId, dto.getSort());
+
+        // 4. 入库
         ProductCategory category = new ProductCategory();
         category.setParentId(parentId);
         category.setName(name);
         category.setCategoryLevel(level);
         category.setSerialNo(dto.getSerialNo());
-        category.setSort(dto.getSort());
+        category.setSort(sort);
         category.setRemark(dto.getRemark());
         category.setCreatedBy(currentUserId());
         category.setUpdatedBy(currentUserId());
         category.setCreateTime(LocalDateTime.now());
         category.setUpdateTime(LocalDateTime.now());
         productCategoryMapper.insert(category);
+
+        // 5. 同级顺序号归一化为 1..n，避免出现 12、17 这种跳号
+        normalizeSort(parentId);
     }
 
     @Override
+    @Transactional
     public void update(Long id, ProductCategoryDTO dto) {
         ProductCategory existing = productCategoryMapper.selectById(id);
         if (existing == null) {
@@ -95,6 +104,7 @@ public class ProductCategoryServiceImpl implements ProductCategoryService {
         }
 
         Long parentId = dto.getParentId() == null ? 0L : dto.getParentId();
+        Long oldParentId = existing.getParentId() == null ? 0L : existing.getParentId();
         String name = dto.getName().trim();
 
         // 1. 不能把自己挂到自己下面
@@ -122,21 +132,31 @@ public class ProductCategoryServiceImpl implements ProductCategoryService {
             level = (parent.getCategoryLevel() == null ? 1 : parent.getCategoryLevel()) + 1;
         }
 
-        // 5. 更新
+        // 5. 排序值：留空保持原值；改到已被占用的位置时与占用者对调
+        int sort = resolveUpdateSort(existing, parentId, dto.getSort());
+
+        // 6. 更新
         ProductCategory category = new ProductCategory();
         category.setId(id);
         category.setParentId(parentId);
         category.setName(name);
         category.setCategoryLevel(level);
         category.setSerialNo(dto.getSerialNo());
-        category.setSort(dto.getSort());
+        category.setSort(sort);
         category.setRemark(dto.getRemark());
         category.setUpdatedBy(currentUserId());
         category.setUpdateTime(LocalDateTime.now());
         productCategoryMapper.update(category);
+
+        // 7. 同级顺序号归一化：改父级时旧、新两个同级集合都要重排
+        normalizeSort(parentId);
+        if (!oldParentId.equals(parentId)) {
+            normalizeSort(oldParentId);
+        }
     }
 
     @Override
+    @Transactional
     public void delete(Long id) {
         ProductCategory existing = productCategoryMapper.selectById(id);
         if (existing == null) {
@@ -158,6 +178,23 @@ public class ProductCategoryServiceImpl implements ProductCategoryService {
                 UUID.randomUUID().toString().replace("-", ""),
                 currentUserId(),
                 LocalDateTime.now());
+
+        // 4. 删掉后同级顺序号归一化，补齐空出来的位置
+        normalizeSort(existing.getParentId() == null ? 0L : existing.getParentId());
+    }
+
+    @Override
+    @Transactional
+    public void deleteBatch(String ids) {
+        if (ids == null || ids.isBlank()) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "请选择要删除的类目");
+        }
+        for (String part : ids.split(",")) {
+            String id = part.trim();
+            if (!id.isEmpty()) {
+                delete(Long.valueOf(id));
+            }
+        }
     }
 
     /**
@@ -187,6 +224,71 @@ public class ProductCategoryServiceImpl implements ProductCategoryService {
             current = node.getParentId();
         }
         return false;
+    }
+
+    /**
+     * 新增时的排序：留空排到同级末尾；填写范围 1 ~ (同级数量 + 1)，
+     * 已被占用时占位者及其后的类目整体后移一位，新类目插入该位置。
+     */
+    private int resolveCreateSort(Long parentId, Integer requested) {
+        int maxSort = productCategoryMapper.selectByParent(parentId).size() + 1;
+        if (requested == null) {
+            return maxSort;
+        }
+        if (requested < 1 || requested > maxSort) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "排序值应在 1 ~ " + maxSort + " 之间");
+        }
+        shiftIfOccupied(parentId, requested);
+        return requested;
+    }
+
+    /**
+     * 修改时的排序：留空保持原值；填写范围 1 ~ 同级数量，
+     * 与占用者对调（如把 6 改为 1，则原来的 1 变成 6）。
+     * 换了上级则按插入处理，范围放宽到 1 ~ (新上级数量 + 1)。
+     */
+    private int resolveUpdateSort(ProductCategory existing, Long parentId, Integer requested) {
+        int currentSort = existing.getSort() == null ? 0 : existing.getSort();
+        if (requested == null) {
+            return currentSort;
+        }
+        Long oldParentId = existing.getParentId() == null ? 0L : existing.getParentId();
+        boolean parentChanged = !oldParentId.equals(parentId);
+        int maxSort = productCategoryMapper.selectByParent(parentId).size() + (parentChanged ? 1 : 0);
+        if (requested < 1 || requested > maxSort) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "排序值应在 1 ~ " + maxSort + " 之间");
+        }
+        if (parentChanged) {
+            shiftIfOccupied(parentId, requested);
+            return requested;
+        }
+        ProductCategory occupant = productCategoryMapper.selectBySort(parentId, requested, existing.getId());
+        if (occupant != null) {
+            productCategoryMapper.updateSort(occupant.getId(), currentSort);
+        }
+        return requested;
+    }
+
+    /** 目标顺序已被占用时，把占用者及其后整体后移一位 */
+    private void shiftIfOccupied(Long parentId, int sort) {
+        if (productCategoryMapper.selectBySort(parentId, sort, null) != null) {
+            productCategoryMapper.shiftSortFrom(parentId, sort);
+        }
+    }
+
+    /**
+     * 把同级类目的顺序号归一化为 1..n，保持原有相对顺序（sort、id 升序）。
+     * 新增/修改/删除后调用，避免手工填大数字或删除留下空洞。
+     */
+    private void normalizeSort(Long parentId) {
+        List<ProductCategory> siblings = productCategoryMapper.selectByParent(parentId);
+        int expected = 1;
+        for (ProductCategory sibling : siblings) {
+            if (!Integer.valueOf(expected).equals(sibling.getSort())) {
+                productCategoryMapper.updateSort(sibling.getId(), expected);
+            }
+            expected++;
+        }
     }
 
     /**

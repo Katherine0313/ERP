@@ -3,6 +3,7 @@ package com.erp.dto;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -20,6 +21,9 @@ public class CustomerSaveDTO {
 
     @Pattern(regexp = "[12]", message = "客户类型只能是1或2")
     private String customerType;
+
+    @Size(max = 20, message = "客户分类不能超过20个字符")
+    private String customerCategory;
 
     @Size(max = 200, message = "公司全称不能超过200个字符")
     private String companyName;
@@ -68,6 +72,8 @@ public class CustomerSaveDTO {
     @Digits(integer = 18, fraction = 6, message = "期初应收最多保留6位小数")
     private BigDecimal beginNeedGet;
 
+    /** 排序：留空自动排到末尾，填写则租户内不能重复 */
+    @Min(value = 0, message = "排序值不能小于0")
     private Integer sort;
     private Boolean enabled;
 

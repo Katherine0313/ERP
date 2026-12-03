@@ -13,11 +13,13 @@ import com.erp.integration.ecommerce.dto.EcommerceOrderItem;
 import com.erp.integration.ecommerce.dto.EcommerceSyncResult;
 import com.erp.integration.ecommerce.entity.SalesExternalEntityMap;
 import com.erp.integration.ecommerce.entity.SalesExternalOrder;
+import com.erp.mapper.CustomerChannelMapper;
 import com.erp.mapper.ProductSkuMapper;
 import com.erp.integration.ecommerce.mapper.SalesExternalEntityMapMapper;
 import com.erp.integration.ecommerce.mapper.SalesExternalOrderMapper;
 import com.erp.mapper.ProductMapper;
 import com.erp.mapper.SaleOrderMapper;
+import com.erp.service.CustomerService;
 import com.erp.service.SaleOrderService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,6 +35,10 @@ public class ExternalOrderSyncService {
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
     private static final BigDecimal AMOUNT_TOLERANCE = new BigDecimal("0.01");
+    /** 当前单租户运行，恒为0 */
+    private static final Long TENANT_ID = 0L;
+    /** 电商渠道固定值，不细分平台 */
+    private static final String CHANNEL_ECOMMERCE = "ECOMMERCE";
 
     private static final String ERP_STATUS_DRAFT = "0";
     private static final String ERP_STATUS_AUDITED = "1";
@@ -46,6 +52,8 @@ public class ExternalOrderSyncService {
     private final ProductMapper productMapper;
     private final SaleOrderService saleOrderService;
     private final SaleOrderMapper saleOrderMapper;
+    private final CustomerChannelMapper customerChannelMapper;
+    private final CustomerService customerService;
 
     public ExternalOrderSyncService(EcommerceIntegrationProperties properties,
                                     SalesExternalOrderMapper externalOrderMapper,
@@ -53,7 +61,9 @@ public class ExternalOrderSyncService {
                                     ProductSkuMapper productSkuMapper,
                                     ProductMapper productMapper,
                                     SaleOrderService saleOrderService,
-                                    SaleOrderMapper saleOrderMapper) {
+                                    SaleOrderMapper saleOrderMapper,
+                                    CustomerChannelMapper customerChannelMapper,
+                                    CustomerService customerService) {
         this.properties = properties;
         this.externalOrderMapper = externalOrderMapper;
         this.entityMapMapper = entityMapMapper;
@@ -61,6 +71,8 @@ public class ExternalOrderSyncService {
         this.productMapper = productMapper;
         this.saleOrderService = saleOrderService;
         this.saleOrderMapper = saleOrderMapper;
+        this.customerChannelMapper = customerChannelMapper;
+        this.customerService = customerService;
     }
 
     @Transactional
@@ -275,6 +287,8 @@ public class ExternalOrderSyncService {
         dto.setReceivedAmount(order.getPayAmount());
         dto.setDepositAmount(BigDecimal.ZERO);
         dto.setDiscountAmount(order.getDiscountAmount());
+        dto.setChannel(CHANNEL_ECOMMERCE);
+        dto.setChannelOrderNo(order.getOrderNo());
         dto.setRemark(buildRemark(order));
 
         List<SaleOrderItemDTO> items = new ArrayList<>(order.getItems().size());
@@ -308,13 +322,22 @@ public class ExternalOrderSyncService {
     }
 
     private Long resolveCustomerId(EcommerceOrder order) {
-        SalesExternalEntityMap mapping = null;
         if (order.getUserId() != null) {
-            mapping = entityMapMapper.selectEnabled(properties.getSourceSystem(), "CUSTOMER",
-                    String.valueOf(order.getUserId()));
-        }
-        if (mapping != null) {
-            return mapping.getErpId();
+            String account = String.valueOf(order.getUserId());
+            // 优先用客户渠道账号绑定，其次兼容旧的实体映射表
+            Long bound = customerChannelMapper.selectCustomerIdByAccount(
+                    TENANT_ID, CHANNEL_ECOMMERCE, account);
+            if (bound != null) {
+                return bound;
+            }
+            SalesExternalEntityMap mapping = entityMapMapper.selectEnabled(
+                    properties.getSourceSystem(), "CUSTOMER", account);
+            if (mapping != null) {
+                return mapping.getErpId();
+            }
+            // 不认识就自动建档，避免所有未映射买家并成同一个客户
+            return customerService.findOrCreateChannelCustomer(
+                    CHANNEL_ECOMMERCE, account, order.getConsignee());
         }
         if (properties.getDefaultCustomerId() != null) {
             return properties.getDefaultCustomerId();
