@@ -2,7 +2,7 @@ import request from '../request.js'
 
 const BASE = '/api/admin/retail/stock'
 
-/** 库存列表（JOIN SKU / 商品名称），返回 { openingDone, rows } */
+/** 库存列表（JOIN SKU / 商品名称），返回 { openingDone, total, rows } */
 export function listRetailStock(params) {
     return request.get(`${BASE}/list`, { params })
 }

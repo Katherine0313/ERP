@@ -6,7 +6,7 @@
           <a-input v-model:value="keyword" placeholder="SKU / 条码 / 商品关键字" allow-clear style="width: 260px" />
         </a-form-item>
         <a-form-item>
-          <a-button type="primary" @click="load">
+          <a-button type="primary" @click="handleSearch">
             <SearchOutlined />
             搜索
           </a-button>
@@ -24,8 +24,8 @@
     </div>
 
     <!-- 库存列表 -->
-    <a-table class="title" :dataSource="stocks" :columns="columns" :loading="loading" :pagination="false"
-             row-key="skuId" size="middle" bordered>
+    <a-table class="title" :dataSource="stocks" :columns="columns" :loading="loading"
+             :pagination="pagination" row-key="skuId" size="middle" bordered @change="onTableChange">
       <template #bodyCell="{column, record}">
         <template v-if="column.dataIndex === 'qty'">{{ fmtQty(record.qty) }}</template>
         <template v-if="column.dataIndex === 'amount' || column.dataIndex === 'avgCost'">
@@ -117,14 +117,39 @@ const keyword = ref('')
 const stocks = ref([])
 const allSkus = ref([])   // 全部 SKU（供期初批量录入）
 const openingDone = ref(false)
+const pageNum = ref(1)
+const pageSize = ref(20)
+const total = ref(0)
 
-// 加载库存列表
+const pagination = computed(() => ({
+  current: pageNum.value,
+  pageSize: pageSize.value,
+  total: total.value,
+  showSizeChanger: true,
+  showQuickJumper: true,
+  pageSizeOptions: ['10', '20', '50', '100'],
+  showTotal: (t) => `共 ${t} 条`,
+}))
+
+const onTableChange = (pag) => {
+  pageNum.value = pag.current
+  pageSize.value = pag.pageSize
+  load()
+}
+
+// 加载库存列表（分页）
 const load = () => {
   loading.value = true
-  listRetailStock({ depotId: 0, skuKeyword: keyword.value || undefined })
+  listRetailStock({
+    depotId: 0,
+    skuKeyword: keyword.value || undefined,
+    pageNum: pageNum.value,
+    pageSize: pageSize.value,
+  })
       .then(res => {
         const data = res.data.data || {}
         stocks.value = data.rows || []
+        total.value = Number(data.total || 0)
         openingDone.value = !!data.openingDone
       })
       .catch(err => {
@@ -134,13 +159,26 @@ const load = () => {
         loading.value = false
       })
 }
-// 加载全部 SKU（期初录入用）
-const loadAllSkus = () => {
-  return listRetailStock({ depotId: 0, skuKeyword: '' })
-      .then(res => {
-        allSkus.value = (res.data.data || {}).rows || []
-      })
-      .catch(() => {})
+// 加载全部 SKU（期初录入用，逐页拉取避免遗漏）
+const loadAllSkus = async () => {
+  const size = 100
+  const all = []
+  let page = 1
+  let count = 0
+  try {
+    do {
+      const res = await listRetailStock({ depotId: 0, skuKeyword: '', pageNum: page, pageSize: size })
+      const data = res.data.data || {}
+      count = Number(data.total || 0)
+      const rows = data.rows || []
+      all.push(...rows)
+      if (!rows.length) break
+      page++
+    } while (all.length < count)
+    allSkus.value = all
+  } catch (err) {
+    console.log('SKU 列表加载失败', err)
+  }
 }
 
 const columns = [
@@ -193,8 +231,13 @@ const fmtAmt = (v) => (v == null ? '0.00' : Number(v).toFixed(2))
 const fmtQty = (v) => (v == null ? '0' : Number(v).toFixed(4))
 
 // 搜索重置
+const handleSearch = () => {
+  pageNum.value = 1
+  load()
+}
 const handleReset = () => {
   keyword.value = ''
+  pageNum.value = 1
   load()
 }
 
