@@ -40,10 +40,18 @@ public class RetailStockAdminServiceImpl implements RetailStockAdminService {
     private RetailStockFlowMapper retailStockFlowMapper;
 
     @Override
-    public RetailStockListResultVO list(Long depotId, String skuKeyword) {
+    public RetailStockListResultVO list(Long depotId, String skuKeyword, Integer pageNum, Integer pageSize) {
         String keyword = skuKeyword == null ? null : skuKeyword.trim();
+        int num = pageNum == null || pageNum < 1 ? 1 : pageNum;
+        int size = pageSize == null || pageSize < 1 ? 20 : Math.min(pageSize, 100);
         boolean openingDone = retailStockFlowMapper.countByBizType(depotId, BIZ_OPENING) > 0;
-        return RetailStockListResultVO.of(openingDone, retailStockMapper.selectList(depotId, keyword));
+        long total = retailStockMapper.countList(depotId, keyword);
+        if (total == 0) {
+            return RetailStockListResultVO.of(openingDone, 0L, List.of());
+        }
+        List<RetailStockListVO> rows = retailStockMapper.selectList(
+                depotId, keyword, (num - 1) * size, size);
+        return RetailStockListResultVO.of(openingDone, total, rows);
     }
 
     @Override

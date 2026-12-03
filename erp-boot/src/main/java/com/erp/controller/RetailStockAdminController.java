@@ -27,12 +27,14 @@ public class RetailStockAdminController {
     @Resource
     private RetailStockAdminService retailStockAdminService;
 
-    @Operation(summary = "库存列表（JOIN SKU / 商品名称），并返回期初是否已执行")
+    @Operation(summary = "库存列表（分页，JOIN SKU / 商品名称），并返回期初是否已执行")
     @GetMapping("/list")
     public Result<RetailStockListResultVO> list(
             @RequestParam(defaultValue = "0") Long depotId,
-            @RequestParam(required = false) String skuKeyword) {
-        return Result.success(retailStockAdminService.list(depotId, skuKeyword));
+            @RequestParam(required = false) String skuKeyword,
+            @RequestParam(defaultValue = "1") Integer pageNum,
+            @RequestParam(defaultValue = "20") Integer pageSize) {
+        return Result.success(retailStockAdminService.list(depotId, skuKeyword, pageNum, pageSize));
     }
 
     @Operation(summary = "库存流水分页")

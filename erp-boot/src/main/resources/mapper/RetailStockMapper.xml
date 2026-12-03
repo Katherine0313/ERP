@@ -68,6 +68,16 @@
         </foreach>
     </select>
 
+    <sql id="ListWhere">
+        <where>
+          <if test="skuKeyword != null and skuKeyword != ''">
+              AND (sk.sku_code LIKE CONCAT('%', #{skuKeyword}, '%')
+                   OR sk.bar_code LIKE CONCAT('%', #{skuKeyword}, '%')
+                   OR p.name LIKE CONCAT('%', #{skuKeyword}, '%'))
+          </if>
+        </where>
+    </sql>
+
     <select id="selectList" resultType="com.erp.vo.RetailStockListVO">
         SELECT s.sku_id   AS skuId,
                sk.sku_code AS skuCode,
@@ -82,14 +92,16 @@
         JOIN product p ON p.id = sk.product_id
         LEFT JOIN retail_stock s
                ON s.sku_id = sk.id AND s.depot_id = #{depotId}
-        <where>
-          <if test="skuKeyword != null and skuKeyword != ''">
-              AND (sk.sku_code LIKE CONCAT('%', #{skuKeyword}, '%')
-                   OR sk.bar_code LIKE CONCAT('%', #{skuKeyword}, '%')
-                   OR p.name LIKE CONCAT('%', #{skuKeyword}, '%'))
-          </if>
-        </where>
+        <include refid="ListWhere"/>
         ORDER BY p.name, sk.sku_code
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <select id="countList" resultType="long">
+        SELECT COUNT(*)
+        FROM product_sku sk
+        JOIN product p ON p.id = sk.product_id
+        <include refid="ListWhere"/>
     </select>
 
     <update id="adjust">

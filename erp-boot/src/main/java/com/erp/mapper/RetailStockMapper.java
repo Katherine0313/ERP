@@ -38,9 +38,15 @@ public interface RetailStockMapper {
     List<RetailStock> selectBySkuIds(@Param("depotId") Long depotId,
                                      @Param("skuIds") List<Long> skuIds);
 
-    /** 库存列表（JOIN product_sku / product）。 */
+    /** 库存列表（JOIN product_sku / product），分页。 */
     List<com.erp.vo.RetailStockListVO> selectList(@Param("depotId") Long depotId,
-                                                  @Param("skuKeyword") String skuKeyword);
+                                                  @Param("skuKeyword") String skuKeyword,
+                                                  @Param("offset") int offset,
+                                                  @Param("limit") int limit);
+
+    /** 库存列表总条数，与 selectList 的过滤条件保持一致。 */
+    long countList(@Param("depotId") Long depotId,
+                   @Param("skuKeyword") String skuKeyword);
 
     /** 调整到指定数量与金额；返回 0 表示 sku 库存行不存在（需先 insert）。 */
     int adjust(@Param("depotId") Long depotId,
