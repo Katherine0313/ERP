@@ -31,13 +31,13 @@
 			}
 		},
 		{
-			"path": "pages/login/register",
+			"path": "pages/auth/register",
 			"style": {
 				"navigationStyle": "custom"
 			}
 		},
 		{
-			"path": "pages/login/login",
+			"path": "pages/auth/login",
 			"style": {
 				"navigationStyle": "custom"
 			}

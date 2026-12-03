@@ -4,7 +4,7 @@
 			console.log('App Launch')
 			// 未登录先进登录页，未注册的用户在登录页自行点“去注册”
 			if (!uni.getStorageSync('isLogin')) {
-				uni.reLaunch({ url: '/pages/login/login' })
+				uni.reLaunch({ url: '/pages/auth/login' })
 			}
 		},
 		onShow: function() {

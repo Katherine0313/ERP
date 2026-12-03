@@ -84,7 +84,7 @@ const goBack = () => {
 }
 
 const goLogin = () => {
-	uni.reLaunch({ url: '/pages/login/login' })
+	uni.reLaunch({ url: '/pages/auth/login' })
 }
 
 const toast = (title) => {
@@ -101,7 +101,7 @@ const handleRegister = () => {
 	// 占位：注册成功先回登录页，后续接后端后改为注册接口成功回调
 	toast('注册成功')
 	setTimeout(() => {
-		uni.reLaunch({ url: '/pages/login/login' })
+		uni.reLaunch({ url: '/pages/auth/login' })
 	}, 800)
 }
 </script>
