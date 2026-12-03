@@ -48,6 +48,10 @@ export function request(url, data = {}, method = 'GET', auth = true) {
 						title: '登录已过期，请重新登录',
 						icon: 'none'
 					});
+					// 延迟跳转，让提示先展示出来
+					setTimeout(() => {
+						uni.reLaunch({ url: '/pages/login/login' });
+					}, 800);
 					return reject(new Error('unauthorized'));
 				}
 
@@ -56,7 +60,7 @@ export function request(url, data = {}, method = 'GET', auth = true) {
 				}
 
 				uni.showToast({
-					title: res.data?.message || `请求失败(${res.statusCode})`,
+					title: res.data?.msg || `请求失败(${res.statusCode})`,
 					icon: 'none'
 				});
 				reject(res.data);
