@@ -1,5 +1,5 @@
-// token 本地存储的 key
-const TOKEN_KEY = 'token'
+// token 的存储 key 统一由 config.js 提供，避免两处定义不一致
+import { TOKEN_KEY } from './config.js'
 
 // 读取 token
 export function getToken() {
