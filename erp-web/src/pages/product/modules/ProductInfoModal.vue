@@ -1,389 +1,3 @@
-<script setup>
-import { computed, ref, watch } from 'vue'
-import { message } from 'ant-design-vue'
-import {
-  addProduct,
-  getProduct,
-  listUnit,
-  updateProduct,
-} from '@/api/product/product.js'
-import { listAttributeGroup } from '@/api/product/attributeGroup.js'
-import { pageAttributeValue } from '@/api/product/attributeValue.js'
-import {
-  MAX_SKU_COUNT,
-  PARTNER_TYPE,
-  PRICE_TYPE,
-  PRODUCT_STATUS,
-  YES_NO,
-} from '@/utils/dict.js'
-import { AMOUNT_PRECISION, TAX_RATE_PRECISION } from '@/utils/number.js'
-import CategoryTreeSelect from '@/component/CategoryTreeSelect.vue'
-
-const props = defineProps({
-  visible: { type: Boolean, default: false },
-  productId: { type: [Number, String], default: null },
-  categoryTree: { type: Array, default: () => [] },
-})
-
-const emit = defineEmits(['update:visible', 'saved'])
-
-// ---------------- 下拉数据 ----------------
-const unitOptions = ref([])
-const groupOptions = ref([])
-const groupValues = ref({})
-
-async function loadUnits() {
-    const res = await listUnit()
-    unitOptions.value = res.data.data
-}
-
-async function loadGroups() {
-    const res = await listAttributeGroup()
-    groupOptions.value = res.data.data
-}
-
-async function loadGroupValues() {
-    const next = {}
-    for (const groupId of form.attributeGroupIds) {
-        const res = await pageAttributeValue({ groupId, pageNum: 1, pageSize: 200 })
-        next[groupId] = res.data.data.records
-    }
-    groupValues.value = next
-}
-
-function groupNameOf(groupId) {
-    for (const group of groupOptions.value) {
-        if (group.id === groupId) {
-            return group.name
-        }
-    }
-    return ''
-}
-
-function unitNameOf(unitId) {
-    if (!unitId || unitId === 0) {
-        return '基础单位'
-    }
-    for (const unit of unitOptions.value) {
-        if (unit.id === unitId) {
-            return unit.name
-        }
-    }
-    return '-'
-}
-
-// ---------------- 表单 ----------------
-const formRef = ref()
-const activeTab = ref('basic')
-const form = ref({
-    productNo: '',
-    name: '',
-    categoryId: undefined,
-    unitId: undefined,
-    mfrs: '',
-    brand: '',
-    mnemonic: '',
-    expiryNum: null,
-    weight: null,
-    imgName: '',
-    remark: '',
-    status: '1',
-    enableSerialNumber: '0',
-    enableBatchNumber: '0',
-    attributeGroupIds: [],
-    skus: [],
-})
-
-const formRules = {
-    productNo: [{ required: true, message: '请输入商品编码', trigger: 'blur' }],
-    name: [{ required: true, message: '请输入商品名称', trigger: 'blur' }],
-}
-
-// SKU 属性组合的可读文本
-function skuLabel(sku, index) {
-    const names = (sku.attributes || []).map(item => item.valueName).filter(Boolean)
-    return names.length ? names.join(' / ') : `默认规格 ${index + 1}`
-}
-
-const skuSelectOptions = computed(() =>
-    form.value.skus.map((sku, index) => ({
-        value: index,
-        label: `${index + 1}. ${skuLabel(sku, index)}`,
-    }))
-)
-
-// ---------------- 价格与多单位（扁平行，提交时按 SKU 归组） ----------------
-const priceRows = ref([])
-const unitRows = ref([])
-
-function newPriceRow(skuIndex) {
-    return {
-        skuIndex,
-        unitId: 0,
-        priceType: '2',
-        partnerType: '0',
-        partnerId: 0,
-        customerLevel: '',
-        price: null,
-        taxRate: null,
-        includeTax: '0',
-        enabled: true,
-    }
-}
-
-function newUnitRow(skuIndex) {
-    return { skuIndex, unitId: null, defaultFlag: '0' }
-}
-
-function addPriceRow() {
-    priceRows.value.push(newPriceRow(0))
-}
-
-function addUnitRow() {
-    unitRows.value.push(newUnitRow(0))
-}
-
-function removeRow(list, index) {
-    list.splice(index, 1)
-}
-
-function ratioOf(unitId) {
-    for (const unit of unitOptions.value) {
-        if (unit.id === unitId) {
-            return unit.ratio
-        }
-    }
-    return null
-}
-
-// ---------------- SKU 生成 ----------------
-function newSku(attributes, index) {
-    return {
-        skuCode: '',
-        barCode: '',
-        defaultFlag: index === 0 ? '1' : '0',
-        enabled: true,
-        attributes: attributes || [],
-        prices: [],
-        units: [],
-    }
-}
-
-async function generateSkus() {
-    await loadGroupValues()
-    let combos = [[]]
-    for (const groupId of form.value.attributeGroupIds) {
-        const values = groupValues.value[groupId] || []
-        if (values.length === 0) {
-            message.warning(`属性组「${groupNameOf(groupId)}」下没有可用属性值`)
-            return
-        }
-        const next = []
-        for (const combo of combos) {
-            for (const value of values) {
-                next.push(combo.concat([{
-                    groupId,
-                    groupName: groupNameOf(groupId),
-                    valueId: value.id,
-                    valueName: value.value,
-                }]))
-            }
-        }
-        if (next.length > MAX_SKU_COUNT) {
-            message.warning(`规格组合数 ${next.length} 超过上限 ${MAX_SKU_COUNT}，请减少属性组或属性值`)
-            return
-        }
-        combos = next
-    }
-
-    form.value.skus = combos.map((attrs, index) => newSku(attrs, index))
-    priceRows.value = form.value.skus.map((sku, index) => newPriceRow(index))
-    unitRows.value = []
-    activeTab.value = 'spec'
-    message.success(`已生成 ${form.value.skus.length} 个规格`)
-}
-
-function removeSku(index) {
-    form.value.skus.splice(index, 1)
-    priceRows.value = priceRows.value.filter(row => row.skuIndex !== index)
-    unitRows.value = unitRows.value.filter(row => row.skuIndex !== index)
-    // 重新编号
-    priceRows.value.forEach(row => {
-        if (row.skuIndex > index) row.skuIndex -= 1
-    })
-    unitRows.value.forEach(row => {
-        if (row.skuIndex > index) row.skuIndex -= 1
-    })
-}
-
-// ---------------- 打开 / 关闭 ----------------
-function resetForm() {
-    form.value = {
-        productNo: '',
-        name: '',
-        categoryId: undefined,
-        unitId: undefined,
-        mfrs: '',
-        brand: '',
-        mnemonic: '',
-        expiryNum: null,
-        weight: null,
-        imgName: '',
-        remark: '',
-        status: '1',
-        enableSerialNumber: '0',
-        enableBatchNumber: '0',
-        attributeGroupIds: [],
-        skus: [newSku([], 0)],
-    }
-    priceRows.value = [newPriceRow(0)]
-    unitRows.value = []
-    groupValues.value = {}
-    activeTab.value = 'basic'
-}
-
-async function loadDetail(id) {
-    const res = await getProduct(id)
-    const data = res.data.data
-    form.value = {
-        productNo: data.productNo,
-        name: data.name,
-        categoryId: data.categoryId,
-        unitId: data.unitId,
-        mfrs: data.mfrs,
-        brand: data.brand,
-        mnemonic: data.mnemonic,
-        expiryNum: data.expiryNum,
-        weight: data.weight,
-        imgName: data.imgName,
-        remark: data.remark,
-        status: data.status,
-        enableSerialNumber: data.enableSerialNumber,
-        enableBatchNumber: data.enableBatchNumber,
-        attributeGroupIds: data.attributeGroupIds || [],
-        skus: [],
-    }
-
-    const skus = data.skus || []
-    const prices = []
-    const units = []
-    form.value.skus = skus.map((sku, index) => {
-        for (const price of sku.prices || []) {
-            prices.push({ skuIndex: index, ...price })
-        }
-        for (const unit of sku.units || []) {
-            units.push({ skuIndex: index, ...unit })
-        }
-        return {
-            skuCode: sku.skuCode,
-            barCode: sku.barCode,
-            defaultFlag: sku.defaultFlag,
-            enabled: sku.enabled,
-            attributes: sku.attributes || [],
-            prices: [],
-            units: [],
-        }
-    })
-    if (form.value.skus.length === 0) {
-        form.value.skus.push(newSku([], 0))
-    }
-    priceRows.value = prices
-    unitRows.value = units
-    await loadGroupValues()
-}
-
-watch(() => props.visible, async visible => {
-    if (!visible) return
-    resetForm()
-    await Promise.all([loadUnits(), loadGroups()])
-    if (props.productId) {
-        await loadDetail(props.productId)
-    }
-})
-
-function close() {
-    emit('update:visible', false)
-}
-
-// ---------------- 提交 ----------------
-const submitting = ref(false)
-
-async function onSubmit() {
-    try {
-        await formRef.value.validate()
-    } catch (error) {
-        activeTab.value = 'basic'
-        return
-    }
-    if (form.value.skus.length === 0) {
-        message.warning('请至少保留一个规格')
-        activeTab.value = 'spec'
-        return
-    }
-
-    const skus = form.value.skus.map((sku, index) => ({
-        skuCode: (sku.skuCode || '').trim(),
-        barCode: (sku.barCode || '').trim(),
-        defaultFlag: sku.defaultFlag || '0',
-        enabled: sku.enabled,
-        attributes: (sku.attributes || []).map(item => ({
-            groupId: item.groupId,
-            valueId: item.valueId,
-        })),
-        prices: priceRows.value
-            .filter(row => row.skuIndex === index && row.price !== null && row.price !== undefined && row.price !== '')
-            .map(row => ({
-                unitId: row.unitId || 0,
-                priceType: row.priceType,
-                partnerType: row.partnerType || '0',
-                partnerId: row.partnerId || 0,
-                customerLevel: row.customerLevel || '',
-                price: row.price,
-                taxRate: row.taxRate,
-                includeTax: row.includeTax || '0',
-                enabled: row.enabled,
-            })),
-        units: unitRows.value
-            .filter(row => row.skuIndex === index && row.unitId)
-            .map(row => ({ unitId: row.unitId, defaultFlag: row.defaultFlag || '0' })),
-    }))
-
-    const payload = {
-        productNo: form.value.productNo.trim(),
-        name: form.value.name.trim(),
-        categoryId: form.value.categoryId,
-        unitId: form.value.unitId,
-        mfrs: form.value.mfrs,
-        brand: form.value.brand,
-        mnemonic: form.value.mnemonic,
-        expiryNum: form.value.expiryNum,
-        weight: form.value.weight,
-        imgName: form.value.imgName,
-        remark: form.value.remark,
-        status: form.value.status,
-        enableSerialNumber: form.value.enableSerialNumber,
-        enableBatchNumber: form.value.enableBatchNumber,
-        attributeGroupIds: form.value.attributeGroupIds,
-        skus,
-    }
-
-    submitting.value = true
-    try {
-        if (props.productId) {
-            await updateProduct(props.productId, payload)
-            message.success('修改成功')
-        } else {
-            await addProduct(payload)
-            message.success('新增成功')
-        }
-        close()
-        emit('saved')
-    } finally {
-        submitting.value = false
-    }
-}
-</script>
-
 <template>
   <a-modal
       :visible="visible"
@@ -671,6 +285,416 @@ async function onSubmit() {
     </a-form>
   </a-modal>
 </template>
+
+<script setup>
+import { computed, ref, watch } from 'vue'
+import { message } from 'ant-design-vue'
+import {
+  addProduct,
+  getProduct,
+  listUnit,
+  updateProduct,
+} from '@/api/product/product.js'
+import { listAttributeGroup } from '@/api/product/attributeGroup.js'
+import { pageAttributeValue } from '@/api/product/attributeValue.js'
+import {
+  MAX_SKU_COUNT,
+  PARTNER_TYPE,
+  PRICE_TYPE,
+  PRODUCT_STATUS,
+  YES_NO,
+} from '@/utils/dict.js'
+import { AMOUNT_PRECISION, TAX_RATE_PRECISION } from '@/utils/number.js'
+import CategoryTreeSelect from '@/component/CategoryTreeSelect.vue'
+
+const props = defineProps({
+  visible: { type: Boolean, default: false },
+  productId: { type: [Number, String], default: null },
+  categoryTree: { type: Array, default: () => [] },
+})
+
+const emit = defineEmits(['update:visible', 'saved'])
+
+// ---------------- 下拉数据 ----------------
+const unitOptions = ref([])
+const groupOptions = ref([])
+const groupValues = ref({})
+
+const loadUnits = () => {
+    return listUnit().then(res => {
+        unitOptions.value = res.data.data
+    })
+}
+
+const loadGroups = () => {
+    return listAttributeGroup().then(res => {
+        groupOptions.value = res.data.data
+    })
+}
+
+// 并发加载各属性组的属性值
+const loadGroupValues = () => {
+    return Promise.all(form.value.attributeGroupIds.map(groupId =>
+        pageAttributeValue({ groupId, pageNum: 1, pageSize: 200 })
+            .then(res => ({ groupId, records: res.data.data.records }))
+    )).then(results => {
+        const next = {}
+        for (const item of results) {
+            next[item.groupId] = item.records
+        }
+        groupValues.value = next
+    })
+}
+
+const groupNameOf = (groupId) => {
+    for (const group of groupOptions.value) {
+        if (group.id === groupId) {
+            return group.name
+        }
+    }
+    return ''
+}
+
+const unitNameOf = (unitId) => {
+    if (!unitId || unitId === 0) {
+        return '基础单位'
+    }
+    for (const unit of unitOptions.value) {
+        if (unit.id === unitId) {
+            return unit.name
+        }
+    }
+    return '-'
+}
+
+// ---------------- 表单 ----------------
+const formRef = ref()
+const activeTab = ref('basic')
+const form = ref({
+    productNo: '',
+    name: '',
+    categoryId: undefined,
+    unitId: undefined,
+    mfrs: '',
+    brand: '',
+    mnemonic: '',
+    expiryNum: null,
+    weight: null,
+    imgName: '',
+    remark: '',
+    status: '1',
+    enableSerialNumber: '0',
+    enableBatchNumber: '0',
+    attributeGroupIds: [],
+    skus: [],
+})
+
+const formRules = {
+    productNo: [{ required: true, message: '请输入商品编码', trigger: 'blur' }],
+    name: [{ required: true, message: '请输入商品名称', trigger: 'blur' }],
+}
+
+// SKU 属性组合的可读文本
+const skuLabel = (sku, index) => {
+    const names = (sku.attributes || []).map(item => item.valueName).filter(Boolean)
+    return names.length ? names.join(' / ') : `默认规格 ${index + 1}`
+}
+
+const skuSelectOptions = computed(() =>
+    form.value.skus.map((sku, index) => ({
+        value: index,
+        label: `${index + 1}. ${skuLabel(sku, index)}`,
+    }))
+)
+
+// ---------------- 价格与多单位（扁平行，提交时按 SKU 归组） ----------------
+const priceRows = ref([])
+const unitRows = ref([])
+
+const newPriceRow = (skuIndex) => {
+    return {
+        skuIndex,
+        unitId: 0,
+        priceType: '2',
+        partnerType: '0',
+        partnerId: 0,
+        customerLevel: '',
+        price: null,
+        taxRate: null,
+        includeTax: '0',
+        enabled: true,
+    }
+}
+
+const newUnitRow = (skuIndex) => {
+    return { skuIndex, unitId: null, defaultFlag: '0' }
+}
+
+const addPriceRow = () => {
+    priceRows.value.push(newPriceRow(0))
+}
+
+const addUnitRow = () => {
+    unitRows.value.push(newUnitRow(0))
+}
+
+const removeRow = (list, index) => {
+    list.splice(index, 1)
+}
+
+const ratioOf = (unitId) => {
+    for (const unit of unitOptions.value) {
+        if (unit.id === unitId) {
+            return unit.ratio
+        }
+    }
+    return null
+}
+
+// ---------------- SKU 生成 ----------------
+const newSku = (attributes, index) => {
+    return {
+        skuCode: '',
+        barCode: '',
+        defaultFlag: index === 0 ? '1' : '0',
+        enabled: true,
+        attributes: attributes || [],
+        prices: [],
+        units: [],
+    }
+}
+
+// 生成 SKU：先加载属性值，再按属性组做笛卡尔积
+const generateSkus = () => {
+    loadGroupValues()
+        .then(() => {
+            let combos = [[]]
+            for (const groupId of form.value.attributeGroupIds) {
+                const values = groupValues.value[groupId] || []
+                if (values.length === 0) {
+                    message.warning(`属性组「${groupNameOf(groupId)}」下没有可用属性值`)
+                    return
+                }
+                const next = []
+                for (const combo of combos) {
+                    for (const value of values) {
+                        next.push(combo.concat([{
+                            groupId,
+                            groupName: groupNameOf(groupId),
+                            valueId: value.id,
+                            valueName: value.value,
+                        }]))
+                    }
+                }
+                if (next.length > MAX_SKU_COUNT) {
+                    message.warning(`规格组合数 ${next.length} 超过上限 ${MAX_SKU_COUNT}，请减少属性组或属性值`)
+                    return
+                }
+                combos = next
+            }
+            form.value.skus = combos.map((attrs, index) => newSku(attrs, index))
+            priceRows.value = form.value.skus.map((sku, index) => newPriceRow(index))
+            unitRows.value = []
+            activeTab.value = 'spec'
+            message.success(`已生成 ${form.value.skus.length} 个规格`)
+        })
+        .catch(err => {
+            console.log('属性值加载失败', err)
+        })
+}
+
+const removeSku = (index) => {
+    form.value.skus.splice(index, 1)
+    priceRows.value = priceRows.value.filter(row => row.skuIndex !== index)
+    unitRows.value = unitRows.value.filter(row => row.skuIndex !== index)
+    // 重新编号
+    priceRows.value.forEach(row => {
+        if (row.skuIndex > index) row.skuIndex -= 1
+    })
+    unitRows.value.forEach(row => {
+        if (row.skuIndex > index) row.skuIndex -= 1
+    })
+}
+
+// ---------------- 打开 / 关闭 ----------------
+const resetForm = () => {
+    form.value = {
+        productNo: '',
+        name: '',
+        categoryId: undefined,
+        unitId: undefined,
+        mfrs: '',
+        brand: '',
+        mnemonic: '',
+        expiryNum: null,
+        weight: null,
+        imgName: '',
+        remark: '',
+        status: '1',
+        enableSerialNumber: '0',
+        enableBatchNumber: '0',
+        attributeGroupIds: [],
+        skus: [newSku([], 0)],
+    }
+    priceRows.value = [newPriceRow(0)]
+    unitRows.value = []
+    groupValues.value = {}
+    activeTab.value = 'basic'
+}
+
+const loadDetail = (id) => {
+    return getProduct(id).then(res => {
+    const data = res.data.data
+    form.value = {
+        productNo: data.productNo,
+        name: data.name,
+        categoryId: data.categoryId,
+        unitId: data.unitId,
+        mfrs: data.mfrs,
+        brand: data.brand,
+        mnemonic: data.mnemonic,
+        expiryNum: data.expiryNum,
+        weight: data.weight,
+        imgName: data.imgName,
+        remark: data.remark,
+        status: data.status,
+        enableSerialNumber: data.enableSerialNumber,
+        enableBatchNumber: data.enableBatchNumber,
+        attributeGroupIds: data.attributeGroupIds || [],
+        skus: [],
+    }
+
+    const skus = data.skus || []
+    const prices = []
+    const units = []
+    form.value.skus = skus.map((sku, index) => {
+        for (const price of sku.prices || []) {
+            prices.push({ skuIndex: index, ...price })
+        }
+        for (const unit of sku.units || []) {
+            units.push({ skuIndex: index, ...unit })
+        }
+        return {
+            skuCode: sku.skuCode,
+            barCode: sku.barCode,
+            defaultFlag: sku.defaultFlag,
+            enabled: sku.enabled,
+            attributes: sku.attributes || [],
+            prices: [],
+            units: [],
+        }
+    })
+    if (form.value.skus.length === 0) {
+        form.value.skus.push(newSku([], 0))
+    }
+    priceRows.value = prices
+    unitRows.value = units
+    return loadGroupValues()
+    })
+}
+
+// 弹窗打开时：重置表单 → 加载下拉 → 回填详情
+watch(() => props.visible, visible => {
+    if (!visible) return
+    resetForm()
+    Promise.all([loadUnits(), loadGroups()])
+        .then(() => (props.productId ? loadDetail(props.productId) : null))
+        .catch(err => {
+            console.log('商品弹窗数据加载失败', err)
+        })
+})
+
+const close = () => {
+    emit('update:visible', false)
+}
+
+// ---------------- 提交 ----------------
+const submitting = ref(false)
+
+// 组装提交数据：扁平行按 SKU 归组
+const buildPayload = () => {
+    const skus = form.value.skus.map((sku, index) => ({
+        skuCode: (sku.skuCode || '').trim(),
+        barCode: (sku.barCode || '').trim(),
+        defaultFlag: sku.defaultFlag || '0',
+        enabled: sku.enabled,
+        attributes: (sku.attributes || []).map(item => ({
+            groupId: item.groupId,
+            valueId: item.valueId,
+        })),
+        prices: priceRows.value
+            .filter(row => row.skuIndex === index && row.price !== null && row.price !== undefined && row.price !== '')
+            .map(row => ({
+                unitId: row.unitId || 0,
+                priceType: row.priceType,
+                partnerType: row.partnerType || '0',
+                partnerId: row.partnerId || 0,
+                customerLevel: row.customerLevel || '',
+                price: row.price,
+                taxRate: row.taxRate,
+                includeTax: row.includeTax || '0',
+                enabled: row.enabled,
+            })),
+        units: unitRows.value
+            .filter(row => row.skuIndex === index && row.unitId)
+            .map(row => ({ unitId: row.unitId, defaultFlag: row.defaultFlag || '0' })),
+    }))
+    return {
+        productNo: form.value.productNo.trim(),
+        name: form.value.name.trim(),
+        categoryId: form.value.categoryId,
+        unitId: form.value.unitId,
+        mfrs: form.value.mfrs,
+        brand: form.value.brand,
+        mnemonic: form.value.mnemonic,
+        expiryNum: form.value.expiryNum,
+        weight: form.value.weight,
+        imgName: form.value.imgName,
+        remark: form.value.remark,
+        status: form.value.status,
+        enableSerialNumber: form.value.enableSerialNumber,
+        enableBatchNumber: form.value.enableBatchNumber,
+        attributeGroupIds: form.value.attributeGroupIds,
+        skus,
+    }
+}
+
+const onSubmit = () => {
+    formRef.value.validate()
+        .then(() => {
+            if (form.value.skus.length === 0) {
+                message.warning('请至少保留一个规格')
+                activeTab.value = 'spec'
+                return null
+            }
+            return buildPayload()
+        })
+        .then(payload => {
+            if (!payload) return
+            submitting.value = true
+            return props.productId
+                ? updateProduct(props.productId, payload)
+                : addProduct(payload)
+        })
+        .then(() => {
+            message.success(props.productId ? '修改成功' : '新增成功')
+            close()
+            emit('saved')
+        })
+        .catch(err => {
+            // 表单校验失败时跳到基本信息页
+            if (err && err.errorFields) {
+                activeTab.value = 'basic'
+                return
+            }
+            message.error('保存失败')
+            console.log('商品保存失败', err)
+        })
+        .finally(() => {
+            submitting.value = false
+        })
+}
+</script>
 
 <style scoped>
 .tab-toolbar {

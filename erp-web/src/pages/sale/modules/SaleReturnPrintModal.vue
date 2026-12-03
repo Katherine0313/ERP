@@ -1,142 +1,3 @@
-<script setup>
-import { ref, watch } from 'vue'
-import { getSaleReturn } from '@/api/sale/return.js'
-import { formatAmount, formatQuantity, formatTaxRate } from '@/utils/number.js'
-
-const props = defineProps({
-    visible: { type: Boolean, default: false },
-    returnId: { type: [Number, String], default: null },
-})
-
-const emit = defineEmits(['update:visible'])
-
-const COMPANY_NAME = import.meta.env.VITE_COMPANY_NAME || '公司名称'
-
-const loading = ref(false)
-const detail = ref(null)
-
-const DIGITS = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九']
-const UNITS = ['', '十', '百', '千']
-const SECTIONS = ['', '万', '亿', '万亿']
-
-function fourToChinese(value) {
-    const str = String(value).padStart(4, '0')
-    let result = ''
-    let zero = false
-    for (let i = 0; i < 4; i += 1) {
-        const digit = Number(str[i])
-        if (digit === 0) {
-            if (result) {
-                zero = true
-            }
-        } else {
-            if (zero) {
-                result += '零'
-                zero = false
-            }
-            result += DIGITS[digit] + UNITS[3 - i]
-        }
-    }
-    return result
-}
-
-function intToChinese(value) {
-    if (value === 0) {
-        return '零'
-    }
-    const sections = []
-    let rest = value
-    while (rest > 0) {
-        sections.push(rest % 10000)
-        rest = Math.floor(rest / 10000)
-    }
-    let result = ''
-    for (let i = sections.length - 1; i >= 0; i -= 1) {
-        const section = sections[i]
-        if (section === 0) {
-            if (result && !result.endsWith('零')) {
-                result += '零'
-            }
-            continue
-        }
-        if (result && section < 1000 && !result.endsWith('零')) {
-            result += '零'
-        }
-        result += fourToChinese(section) + SECTIONS[i]
-    }
-    return result.replace(/零+$/, '') || '零'
-}
-
-function toChineseAmount(value) {
-    let num = Number(value || 0)
-    if (!Number.isFinite(num)) {
-        return ''
-    }
-    const negative = num < 0
-    num = Math.abs(num)
-    let integer = Math.floor(num)
-    let decimal = Math.round((num - integer) * 100)
-    if (decimal >= 100) {
-        integer += 1
-        decimal = 0
-    }
-    let result = `${intToChinese(integer)}元`
-    if (decimal === 0) {
-        result += '整'
-    } else {
-        const jiao = Math.floor(decimal / 10)
-        const fen = decimal % 10
-        if (jiao > 0) {
-            result += `${DIGITS[jiao]}角`
-        } else if (fen > 0) {
-            result += '零'
-        }
-        if (fen > 0) {
-            result += `${DIGITS[fen]}分`
-        }
-    }
-    return `${negative ? '负' : ''}${result}`
-}
-
-function statusText(status) {
-    if (status === '1') {
-        return '已审核'
-    }
-    if (status === '2') {
-        return '已作废'
-    }
-    return '草稿'
-}
-
-async function loadDetail(id) {
-    loading.value = true
-    try {
-        const res = await getSaleReturn(id)
-        detail.value = res.data.data
-    } finally {
-        loading.value = false
-    }
-}
-
-watch(() => props.visible, visible => {
-    if (!visible) {
-        return
-    }
-    detail.value = null
-    if (props.returnId) {
-        loadDetail(props.returnId)
-    }
-})
-
-function close() {
-    emit('update:visible', false)
-}
-
-function doPrint() {
-    window.print()
-}
-</script>
-
 <template>
   <a-modal
       :visible="visible"
@@ -227,6 +88,149 @@ function doPrint() {
     </a-spin>
   </a-modal>
 </template>
+
+<script setup>
+import { ref, watch } from 'vue'
+import { getSaleReturn } from '@/api/sale/return.js'
+import { formatAmount, formatQuantity, formatTaxRate } from '@/utils/number.js'
+
+const props = defineProps({
+    visible: { type: Boolean, default: false },
+    returnId: { type: [Number, String], default: null },
+})
+
+const emit = defineEmits(['update:visible'])
+
+const COMPANY_NAME = import.meta.env.VITE_COMPANY_NAME || '公司名称'
+
+const loading = ref(false)
+const detail = ref(null)
+
+const DIGITS = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九']
+const UNITS = ['', '十', '百', '千']
+const SECTIONS = ['', '万', '亿', '万亿']
+
+const fourToChinese = (value) => {
+    const str = String(value).padStart(4, '0')
+    let result = ''
+    let zero = false
+    for (let i = 0; i < 4; i += 1) {
+        const digit = Number(str[i])
+        if (digit === 0) {
+            if (result) {
+                zero = true
+            }
+        } else {
+            if (zero) {
+                result += '零'
+                zero = false
+            }
+            result += DIGITS[digit] + UNITS[3 - i]
+        }
+    }
+    return result
+}
+
+const intToChinese = (value) => {
+    if (value === 0) {
+        return '零'
+    }
+    const sections = []
+    let rest = value
+    while (rest > 0) {
+        sections.push(rest % 10000)
+        rest = Math.floor(rest / 10000)
+    }
+    let result = ''
+    for (let i = sections.length - 1; i >= 0; i -= 1) {
+        const section = sections[i]
+        if (section === 0) {
+            if (result && !result.endsWith('零')) {
+                result += '零'
+            }
+            continue
+        }
+        if (result && section < 1000 && !result.endsWith('零')) {
+            result += '零'
+        }
+        result += fourToChinese(section) + SECTIONS[i]
+    }
+    return result.replace(/零+$/, '') || '零'
+}
+
+const toChineseAmount = (value) => {
+    let num = Number(value || 0)
+    if (!Number.isFinite(num)) {
+        return ''
+    }
+    const negative = num < 0
+    num = Math.abs(num)
+    let integer = Math.floor(num)
+    let decimal = Math.round((num - integer) * 100)
+    if (decimal >= 100) {
+        integer += 1
+        decimal = 0
+    }
+    let result = `${intToChinese(integer)}元`
+    if (decimal === 0) {
+        result += '整'
+    } else {
+        const jiao = Math.floor(decimal / 10)
+        const fen = decimal % 10
+        if (jiao > 0) {
+            result += `${DIGITS[jiao]}角`
+        } else if (fen > 0) {
+            result += '零'
+        }
+        if (fen > 0) {
+            result += `${DIGITS[fen]}分`
+        }
+    }
+    return `${negative ? '负' : ''}${result}`
+}
+
+const statusText = (status) => {
+    if (status === '1') {
+        return '已审核'
+    }
+    if (status === '2') {
+        return '已作废'
+    }
+    return '草稿'
+}
+
+const loadDetail = (id) => {
+    loading.value = true
+    getSaleReturn(id)
+        .then(res => {
+            detail.value = res.data.data
+        })
+        .catch(err => {
+            console.log('销售退货单详情加载失败', err)
+        })
+        .finally(() => {
+            loading.value = false
+        })
+}
+
+watch(() => props.visible, visible => {
+    if (!visible) {
+        return
+    }
+    detail.value = null
+    if (props.returnId) {
+        loadDetail(props.returnId)
+    }
+})
+
+const close = () => {
+    emit('update:visible', false)
+}
+
+const doPrint = () => {
+    window.print()
+}
+</script>
 
 <style scoped>
 .print-toolbar {

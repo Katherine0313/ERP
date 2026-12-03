@@ -1,3 +1,28 @@
+<template>
+  <a-drawer :open="visible" title="库存流水" width="1000"
+            @close="emit('update:visible', false)">
+    <div class="toolbar">
+      <span class="sku">{{ skuCode }}</span>
+      <a-select v-model:value="bizType" allow-clear placeholder="业务类型"
+                :options="bizOptions" style="width: 160px; margin-left: 12px" @change="pageNum = 1; load()"/>
+    </div>
+    <a-table :columns="columns" :data-source="rows" :loading="loading"
+             :pagination="{ current: pageNum, pageSize: pageSize, total: total, showSizeChanger: true }"
+             row-key="id" size="middle" bordered @change="onTableChange">
+      <template #bodyCell="{ column, record }">
+        <template v-if="column.dataIndex === 'bizTime'">{{ record.bizTime ? record.bizTime.replace('T', ' ') : '-' }}</template>
+        <template v-else-if="column.dataIndex === 'bizType'">{{ bizText(record.bizType) }}</template>
+        <template v-else-if="column.dataIndex === 'direction'">
+          <a-tag :color="record.direction === 'IN' ? 'green' : 'red'">{{ record.direction === 'IN' ? '入库' : '出库' }}</a-tag>
+        </template>
+        <template v-else-if="column.dataIndex === 'qty'">{{ fmtQty(record.qty) }}</template>
+        <template v-else-if="['price', 'amount', 'stockAmountAfter'].includes(column.dataIndex)">{{ fmtAmt(record[column.dataIndex]) }}</template>
+        <template v-else-if="column.dataIndex === 'stockQtyAfter'">{{ fmtQty(record.stockQtyAfter) }}</template>
+      </template>
+    </a-table>
+  </a-drawer>
+</template>
+
 <script setup>
 import { ref, watch } from 'vue'
 import { pageRetailStockFlow } from '@/api/retail/stock.js'
@@ -31,34 +56,38 @@ const columns = [
     { title: '结存金额', dataIndex: 'stockAmountAfter', width: 110, align: 'right' },
 ]
 
-async function load() {
+const load = () => {
     if (!props.skuId) return
     loading.value = true
-    try {
-        const res = await pageRetailStockFlow({
-            depotId: 0,
-            skuId: props.skuId,
-            bizType: bizType.value || undefined,
-            pageNum: pageNum.value,
-            pageSize: pageSize.value,
+    pageRetailStockFlow({
+        depotId: 0,
+        skuId: props.skuId,
+        bizType: bizType.value || undefined,
+        pageNum: pageNum.value,
+        pageSize: pageSize.value,
+    })
+        .then(res => {
+            const data = res.data.data || {}
+            rows.value = data.records || []
+            total.value = data.total || 0
         })
-        const data = res.data.data || {}
-        rows.value = data.records || []
-        total.value = data.total || 0
-    } finally {
-        loading.value = false
-    }
+        .catch(err => {
+            console.log('库存流水加载失败', err)
+        })
+        .finally(() => {
+            loading.value = false
+        })
 }
 
-function onTableChange(pagination) {
+const onTableChange = (pagination) => {
     pageNum.value = pagination.current
     pageSize.value = pagination.pageSize
     load()
 }
 
-function fmtAmt(v) { return v == null ? '0.00' : Number(v).toFixed(2) }
-function fmtQty(v) { return v == null ? '0' : Number(v).toFixed(4) }
-function bizText(v) { return RETAIL_STOCK_BIZ_TYPE[v] || v || '-' }
+const fmtAmt = (v) => (v == null ? '0.00' : Number(v).toFixed(2))
+const fmtQty = (v) => (v == null ? '0' : Number(v).toFixed(4))
+const bizText = (v) => RETAIL_STOCK_BIZ_TYPE[v] || v || '-'
 
 watch(() => props.visible, (v) => {
     if (v) {
@@ -68,31 +97,6 @@ watch(() => props.visible, (v) => {
     }
 })
 </script>
-
-<template>
-  <a-drawer :open="visible" title="库存流水" width="1000"
-            @close="emit('update:visible', false)">
-    <div class="toolbar">
-      <span class="sku">{{ skuCode }}</span>
-      <a-select v-model:value="bizType" allow-clear placeholder="业务类型"
-                :options="bizOptions" style="width: 160px; margin-left: 12px" @change="pageNum = 1; load()"/>
-    </div>
-    <a-table :columns="columns" :data-source="rows" :loading="loading"
-             :pagination="{ current: pageNum, pageSize: pageSize, total: total, showSizeChanger: true }"
-             row-key="id" size="middle" bordered @change="onTableChange">
-      <template #bodyCell="{ column, record }">
-        <template v-if="column.dataIndex === 'bizTime'">{{ record.bizTime ? record.bizTime.replace('T', ' ') : '-' }}</template>
-        <template v-else-if="column.dataIndex === 'bizType'">{{ bizText(record.bizType) }}</template>
-        <template v-else-if="column.dataIndex === 'direction'">
-          <a-tag :color="record.direction === 'IN' ? 'green' : 'red'">{{ record.direction === 'IN' ? '入库' : '出库' }}</a-tag>
-        </template>
-        <template v-else-if="column.dataIndex === 'qty'">{{ fmtQty(record.qty) }}</template>
-        <template v-else-if="['price', 'amount', 'stockAmountAfter'].includes(column.dataIndex)">{{ fmtAmt(record[column.dataIndex]) }}</template>
-        <template v-else-if="column.dataIndex === 'stockQtyAfter'">{{ fmtQty(record.stockQtyAfter) }}</template>
-      </template>
-    </a-table>
-  </a-drawer>
-</template>
 
 <style scoped>
 .toolbar { margin-bottom: 12px; }

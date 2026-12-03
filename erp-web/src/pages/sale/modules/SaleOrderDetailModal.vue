@@ -1,96 +1,3 @@
-<script setup>
-import { computed, ref, watch } from 'vue'
-import dayjs from 'dayjs'
-import { getSaleOrder } from '@/api/sale/order.js'
-import { ORDER_STATUS, PAY_TYPE, RETURN_SOURCE_TYPE, RETURN_STATUS } from '@/utils/dict.js'
-import { formatAmount, formatQuantity, formatTaxRate } from '@/utils/number.js'
-
-const props = defineProps({
-    visible: { type: Boolean, default: false },
-    orderId: { type: [Number, String], default: null },
-})
-
-const emit = defineEmits(['update:visible'])
-
-const loading = ref(false)
-const detail = ref(null)
-
-watch(() => props.visible, async visible => {
-    if (!visible) {
-        return
-    }
-    detail.value = null
-    if (!props.orderId) {
-        return
-    }
-    loading.value = true
-    try {
-        const res = await getSaleOrder(props.orderId)
-        detail.value = res.data.data
-    } finally {
-        loading.value = false
-    }
-})
-
-const items = computed(() => detail.value?.items || [])
-const fees = computed(() => detail.value?.fees || [])
-const returns = computed(() => detail.value?.returns || [])
-
-const FEE_TYPE = {
-    FREIGHT: '运费',
-    INSURANCE: '保险费',
-}
-
-const columns = [
-    { title: '行号', dataIndex: 'lineNo', key: 'lineNo', width: 60, align: 'center' },
-    { title: '商品', dataIndex: 'productName', key: 'productName', width: 200 },
-    { title: '规格', dataIndex: 'specText', key: 'specText', width: 150 },
-    { title: '单位', dataIndex: 'unitName', key: 'unitName', width: 90 },
-    { title: '数量', dataIndex: 'qty', key: 'qty', width: 100, align: 'right' },
-    { title: '单价', dataIndex: 'price', key: 'price', width: 110, align: 'right' },
-    { title: '税率', dataIndex: 'taxRate', key: 'taxRate', width: 90, align: 'right' },
-    { title: '金额', dataIndex: 'amount', key: 'amount', width: 110, align: 'right' },
-    { title: '税额', dataIndex: 'taxAmount', key: 'taxAmount', width: 100, align: 'right' },
-    { title: '价税合计', dataIndex: 'taxTotalAmount', key: 'taxTotalAmount', width: 110, align: 'right' },
-    { title: '备注', dataIndex: 'remark', key: 'remark' },
-]
-
-const feeColumns = [
-    { title: '费用类型', dataIndex: 'feeType', key: 'feeType', width: 160 },
-    { title: '金额', dataIndex: 'amount', key: 'amount', width: 160, align: 'right' },
-    { title: '来源', dataIndex: 'source', key: 'source' },
-]
-
-const returnColumns = [
-    { title: '退货单号', dataIndex: 'returnNo', key: 'returnNo', width: 180 },
-    { title: '来源', dataIndex: 'sourceType', key: 'sourceType', width: 90, align: 'center' },
-    { title: '业务日期', dataIndex: 'bizDate', key: 'bizDate', width: 110, align: 'center' },
-    { title: '退货数量', dataIndex: 'totalQty', key: 'totalQty', width: 100, align: 'right' },
-    { title: '应退合计', dataIndex: 'finalAmount', key: 'finalAmount', width: 120, align: 'right' },
-    { title: '状态', dataIndex: 'status', key: 'status', width: 90, align: 'center' },
-]
-
-function formatDate(value) {
-    return value ? dayjs(value).format('YYYY-MM-DD') : '-'
-}
-
-function formatDateTime(value) {
-    return value ? dayjs(value).format('YYYY-MM-DD HH:mm:ss') : '-'
-}
-
-function statusOf(value) {
-    return ORDER_STATUS[value] || { text: '-', color: 'default' }
-}
-
-function payTypeText(value) {
-    return PAY_TYPE[value] || '-'
-}
-
-function close() {
-    emit('update:visible', false)
-}
-</script>
-
 <template>
   <a-modal
       :visible="visible"
@@ -230,6 +137,103 @@ function close() {
     </a-spin>
   </a-modal>
 </template>
+
+<script setup>
+import { computed, ref, watch } from 'vue'
+import dayjs from 'dayjs'
+import { getSaleOrder } from '@/api/sale/order.js'
+import { ORDER_STATUS, PAY_TYPE, RETURN_SOURCE_TYPE, RETURN_STATUS } from '@/utils/dict.js'
+import { formatAmount, formatQuantity, formatTaxRate } from '@/utils/number.js'
+
+const props = defineProps({
+    visible: { type: Boolean, default: false },
+    orderId: { type: [Number, String], default: null },
+})
+
+const emit = defineEmits(['update:visible'])
+
+const loading = ref(false)
+const detail = ref(null)
+
+// 弹窗打开时加载订单详情
+const loadDetail = () => {
+    detail.value = null
+    if (!props.orderId) return
+    loading.value = true
+    getSaleOrder(props.orderId)
+        .then(res => {
+            detail.value = res.data.data
+        })
+        .catch(err => {
+            console.log('销售订单详情加载失败', err)
+        })
+        .finally(() => {
+            loading.value = false
+        })
+}
+watch(() => props.visible, visible => {
+    if (!visible) return
+    loadDetail()
+})
+
+const items = computed(() => detail.value?.items || [])
+const fees = computed(() => detail.value?.fees || [])
+const returns = computed(() => detail.value?.returns || [])
+
+const FEE_TYPE = {
+    FREIGHT: '运费',
+    INSURANCE: '保险费',
+}
+
+const columns = [
+    { title: '行号', dataIndex: 'lineNo', key: 'lineNo', width: 60, align: 'center' },
+    { title: '商品', dataIndex: 'productName', key: 'productName', width: 200 },
+    { title: '规格', dataIndex: 'specText', key: 'specText', width: 150 },
+    { title: '单位', dataIndex: 'unitName', key: 'unitName', width: 90 },
+    { title: '数量', dataIndex: 'qty', key: 'qty', width: 100, align: 'right' },
+    { title: '单价', dataIndex: 'price', key: 'price', width: 110, align: 'right' },
+    { title: '税率', dataIndex: 'taxRate', key: 'taxRate', width: 90, align: 'right' },
+    { title: '金额', dataIndex: 'amount', key: 'amount', width: 110, align: 'right' },
+    { title: '税额', dataIndex: 'taxAmount', key: 'taxAmount', width: 100, align: 'right' },
+    { title: '价税合计', dataIndex: 'taxTotalAmount', key: 'taxTotalAmount', width: 110, align: 'right' },
+    { title: '备注', dataIndex: 'remark', key: 'remark' },
+]
+
+const feeColumns = [
+    { title: '费用类型', dataIndex: 'feeType', key: 'feeType', width: 160 },
+    { title: '金额', dataIndex: 'amount', key: 'amount', width: 160, align: 'right' },
+    { title: '来源', dataIndex: 'source', key: 'source' },
+]
+
+const returnColumns = [
+    { title: '退货单号', dataIndex: 'returnNo', key: 'returnNo', width: 180 },
+    { title: '来源', dataIndex: 'sourceType', key: 'sourceType', width: 90, align: 'center' },
+    { title: '业务日期', dataIndex: 'bizDate', key: 'bizDate', width: 110, align: 'center' },
+    { title: '退货数量', dataIndex: 'totalQty', key: 'totalQty', width: 100, align: 'right' },
+    { title: '应退合计', dataIndex: 'finalAmount', key: 'finalAmount', width: 120, align: 'right' },
+    { title: '状态', dataIndex: 'status', key: 'status', width: 90, align: 'center' },
+]
+
+const formatDate = (value) => {
+    return value ? dayjs(value).format('YYYY-MM-DD') : '-'
+}
+
+const formatDateTime = (value) => {
+    return value ? dayjs(value).format('YYYY-MM-DD HH:mm:ss') : '-'
+}
+
+const statusOf = (value) => {
+    return ORDER_STATUS[value] || { text: '-', color: 'default' }
+}
+
+const payTypeText = (value) => {
+    return PAY_TYPE[value] || '-'
+}
+
+const close = () => {
+    emit('update:visible', false)
+}
+</script>
 
 <style scoped>
 .summary {

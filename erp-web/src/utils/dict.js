@@ -59,6 +59,28 @@ export const CUSTOMER_LEVEL = [
     { value: '钻石', label: '钻石' },
 ]
 
+/** 客户分类，与后端 CustomerServiceImpl.CUSTOMER_CATEGORIES 保持一致 */
+export const CUSTOMER_CATEGORY = [
+    { value: 'RETAIL', label: '零售散客', color: 'green' },
+    { value: 'WHOLESALE', label: '经销商', color: 'blue' },
+    { value: 'CORP', label: '企业大客户', color: 'gold' },
+    { value: 'INTERNAL', label: '内部门店', color: 'default' },
+]
+
+/** 客户渠道账号的渠道枚举，与后端 CustomerChannelServiceImpl.CHANNELS 保持一致 */
+export const CUSTOMER_CHANNEL = [
+    { value: 'ECOMMERCE', label: '电商', color: 'blue' },
+    { value: 'POS', label: '门店', color: 'green' },
+    { value: 'MANUAL', label: '手工', color: 'default' },
+]
+
+/** 订单渠道，与后端 SaleOrderServiceImpl.CHANNELS 保持一致 */
+export const ORDER_CHANNEL = [
+    { value: 'MANUAL', label: '手工', color: 'default' },
+    { value: 'POS', label: '门店', color: 'green' },
+    { value: 'ECOMMERCE', label: '电商', color: 'blue' },
+]
+
 /** 销售订单状态：0草稿 1已审核 2已作废 */
 export const ORDER_STATUS = {
     '0': { text: '草稿', color: 'default' },

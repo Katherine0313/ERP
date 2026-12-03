@@ -1,75 +1,3 @@
-<script setup>
-import { computed, ref, watch } from 'vue'
-import dayjs from 'dayjs'
-import { message, Modal } from 'ant-design-vue'
-import {
-    auditRetailReturn,
-    deleteRetailReturn,
-    getRetailReturn,
-    unauditRetailReturn,
-    voidRetailReturn,
-} from '@/api/retail/return.js'
-import { RETAIL_RETURN_STATUS, RETAIL_REFUND_METHOD } from '@/utils/dict.js'
-
-const props = defineProps({
-    visible: { type: Boolean, default: false },
-    returnId: { type: [Number, String], default: null },
-})
-const emit = defineEmits(['update:visible', 'saved', 'edit', 'print'])
-
-const loading = ref(false)
-const detail = ref(null)
-
-const items = computed(() => detail.value?.items || [])
-
-const columns = [
-    { title: '行号', dataIndex: 'lineNo', width: 60, align: 'center' },
-    { title: '商品', dataIndex: 'productName', width: 200 },
-    { title: '规格', dataIndex: 'specText', width: 140 },
-    { title: '单位', dataIndex: 'unitName', width: 80, align: 'center' },
-    { title: '数量', dataIndex: 'qty', width: 90, align: 'right' },
-    { title: '基本数量', dataIndex: 'baseQty', width: 100, align: 'right' },
-    { title: '原单价', dataIndex: 'price', width: 100, align: 'right' },
-    { title: '行应退', dataIndex: 'amount', width: 100, align: 'right' },
-    { title: '优惠冲减', dataIndex: 'discountAmount', width: 100, align: 'right' },
-    { title: '分摊实退', dataIndex: 'refundAmount', width: 110, align: 'right' },
-    { title: '成本价', dataIndex: 'costPrice', width: 90, align: 'right' },
-    { title: '成本金额', dataIndex: 'costAmount', width: 110, align: 'right' },
-]
-
-function fAmt(v) { return v == null ? '-' : Number(v).toFixed(2) }
-function fQty(v) { return v == null ? '-' : Number(v).toFixed(4) }
-function fDT(v) { return v ? dayjs(v).format('YYYY-MM-DD HH:mm:ss') : '-' }
-function tagOf(d, v) { return d[v] || { text: v, color: 'default' } }
-
-async function load() {
-    if (!props.returnId) return
-    loading.value = true
-    try {
-        const res = await getRetailReturn(props.returnId)
-        detail.value = res.data.data
-    } finally { loading.value = false }
-}
-
-watch(() => props.visible, (v) => { if (v) load() })
-watch(() => props.returnId, () => { if (props.visible) load() })
-
-function confirm(title, content, ok) {
-    Modal.confirm({ title, content, okText: '确定', cancelText: '取消', okType: 'danger',
-        async onOk() { await ok(); message.success('操作成功'); await load(); emit('saved') } })
-}
-
-const isDraft = computed(() => detail.value?.status === '0')
-const isAudited = computed(() => detail.value?.status === '1')
-
-async function doAudit() { await auditRetailReturn(props.returnId) }
-async function doUnaudit() { await unauditRetailReturn(props.returnId) }
-async function doVoid() { await voidRetailReturn(props.returnId) }
-async function doDelete() { await deleteRetailReturn(props.returnId) }
-
-function onEdit() { emit('edit', props.returnId); emit('update:visible', false) }
-</script>
-
 <template>
   <a-modal :open="visible"
            @update:open="(v) => emit('update:visible', v)"
@@ -122,6 +50,105 @@ function onEdit() { emit('edit', props.returnId); emit('update:visible', false) 
     </a-spin>
   </a-modal>
 </template>
+
+<script setup>
+import { computed, ref, watch } from 'vue'
+import dayjs from 'dayjs'
+import { message, Modal } from 'ant-design-vue'
+import {
+    auditRetailReturn,
+    deleteRetailReturn,
+    getRetailReturn,
+    unauditRetailReturn,
+    voidRetailReturn,
+} from '@/api/retail/return.js'
+import { RETAIL_RETURN_STATUS, RETAIL_REFUND_METHOD } from '@/utils/dict.js'
+
+const props = defineProps({
+    visible: { type: Boolean, default: false },
+    returnId: { type: [Number, String], default: null },
+})
+const emit = defineEmits(['update:visible', 'saved', 'edit', 'print'])
+
+const loading = ref(false)
+const detail = ref(null)
+
+const items = computed(() => detail.value?.items || [])
+
+const columns = [
+    { title: '行号', dataIndex: 'lineNo', width: 60, align: 'center' },
+    { title: '商品', dataIndex: 'productName', width: 200 },
+    { title: '规格', dataIndex: 'specText', width: 140 },
+    { title: '单位', dataIndex: 'unitName', width: 80, align: 'center' },
+    { title: '数量', dataIndex: 'qty', width: 90, align: 'right' },
+    { title: '基本数量', dataIndex: 'baseQty', width: 100, align: 'right' },
+    { title: '原单价', dataIndex: 'price', width: 100, align: 'right' },
+    { title: '行应退', dataIndex: 'amount', width: 100, align: 'right' },
+    { title: '优惠冲减', dataIndex: 'discountAmount', width: 100, align: 'right' },
+    { title: '分摊实退', dataIndex: 'refundAmount', width: 110, align: 'right' },
+    { title: '成本价', dataIndex: 'costPrice', width: 90, align: 'right' },
+    { title: '成本金额', dataIndex: 'costAmount', width: 110, align: 'right' },
+]
+
+const fAmt = (v) => (v == null ? '-' : Number(v).toFixed(2))
+const fQty = (v) => (v == null ? '-' : Number(v).toFixed(4))
+const fDT = (v) => (v ? dayjs(v).format('YYYY-MM-DD HH:mm:ss') : '-')
+const tagOf = (dict, v) => dict[v] || { text: v, color: 'default' }
+
+const load = () => {
+    if (!props.returnId) return
+    loading.value = true
+    getRetailReturn(props.returnId)
+        .then(res => {
+            detail.value = res.data.data
+        })
+        .catch(err => {
+            console.log('零售退货单详情加载失败', err)
+        })
+        .finally(() => {
+            loading.value = false
+        })
+}
+
+watch(() => props.visible, (v) => { if (v) load() })
+watch(() => props.returnId, () => { if (props.visible) load() })
+
+const confirm = (title, content, ok) => {
+    Modal.confirm({
+        title,
+        content,
+        okText: '确定',
+        cancelText: '取消',
+        okType: 'danger',
+        onOk() {
+            return ok()
+                .then(() => {
+                    message.success('操作成功')
+                    load()
+                    emit('saved')
+                })
+                .catch(err => {
+                    message.error('操作失败')
+                    console.log('零售退货单操作失败', err)
+                })
+        },
+    })
+}
+
+const isDraft = computed(() => detail.value?.status === '0')
+const isAudited = computed(() => detail.value?.status === '1')
+
+// 状态操作：do* 返回请求 Promise，由 confirm 统一处理成功/失败
+const doAudit = () => auditRetailReturn(props.returnId)
+const doUnaudit = () => unauditRetailReturn(props.returnId)
+const doVoid = () => voidRetailReturn(props.returnId)
+const doDelete = () => deleteRetailReturn(props.returnId)
+
+const onEdit = () => {
+    emit('edit', props.returnId)
+    emit('update:visible', false)
+}
+</script>
 
 <style scoped>
 .mb-3 { margin-bottom: 12px; }
