@@ -122,7 +122,18 @@ TAG 默认格式 `erp-日期-git短SHA`（工作区有改动会带 `-dirty`）�
 | 后端端口 | `127.0.0.1:8082`（只对宿主机 nginx 可见） |
 | Redis | 容器 `erp-redis`，宿主机 `127.0.0.1:16380` |
 | MySQL | 宝塔宿主机实例 5.7.44，库 `erp_db` |
-| 站点 | `/www/wwwroot/erp.jiemids.com` |
+| 前端站点 | `https://erp.jiemids.com`，目录 `/www/wwwroot/erp.jiemids.com` |
+| 后端 API 域名 | `http://erp-api.jiemids.com`（宝塔独立站点，`location /` 整站反代 `127.0.0.1:8082`） |
+
+### 两个域名怎么选
+
+| 场景 | 用哪个 | 请求示例 |
+|---|---|---|
+| erp-web 后台页面 | `https://erp.jiemids.com`，同源相对路径 | 页面里直接 `/api/auth/login`，由该站点的 `location /api/` 反代 |
+| App / 小程序 / 第三方调用 | `http://erp-api.jiemids.com`，接口仍带 `/api` 前缀 | `http://erp-api.jiemids.com/api/auth/login` |
+
+`erp-api.jiemids.com` 目前只有 HTTP（宝塔未配证书）。若 App 或小程序要求 HTTPS，
+需要在宝塔 → `erp-api.jiemids.com` → SSL 申请证书；`jiemids.com` 的解析在 EdgeOne 控制台，不在 DNSPod。
 
 查看状态：
 
