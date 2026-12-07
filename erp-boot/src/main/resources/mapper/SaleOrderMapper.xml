@@ -26,7 +26,7 @@
         <result column="debt_amount" property="debtAmount"/>
         <result column="pay_type" property="payType"/>
         <result column="remark" property="remark"/>
-        <result column="delete_flag" property="deleteFlag"/>
+        <result column="is_deleted" property="deleteFlag"/>
         <result column="deleted_token" property="deletedToken"/>
         <result column="created_by" property="createdBy"/>
         <result column="updated_by" property="updatedBy"/>
@@ -38,12 +38,12 @@
         id, order_no, customer_id, customer_name, channel, channel_order_no, saler_id, saler_name, biz_date,
         status, execute_status, total_qty, total_amount, discount_rate, discount_amount,
         tax_amount, total_tax_amount, final_amount, received_amount, deposit_amount,
-        debt_amount, pay_type, remark, delete_flag, deleted_token,
+        debt_amount, pay_type, remark, is_deleted, deleted_token,
         created_by, updated_by, create_time, update_time
     </sql>
 
     <sql id="PageWhere">
-        WHERE o.delete_flag = '0'
+        WHERE o.is_deleted = '0'
         <if test="query.keyword != null and query.keyword != ''">
             AND (
                 o.order_no LIKE CONCAT('%', #{query.keyword}, '%')
@@ -108,13 +108,13 @@
     <select id="selectById" resultMap="SaleOrderMap">
         SELECT <include refid="BaseColumns"/>
         FROM sales_order
-        WHERE id = #{id} AND delete_flag = '0'
+        WHERE id = #{id} AND is_deleted = '0'
     </select>
 
     <select id="selectByIdForUpdate" resultMap="SaleOrderMap">
         SELECT <include refid="BaseColumns"/>
         FROM sales_order
-        WHERE id = #{id} AND delete_flag = '0'
+        WHERE id = #{id} AND is_deleted = '0'
         FOR UPDATE
     </select>
 
@@ -124,7 +124,7 @@
             order_no, customer_id, customer_name, channel, channel_order_no, saler_id, saler_name, biz_date,
             status, execute_status, total_qty, total_amount, discount_rate, discount_amount,
             tax_amount, total_tax_amount, final_amount, received_amount, deposit_amount,
-            debt_amount, pay_type, remark, delete_flag, deleted_token,
+            debt_amount, pay_type, remark, is_deleted, deleted_token,
             created_by, updated_by, create_time, update_time
         ) VALUES (
             #{orderNo}, #{customerId}, #{customerName}, #{channel}, #{channelOrderNo}, #{salerId}, #{salerName}, #{bizDate},
@@ -156,7 +156,7 @@
             remark = #{remark},
             updated_by = #{updatedBy},
             update_time = #{updateTime}
-        WHERE id = #{id} AND delete_flag = '0' AND status = '0'
+        WHERE id = #{id} AND is_deleted = '0' AND status = '0'
     </update>
 
     <update id="updateStatus">
@@ -164,16 +164,16 @@
         SET status = #{toStatus},
             updated_by = #{updatedBy},
             update_time = #{updateTime}
-        WHERE id = #{id} AND delete_flag = '0' AND status = #{fromStatus}
+        WHERE id = #{id} AND is_deleted = '0' AND status = #{fromStatus}
     </update>
 
     <update id="softDelete">
         UPDATE sales_order
-        SET delete_flag = '1',
+        SET is_deleted = '1',
             deleted_token = #{deletedToken},
             updated_by = #{updatedBy},
             update_time = #{updateTime}
-        WHERE id = #{id} AND delete_flag = '0' AND status = '0'
+        WHERE id = #{id} AND is_deleted = '0' AND status = '0'
     </update>
 
     <insert id="increaseSequence">

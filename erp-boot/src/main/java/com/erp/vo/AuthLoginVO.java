@@ -9,7 +9,7 @@ import lombok.Data;
  */
 @Data
 @Builder
-public class AdminLoginVO {
+public class AuthLoginVO {
     private String token;
     private AdminUserVO user;
 }

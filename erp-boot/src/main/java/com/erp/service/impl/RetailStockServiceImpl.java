@@ -1,18 +1,19 @@
 package com.erp.service.impl;
 
 import com.erp.common.exception.BusinessException;
+import com.erp.dto.StockChangeCmd;
 import com.erp.entity.RetailOrder;
 import com.erp.entity.RetailOrderItem;
 import com.erp.entity.RetailReturn;
 import com.erp.entity.RetailReturnItem;
 import com.erp.entity.RetailStock;
-import com.erp.entity.RetailStockFlow;
 import com.erp.mapper.RetailOrderItemMapper;
 import com.erp.mapper.RetailReturnItemMapper;
-import com.erp.mapper.RetailStockFlowMapper;
 import com.erp.mapper.RetailStockMapper;
 import com.erp.service.RetailStockService;
+import com.erp.service.StockService;
 import com.erp.vo.RetailStockVO;
+import com.erp.vo.StockChangeResult;
 import jakarta.annotation.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -20,9 +21,14 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * 零售库存服务。
+ *
+ * <p>库存增减与流水统一委托 {@link StockService}，本类只负责把零售单据翻译成库存指令，
+ * 并回写明细成本与退货分摊金额。
+ */
 @Service
 public class RetailStockServiceImpl implements RetailStockService {
 
@@ -34,95 +40,53 @@ public class RetailStockServiceImpl implements RetailStockService {
     @Resource
     private RetailStockMapper retailStockMapper;
     @Resource
-    private RetailStockFlowMapper retailStockFlowMapper;
-    @Resource
     private RetailOrderItemMapper retailOrderItemMapper;
     @Resource
     private RetailReturnItemMapper retailReturnItemMapper;
+    @Resource
+    private StockService stockService;
 
     @Override
     public void deduct(RetailOrder order, List<RetailOrderItem> items, LocalDateTime now) {
-        List<RetailStockFlow> flows = new ArrayList<>(items.size());
         for (RetailOrderItem item : items) {
-            int rows = retailStockMapper.deduct(
-                    order.getDepotId(), item.getSkuId(), item.getBaseQty(), now);
-            if (rows == 0) {
-                throw new BusinessException(HttpStatus.BAD_REQUEST,
-                        item.getProductName() + " 库存不足");
-            }
-            RetailStock stock = retailStockMapper.selectByDepotAndSku(
-                    order.getDepotId(), item.getSkuId());
-            BigDecimal avgCost = stock == null ? BigDecimal.ZERO : zeroIfNull(stock.getAvgCost());
-            BigDecimal costPrice = avgCost.setScale(4, RoundingMode.HALF_UP);
-            BigDecimal costAmount = item.getBaseQty().multiply(avgCost)
-                    .setScale(6, RoundingMode.HALF_UP);
+            StockChangeCmd cmd = cmd(order.getDepotId(), item.getProductId(), item.getSkuId(),
+                    item.getProductName(), item.getBaseQty(), now);
+            cmd.setAmount(item.getAmount());
+            cmd.setUnitPrice(unitPrice(item.getAmount(), item.getBaseQty()));
+            cmd.setBizType(BIZ_SALE);
+            cmd.setBizId(order.getId());
+            cmd.setBizNo(order.getOrderNo());
+            cmd.setBizTime(order.getBizDate());
 
-            item.setCostPrice(costPrice);
-            item.setCostAmount(costAmount);
-            retailOrderItemMapper.updateCost(item.getId(), costPrice, costAmount,
-                    order.getUpdatedBy(), now);
+            StockChangeResult result = stockService.decrease(cmd);
 
-            RetailStockFlow flow = new RetailStockFlow();
-            flow.setBizType(BIZ_SALE);
-            flow.setBizId(order.getId());
-            flow.setBizNo(order.getOrderNo());
-            flow.setDirection("OUT");
-            flow.setDepotId(order.getDepotId());
-            flow.setProductId(item.getProductId());
-            flow.setSkuId(item.getSkuId());
-            flow.setQty(item.getBaseQty());
-            flow.setPrice(unitPrice(item.getAmount(), item.getBaseQty()));
-            flow.setAmount(item.getAmount());
-            flow.setCostPrice(costPrice);
-            flow.setCostAmount(costAmount);
-            flow.setStockQtyAfter(stock == null ? BigDecimal.ZERO : zeroIfNull(stock.getQty()));
-            flow.setStockAmountAfter(stock == null ? BigDecimal.ZERO : zeroIfNull(stock.getAmount()));
-            flow.setBizTime(order.getBizDate());
-            flow.setCreateTime(now);
-            flows.add(flow);
+            item.setCostPrice(result.getCostPrice());
+            item.setCostAmount(result.getCostAmount());
+            retailOrderItemMapper.updateCost(item.getId(), result.getCostPrice(),
+                    result.getCostAmount(), order.getUpdatedBy(), now);
         }
-        retailStockFlowMapper.batchInsert(flows);
     }
 
     @Override
     public void restore(RetailOrder order, List<RetailOrderItem> items, LocalDateTime now) {
-        List<RetailStockFlow> flows = new ArrayList<>(items.size());
         for (RetailOrderItem item : items) {
-            BigDecimal costAmount = zeroIfNull(item.getCostAmount());
-            int rows = retailStockMapper.add(order.getDepotId(), item.getSkuId(),
-                    item.getBaseQty(), costAmount, now);
-            if (rows == 0) {
-                throw new BusinessException(HttpStatus.CONFLICT,
-                        item.getProductName() + " 库存记录不存在，无法反审核");
-            }
-            RetailStock stock = retailStockMapper.selectByDepotAndSku(
-                    order.getDepotId(), item.getSkuId());
+            StockChangeCmd cmd = cmd(order.getDepotId(), item.getProductId(), item.getSkuId(),
+                    item.getProductName(), item.getBaseQty(), now);
+            cmd.setAmount(item.getAmount());
+            cmd.setUnitPrice(unitPrice(item.getAmount(), item.getBaseQty()));
+            cmd.setCostAmount(zeroIfNull(item.getCostAmount()));
+            cmd.setCostPrice(zeroIfNull(item.getCostPrice()));
+            cmd.setBizType(BIZ_SALE_REVERSE);
+            cmd.setBizId(order.getId());
+            cmd.setBizNo(order.getOrderNo());
+            cmd.setBizTime(order.getBizDate());
 
-            RetailStockFlow flow = new RetailStockFlow();
-            flow.setBizType(BIZ_SALE_REVERSE);
-            flow.setBizId(order.getId());
-            flow.setBizNo(order.getOrderNo());
-            flow.setDirection("IN");
-            flow.setDepotId(order.getDepotId());
-            flow.setProductId(item.getProductId());
-            flow.setSkuId(item.getSkuId());
-            flow.setQty(item.getBaseQty());
-            flow.setPrice(unitPrice(item.getAmount(), item.getBaseQty()));
-            flow.setAmount(item.getAmount());
-            flow.setCostPrice(zeroIfNull(item.getCostPrice()));
-            flow.setCostAmount(costAmount);
-            flow.setStockQtyAfter(stock == null ? BigDecimal.ZERO : zeroIfNull(stock.getQty()));
-            flow.setStockAmountAfter(stock == null ? BigDecimal.ZERO : zeroIfNull(stock.getAmount()));
-            flow.setBizTime(order.getBizDate());
-            flow.setCreateTime(now);
-            flows.add(flow);
+            stockService.increase(cmd);
         }
-        retailStockFlowMapper.batchInsert(flows);
     }
 
     @Override
     public void returnIn(RetailReturn returns, List<RetailReturnItem> items, LocalDateTime now) {
-        List<RetailStockFlow> flows = new ArrayList<>(items.size());
         BigDecimal refundTotal = zeroIfNull(returns.getRefundAmount());
         BigDecimal refundAllocated = BigDecimal.ZERO;
         for (int i = 0; i < items.size(); i++) {
@@ -138,14 +102,18 @@ public class RetailStockServiceImpl implements RetailStockService {
             BigDecimal costPrice = avgCost.setScale(4, RoundingMode.HALF_UP);
             BigDecimal costAmount = baseQty.multiply(avgCost).setScale(6, RoundingMode.HALF_UP);
 
-            int rows = retailStockMapper.add(returns.getDepotId(), item.getSkuId(),
-                    baseQty, costAmount, now);
-            if (rows == 0) {
-                throw new BusinessException(HttpStatus.BAD_REQUEST,
-                        item.getProductName() + " 库存记录不存在，无法退货");
-            }
-            RetailStock after = retailStockMapper.selectByDepotAndSku(
-                    returns.getDepotId(), item.getSkuId());
+            StockChangeCmd cmd = cmd(returns.getDepotId(), item.getProductId(), item.getSkuId(),
+                    item.getProductName(), baseQty, now);
+            cmd.setAmount(zeroIfNull(item.getAmount()));
+            cmd.setUnitPrice(unitPrice(zeroIfNull(item.getAmount()), baseQty));
+            cmd.setCostPrice(costPrice);
+            cmd.setCostAmount(costAmount);
+            cmd.setBizType(BIZ_RETURN);
+            cmd.setBizId(returns.getId());
+            cmd.setBizNo(returns.getReturnNo());
+            cmd.setBizTime(returns.getBizDate());
+
+            stockService.increase(cmd);
 
             // 按行分摊实退金额：除最后一行外按 amount 占比分摊，尾差落最后一行
             BigDecimal refundShare;
@@ -165,65 +133,28 @@ public class RetailStockServiceImpl implements RetailStockService {
             item.setRefundAmount(refundShare);
             retailReturnItemMapper.updateCost(item.getId(), costPrice, costAmount,
                     refundShare, returns.getUpdatedBy(), now);
-
-            RetailStockFlow flow = new RetailStockFlow();
-            flow.setBizType(BIZ_RETURN);
-            flow.setBizId(returns.getId());
-            flow.setBizNo(returns.getReturnNo());
-            flow.setDirection("IN");
-            flow.setDepotId(returns.getDepotId());
-            flow.setProductId(item.getProductId());
-            flow.setSkuId(item.getSkuId());
-            flow.setQty(baseQty);
-            flow.setPrice(unitPrice(zeroIfNull(item.getAmount()), baseQty));
-            flow.setAmount(zeroIfNull(item.getAmount()));
-            flow.setCostPrice(costPrice);
-            flow.setCostAmount(costAmount);
-            flow.setStockQtyAfter(after == null ? BigDecimal.ZERO : zeroIfNull(after.getQty()));
-            flow.setStockAmountAfter(after == null ? BigDecimal.ZERO : zeroIfNull(after.getAmount()));
-            flow.setBizTime(returns.getBizDate());
-            flow.setCreateTime(now);
-            flows.add(flow);
         }
-        retailStockFlowMapper.batchInsert(flows);
     }
 
     @Override
     public void returnReverse(RetailReturn returns, List<RetailReturnItem> items, LocalDateTime now) {
-        List<RetailStockFlow> flows = new ArrayList<>(items.size());
         for (RetailReturnItem item : items) {
             BigDecimal baseQty = zeroIfNull(item.getBaseQty());
-            BigDecimal costAmount = zeroIfNull(item.getCostAmount());
+            StockChangeCmd cmd = cmd(returns.getDepotId(), item.getProductId(), item.getSkuId(),
+                    item.getProductName(), baseQty, now);
+            cmd.setAmount(zeroIfNull(item.getAmount()));
+            cmd.setUnitPrice(unitPrice(zeroIfNull(item.getAmount()), baseQty));
+            cmd.setCostPrice(zeroIfNull(item.getCostPrice()));
+            cmd.setCostAmount(zeroIfNull(item.getCostAmount()));
             // 条件更新：当前库存必须够，防止已再次售出无法反审核
-            int rows = retailStockMapper.deductWithCost(
-                    returns.getDepotId(), item.getSkuId(), baseQty, costAmount, now);
-            if (rows == 0) {
-                throw new BusinessException(HttpStatus.CONFLICT,
-                        item.getProductName() + " 退货商品已再次售出，无法反审核");
-            }
-            RetailStock after = retailStockMapper.selectByDepotAndSku(
-                    returns.getDepotId(), item.getSkuId());
+            cmd.setShortageMessage("退货商品已再次售出，无法反审核");
+            cmd.setBizType(BIZ_RETURN_REVERSE);
+            cmd.setBizId(returns.getId());
+            cmd.setBizNo(returns.getReturnNo());
+            cmd.setBizTime(returns.getBizDate());
 
-            RetailStockFlow flow = new RetailStockFlow();
-            flow.setBizType(BIZ_RETURN_REVERSE);
-            flow.setBizId(returns.getId());
-            flow.setBizNo(returns.getReturnNo());
-            flow.setDirection("OUT");
-            flow.setDepotId(returns.getDepotId());
-            flow.setProductId(item.getProductId());
-            flow.setSkuId(item.getSkuId());
-            flow.setQty(baseQty);
-            flow.setPrice(unitPrice(zeroIfNull(item.getAmount()), baseQty));
-            flow.setAmount(zeroIfNull(item.getAmount()));
-            flow.setCostPrice(zeroIfNull(item.getCostPrice()));
-            flow.setCostAmount(costAmount);
-            flow.setStockQtyAfter(after == null ? BigDecimal.ZERO : zeroIfNull(after.getQty()));
-            flow.setStockAmountAfter(after == null ? BigDecimal.ZERO : zeroIfNull(after.getAmount()));
-            flow.setBizTime(returns.getBizDate());
-            flow.setCreateTime(now);
-            flows.add(flow);
+            stockService.decrease(cmd);
         }
-        retailStockFlowMapper.batchInsert(flows);
     }
 
     @Override
@@ -240,10 +171,23 @@ public class RetailStockServiceImpl implements RetailStockService {
 
     @Override
     public void ensureStockRow(Long depotId, Long skuId, LocalDateTime now) {
-        retailStockMapper.ensureRow(depotId, skuId, now);
+        stockService.ensureRow(depotId, skuId, now);
     }
 
-    private BigDecimal unitPrice(BigDecimal amount, BigDecimal baseQty) {        if (amount == null || baseQty == null || baseQty.signum() == 0) {
+    private StockChangeCmd cmd(Long depotId, Long productId, Long skuId, String productName,
+                               BigDecimal baseQty, LocalDateTime now) {
+        StockChangeCmd cmd = new StockChangeCmd();
+        cmd.setDepotId(depotId);
+        cmd.setProductId(productId);
+        cmd.setSkuId(skuId);
+        cmd.setProductName(productName);
+        cmd.setBaseQty(baseQty);
+        cmd.setNow(now);
+        return cmd;
+    }
+
+    private BigDecimal unitPrice(BigDecimal amount, BigDecimal baseQty) {
+        if (amount == null || baseQty == null || baseQty.signum() == 0) {
             return BigDecimal.ZERO;
         }
         return amount.divide(baseQty, 6, RoundingMode.HALF_UP);

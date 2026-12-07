@@ -138,6 +138,20 @@ export const RETAIL_REFUND_METHOD = {
     CARD: '银行卡',
 }
 
+/** 库存单据状态：0草稿 1已审核 2已作废，与 stock_bill.status 一致 */
+export const STOCK_BILL_STATUS = {
+    '0': { text: '草稿', color: 'default' },
+    '1': { text: '已审核', color: 'blue' },
+    '2': { text: '已作废', color: 'red' },
+}
+
+/** 库存单据类型，与 StockBillServiceImpl.ALLOWED_TYPES 一致 */
+export const STOCK_BILL_TYPE = {
+    PURCHASE_IN: '采购入库',
+    OTHER_IN: '其他入库',
+    OTHER_OUT: '其他出库',
+}
+
 /** 零售库存流水业务类型，与 retail_stock_flow.biz_type 一致 */
 export const RETAIL_STOCK_BIZ_TYPE = {
     RETAIL_SALE: '零售出库',

@@ -5,13 +5,13 @@
     <select id="selectGroupIdsByProductId" resultType="long">
         SELECT group_id
         FROM product_attribute_rel
-        WHERE product_id = #{productId} AND delete_flag = '0'
+        WHERE product_id = #{productId} AND is_deleted = '0'
         ORDER BY sort, id
     </select>
 
     <insert id="insert">
         INSERT INTO product_attribute_rel (
-            product_id, group_id, sort, delete_flag,
+            product_id, group_id, sort, is_deleted,
             created_by, updated_by, create_time, update_time
         ) VALUES (
             #{productId}, #{groupId}, #{sort}, '0',

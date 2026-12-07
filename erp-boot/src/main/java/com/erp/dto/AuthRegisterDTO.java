@@ -6,7 +6,7 @@ import lombok.Data;
  * 注册请求体（App 企业注册）。
  */
 @Data
-public class AdminRegisterDTO {
+public class AuthRegisterDTO {
 
     /** 手机号，注册后同时作为登录账号 */
     private String phone;

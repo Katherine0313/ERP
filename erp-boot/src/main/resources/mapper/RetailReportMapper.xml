@@ -3,7 +3,7 @@
 <mapper namespace="com.erp.mapper.RetailReportMapper">
 
     <sql id="RetailWhere">
-        WHERE r.status = '1' AND r.delete_flag = '0'
+        WHERE r.status = '1' AND r.is_deleted = '0'
         <if test="q.bizDateStart != null">
             AND r.biz_date &gt;= #{q.bizDateStart}
         </if>
@@ -19,7 +19,7 @@
     </sql>
 
     <sql id="RefundWhere">
-        WHERE r.status = '1' AND r.delete_flag = '0'
+        WHERE r.status = '1' AND r.is_deleted = '0'
         <if test="q.bizDateStart != null">
             AND r.biz_date &gt;= #{q.bizDateStart}
         </if>

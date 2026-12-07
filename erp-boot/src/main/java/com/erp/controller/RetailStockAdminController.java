@@ -30,7 +30,7 @@ public class RetailStockAdminController {
     @Operation(summary = "库存列表（分页，JOIN SKU / 商品名称），并返回期初是否已执行")
     @GetMapping("/list")
     public Result<RetailStockListResultVO> list(
-            @RequestParam(defaultValue = "0") Long depotId,
+            @RequestParam(required = false) Long depotId,
             @RequestParam(required = false) String skuKeyword,
             @RequestParam(defaultValue = "1") Integer pageNum,
             @RequestParam(defaultValue = "20") Integer pageSize) {

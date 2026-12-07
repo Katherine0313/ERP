@@ -24,7 +24,7 @@
                discount_amount AS discountAmount,
                remark
         FROM sales_return_item
-        WHERE return_id = #{returnId} AND delete_flag = '0'
+        WHERE return_id = #{returnId} AND is_deleted = '0'
         ORDER BY line_no ASC
     </select>
 
@@ -33,7 +33,7 @@
             return_id, line_no, source_item_id, product_id, sku_id, unit_id, unit_name,
             product_name, spec_text, qty, base_qty, price, amount, tax_rate, include_tax,
             tax_amount, tax_total_amount, source_refund_amount, discount_amount, remark,
-            delete_flag, created_by, updated_by, create_time, update_time
+            is_deleted, created_by, updated_by, create_time, update_time
         ) VALUES
         <foreach collection="items" item="item" separator=",">
             (
@@ -53,10 +53,10 @@
 
     <update id="markDeletedByReturnId">
         UPDATE sales_return_item
-        SET delete_flag = '1',
+        SET is_deleted = '1',
             updated_by = #{updatedBy},
             update_time = #{updateTime}
-        WHERE return_id = #{returnId} AND delete_flag = '0'
+        WHERE return_id = #{returnId} AND is_deleted = '0'
     </update>
 
 </mapper>

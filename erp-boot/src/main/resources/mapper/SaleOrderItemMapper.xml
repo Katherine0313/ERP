@@ -22,7 +22,7 @@
                tax_total_amount AS taxTotalAmount,
                remark
         FROM sales_order_item
-        WHERE order_id = #{orderId} AND delete_flag = '0'
+        WHERE order_id = #{orderId} AND is_deleted = '0'
         ORDER BY line_no, id
     </select>
 
@@ -31,7 +31,7 @@
             order_id, line_no, product_id, sku_id, external_item_id, unit_id, unit_name,
             product_name, spec_text, qty, base_qty, price, amount,
             tax_rate, include_tax, tax_amount, tax_total_amount, remark,
-            delete_flag, created_by, updated_by, create_time, update_time
+            is_deleted, created_by, updated_by, create_time, update_time
         ) VALUES
         <foreach collection="items" item="it" separator=",">
             (
@@ -49,10 +49,10 @@
 
     <update id="markDeletedByOrderId">
         UPDATE sales_order_item
-        SET delete_flag = '1',
+        SET is_deleted = '1',
             updated_by = #{updatedBy},
             update_time = #{updateTime}
-        WHERE order_id = #{orderId} AND delete_flag = '0'
+        WHERE order_id = #{orderId} AND is_deleted = '0'
     </update>
 
 </mapper>

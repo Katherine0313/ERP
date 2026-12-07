@@ -1,14 +1,14 @@
 package com.erp.service.impl;
 
 import com.erp.common.exception.BusinessException;
-import com.erp.dto.AdminLoginDTO;
-import com.erp.dto.AdminRegisterDTO;
+import com.erp.dto.AuthLoginDTO;
+import com.erp.dto.AuthRegisterDTO;
 import com.erp.entity.Admin;
 import com.erp.mapper.AdminMapper;
-import com.erp.service.AdminLoginService;
+import com.erp.service.AuthService;
 import com.erp.utils.JwtUtil;
 import com.erp.utils.PasswordUtil;
-import com.erp.vo.AdminLoginVO;
+import com.erp.vo.AuthLoginVO;
 import com.erp.vo.AdminUserVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
  */
 @Service
 @RequiredArgsConstructor
-public class AdminLoginServiceImpl implements AdminLoginService {
+public class AuthServiceImpl implements AuthService {
 
     /** 11 位手机号 */
     private static final Pattern PHONE_PATTERN = Pattern.compile("^1\\d{10}$");
@@ -34,7 +34,7 @@ public class AdminLoginServiceImpl implements AdminLoginService {
     private final JwtUtil jwtUtil;
 
     @Override
-    public AdminLoginVO login(AdminLoginDTO dto, String clientIp, String userAgent) {
+    public AuthLoginVO login(AuthLoginDTO dto, String clientIp, String userAgent) {
         // 1. 参数校验：账号/密码都不能为空
         if (dto == null || dto.getAccount() == null || dto.getAccount().isBlank()
                 || dto.getPassword() == null || dto.getPassword().isBlank()) {
@@ -62,7 +62,7 @@ public class AdminLoginServiceImpl implements AdminLoginService {
         boolean canModifyPrice = admin.getCanModifyPrice() != null && admin.getCanModifyPrice() == 1;
         String token = jwtUtil.generateAdminToken(admin.getId(), admin.getUsername(),
                 List.of(), List.of(), null, admin.getAdminAvatar(), canModifyPrice, platform);
-        return AdminLoginVO.builder()
+        return AuthLoginVO.builder()
                 .token(token)
                 .user(AdminUserVO.builder()
                         .id(admin.getId())
@@ -77,7 +77,7 @@ public class AdminLoginServiceImpl implements AdminLoginService {
     }
 
     @Override
-    public void register(AdminRegisterDTO dto) {
+    public void register(AuthRegisterDTO dto) {
         // 1. 参数校验
         if (dto == null) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "注册信息不能为空");

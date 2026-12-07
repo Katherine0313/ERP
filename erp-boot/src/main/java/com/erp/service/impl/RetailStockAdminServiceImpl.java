@@ -4,11 +4,13 @@ import com.erp.common.exception.BusinessException;
 import com.erp.common.result.PageResult;
 import com.erp.dto.RetailStockAdjustDTO;
 import com.erp.dto.RetailStockFlowQueryDTO;
+import com.erp.dto.StockChangeCmd;
 import com.erp.entity.RetailStock;
-import com.erp.entity.RetailStockFlow;
 import com.erp.mapper.RetailStockFlowMapper;
 import com.erp.mapper.RetailStockMapper;
+import com.erp.service.DepotService;
 import com.erp.service.RetailStockAdminService;
+import com.erp.service.StockService;
 import com.erp.vo.RetailStockFlowVO;
 import com.erp.vo.RetailStockListResultVO;
 import com.erp.vo.RetailStockListVO;
@@ -21,7 +23,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.List;
 
 /** 零售库存期初 / 调整。 */
@@ -38,25 +39,33 @@ public class RetailStockAdminServiceImpl implements RetailStockAdminService {
     private RetailStockMapper retailStockMapper;
     @Resource
     private RetailStockFlowMapper retailStockFlowMapper;
+    @Resource
+    private DepotService depotService;
+    @Resource
+    private StockService stockService;
 
     @Override
     public RetailStockListResultVO list(Long depotId, String skuKeyword, Integer pageNum, Integer pageSize) {
         String keyword = skuKeyword == null ? null : skuKeyword.trim();
         int num = pageNum == null || pageNum < 1 ? 1 : pageNum;
         int size = pageSize == null || pageSize < 1 ? 20 : Math.min(pageSize, 100);
-        boolean openingDone = retailStockFlowMapper.countByBizType(depotId, BIZ_OPENING) > 0;
-        long total = retailStockMapper.countList(depotId, keyword);
+        Long resolvedDepotId = depotService.resolveDepotId(depotId);
+        boolean openingDone = retailStockFlowMapper.countByBizType(resolvedDepotId, BIZ_OPENING) > 0;
+        long total = retailStockMapper.countList(resolvedDepotId, keyword);
         if (total == 0) {
             return RetailStockListResultVO.of(openingDone, 0L, List.of());
         }
         List<RetailStockListVO> rows = retailStockMapper.selectList(
-                depotId, keyword, (num - 1) * size, size);
+                resolvedDepotId, keyword, (num - 1) * size, size);
         return RetailStockListResultVO.of(openingDone, total, rows);
     }
 
     @Override
     public PageResult<RetailStockFlowVO> flowPage(RetailStockFlowQueryDTO query) {
         RetailStockFlowQueryDTO q = query == null ? new RetailStockFlowQueryDTO() : query;
+        if (q.getDepotId() != null) {
+            q.setDepotId(depotService.resolveDepotId(q.getDepotId()));
+        }
         int pageNum = q.getPageNum() == null || q.getPageNum() < 1 ? 1 : q.getPageNum();
         int pageSize = q.getPageSize() == null || q.getPageSize() < 1
                 ? 20 : Math.min(q.getPageSize(), 100);
@@ -81,7 +90,7 @@ public class RetailStockAdminServiceImpl implements RetailStockAdminService {
         }
         boolean delta = MODE_DELTA.equalsIgnoreCase(dto.getAdjustMode());
         LocalDateTime now = LocalDateTime.now();
-        Long depotId = dto.getDepotId();
+        Long depotId = depotService.resolveDepotId(dto.getDepotId());
 
         // 期初全表只允许执行一次；校验必须在任何写操作之前
         if (BIZ_OPENING.equals(bizType)
@@ -89,9 +98,10 @@ public class RetailStockAdminServiceImpl implements RetailStockAdminService {
             throw new BusinessException(HttpStatus.CONFLICT, "该门店已执行过期初录入，请使用库存调整");
         }
 
-        List<RetailStockFlow> flows = new ArrayList<>();
+        String bizNo = (BIZ_OPENING.equals(bizType) ? "期初-" : "调整-")
+                + now.format(BIZ_NO_FORMATTER);
         for (RetailStockAdjustDTO.Item it : dto.getItems()) {
-            retailStockMapper.ensureRow(depotId, it.getSkuId(), now);
+            stockService.ensureRow(depotId, it.getSkuId(), now);
             RetailStock before = retailStockMapper.selectByDepotAndSku(depotId, it.getSkuId());
 
             BigDecimal targetQty = it.getTargetQty() == null ? BigDecimal.ZERO : it.getTargetQty();
@@ -126,37 +136,19 @@ public class RetailStockAdminServiceImpl implements RetailStockAdminService {
                 continue;
             }
 
-            int rows = retailStockMapper.adjust(depotId, it.getSkuId(), targetQty, targetAmount, now);
-            if (rows == 0) {
-                throw badRequest("库存行不存在：skuId=" + it.getSkuId());
-            }
-
-            RetailStockFlow flow = new RetailStockFlow();
-            flow.setBizType(bizType);
-            // 期初/调整没有独立单据，biz_id / biz_no 不能为空（表结构 NOT NULL）
-            flow.setBizId(0L);
-            flow.setBizNo((BIZ_OPENING.equals(bizType) ? "期初-" : "调整-")
-                    + now.format(BIZ_NO_FORMATTER));
-            flow.setDirection("ADJUST");
-            flow.setDepotId(depotId);
-            flow.setProductId(before == null ? null : before.getProductId());
-            flow.setSkuId(it.getSkuId());
-            // 流水记录调整后的数量和金额
-            flow.setQty(targetQty);
-            flow.setPrice(targetQty.signum() == 0 ? BigDecimal.ZERO
-                    : targetAmount.divide(targetQty, 6, RoundingMode.HALF_UP));
-            flow.setAmount(targetAmount);
-            flow.setCostPrice(flow.getPrice());
-            flow.setCostAmount(targetAmount);
-            flow.setStockQtyAfter(targetQty);
-            flow.setStockAmountAfter(targetAmount);
-            flow.setBizTime(now);
-            flow.setRemark(it.getRemark());
-            flow.setCreateTime(now);
-            flows.add(flow);
-        }
-        if (!flows.isEmpty()) {
-            retailStockFlowMapper.batchInsert(flows);
+            StockChangeCmd cmd = new StockChangeCmd();
+            cmd.setDepotId(depotId);
+            cmd.setProductId(before == null ? null : before.getProductId());
+            cmd.setSkuId(it.getSkuId());
+            cmd.setTargetQty(targetQty);
+            cmd.setTargetAmount(targetAmount);
+            cmd.setBizType(bizType);
+            cmd.setBizId(0L);
+            cmd.setBizNo(bizNo);
+            cmd.setBizTime(now);
+            cmd.setRemark(it.getRemark());
+            cmd.setNow(now);
+            stockService.adjustTo(cmd);
         }
     }
 

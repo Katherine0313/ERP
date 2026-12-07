@@ -6,7 +6,7 @@ import lombok.Data;
  * 登录请求体，Web 与 App 共用。
  */
 @Data
-public class AdminLoginDTO {
+public class AuthLoginDTO {
 
     /** 登录账号：用户名或手机号 */
     private String account;

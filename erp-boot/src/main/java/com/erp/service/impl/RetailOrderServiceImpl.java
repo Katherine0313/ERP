@@ -26,6 +26,7 @@ import com.erp.mapper.ProductUnitMapper;
 import com.erp.mapper.RetailOperationLogMapper;
 import com.erp.mapper.RetailOrderItemMapper;
 import com.erp.mapper.RetailOrderMapper;
+import com.erp.service.DepotService;
 import com.erp.service.RetailOrderService;
 import com.erp.service.RetailStockService;
 import com.erp.vo.ProductSkuAttributeVO;
@@ -54,7 +55,6 @@ public class RetailOrderServiceImpl implements RetailOrderService {
 
     private static final String BIZ_TYPE = "retail_order";
     private static final String ORDER_PREFIX = "LSXS";
-    private static final Long DEPOT_ID = 0L;
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyyMMdd");
 
     @Resource
@@ -63,6 +63,8 @@ public class RetailOrderServiceImpl implements RetailOrderService {
     private RetailOrderItemMapper retailOrderItemMapper;
     @Resource
     private RetailStockService retailStockService;
+    @Resource
+    private DepotService depotService;
     @Resource
     private BasicSalerMapper basicSalerMapper;
     @Resource
@@ -156,7 +158,7 @@ public class RetailOrderServiceImpl implements RetailOrderService {
         RetailOrder order = buildOrder(dto, saler, items, now);
         order.setOrderNo(nextOrderNo());
         order.setStatus("0");
-        order.setDepotId(DEPOT_ID);
+        order.setDepotId(depotService.resolveDepotId(null));
         order.setClientRequestId(requestId);
         order.setCreatedBy(currentUserId());
         order.setUpdatedBy(currentUserId());
@@ -284,7 +286,7 @@ public class RetailOrderServiceImpl implements RetailOrderService {
         if (kw == null) {
             return List.of();
         }
-        List<RetailSkuOptionVO> options = retailOrderMapper.searchSkuOptions(kw, DEPOT_ID, 20);
+        List<RetailSkuOptionVO> options = retailOrderMapper.searchSkuOptions(kw, depotService.resolveDepotId(null), 20);
         for (RetailSkuOptionVO option : options) {
             option.setSpecText(buildSpecText(option.getSkuId()));
             List<ProductSkuUnitVO> units = productSkuUnitMapper.selectBySkuId(option.getSkuId());
@@ -314,7 +316,7 @@ public class RetailOrderServiceImpl implements RetailOrderService {
         if (skuId == null) {
             throw badRequest("SKU 不能为空");
         }
-        return retailStockService.getStock(depotId == null ? DEPOT_ID : depotId, skuId);
+        return retailStockService.getStock(depotService.resolveDepotId(depotId), skuId);
     }
 
     private void fillDefaultUnit(RetailSkuOptionVO option) {

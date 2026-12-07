@@ -6,6 +6,8 @@ import {
   DeploymentUnitOutlined,
   HomeOutlined,
   IdcardOutlined,
+  ImportOutlined,
+  ExportOutlined,
   LineChartOutlined,
   RollbackOutlined,
   ShopOutlined,
@@ -169,6 +171,27 @@ const router = createRouter({
               name: 'RetailReport',
               meta: { title: '零售统计', icon: LineChartOutlined, showInMenu: true },
               component: () => import('@/pages/retail/RetailReport.vue'),
+            },
+          ],
+        },
+        {
+          path: 'warehouse',
+          name: 'Warehouse',
+          redirect: '/layout/warehouse/stock-in',
+          component: RouterView,
+          meta: { title: '仓储管理', icon: DatabaseOutlined, showInMenu: true },
+          children: [
+            {
+              path: 'stock-in',
+              name: 'StockIn',
+              meta: { title: '入库单', icon: ImportOutlined, showInMenu: true },
+              component: () => import('@/pages/warehouse/StockInList.vue'),
+            },
+            {
+              path: 'stock-out',
+              name: 'StockOut',
+              meta: { title: '出库单', icon: ExportOutlined, showInMenu: true },
+              component: () => import('@/pages/warehouse/StockOutList.vue'),
             },
           ],
         }

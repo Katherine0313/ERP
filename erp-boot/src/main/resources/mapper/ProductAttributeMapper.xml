@@ -9,7 +9,7 @@
         <result column="name" property="name"/>
         <result column="sort" property="sort"/>
         <result column="enabled" property="enabled"/>
-        <result column="delete_flag" property="deleteFlag"/>
+        <result column="is_deleted" property="deleteFlag"/>
         <result column="deleted_token" property="deletedToken"/>
         <result column="created_by" property="createdBy"/>
         <result column="updated_by" property="updatedBy"/>
@@ -18,7 +18,7 @@
     </resultMap>
 
     <sql id="groupColumns">
-        id, name, sort, enabled, delete_flag, deleted_token,
+        id, name, sort, enabled, is_deleted, deleted_token,
         created_by, updated_by, create_time, update_time
     </sql>
 
@@ -26,7 +26,7 @@
     <select id="selectGroupPage" resultMap="groupResultMap">
         SELECT <include refid="groupColumns"/>
         FROM product_attribute_group
-        WHERE delete_flag = '0'
+        WHERE is_deleted = '0'
         <if test="keyword != null and keyword != ''">
             AND name LIKE CONCAT('%', #{keyword}, '%')
         </if>
@@ -37,7 +37,7 @@
     <select id="countGroupPage" resultType="long">
         SELECT COUNT(*)
         FROM product_attribute_group
-        WHERE delete_flag = '0'
+        WHERE is_deleted = '0'
         <if test="keyword != null and keyword != ''">
             AND name LIKE CONCAT('%', #{keyword}, '%')
         </if>
@@ -47,7 +47,7 @@
     <select id="selectGroupList" resultMap="groupResultMap">
         SELECT <include refid="groupColumns"/>
         FROM product_attribute_group
-        WHERE delete_flag = '0'
+        WHERE is_deleted = '0'
           AND enabled = b'1'
         ORDER BY sort, id
     </select>
@@ -56,14 +56,14 @@
         SELECT <include refid="groupColumns"/>
         FROM product_attribute_group
         WHERE id = #{id}
-          AND delete_flag = '0'
+          AND is_deleted = '0'
         LIMIT 1
     </select>
 
     <select id="countGroupByName" resultType="int">
         SELECT COUNT(*)
         FROM product_attribute_group
-        WHERE delete_flag = '0'
+        WHERE is_deleted = '0'
           AND name = #{name}
         <if test="excludeId != null">
             AND id != #{excludeId}
@@ -73,7 +73,7 @@
     <select id="countGroupBySort" resultType="int">
         SELECT COUNT(*)
         FROM product_attribute_group
-        WHERE delete_flag = '0'
+        WHERE is_deleted = '0'
           AND sort = #{sort}
         <if test="excludeId != null">
             AND id != #{excludeId}
@@ -83,21 +83,21 @@
     <select id="selectGroupMaxSort" resultType="int">
         SELECT COALESCE(MAX(sort), 0)
         FROM product_attribute_group
-        WHERE delete_flag = '0'
+        WHERE is_deleted = '0'
     </select>
 
     <!-- 组下的属性值数量 -->
     <select id="countGroupValues" resultType="int">
         SELECT COUNT(*)
         FROM product_attribute_value
-        WHERE delete_flag = '0'
+        WHERE is_deleted = '0'
           AND group_id = #{groupId}
     </select>
 
     <insert id="insertGroup" parameterType="com.erp.entity.ProductAttributeGroup"
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO product_attribute_group
-            (name, sort, enabled, delete_flag, deleted_token,
+            (name, sort, enabled, is_deleted, deleted_token,
              created_by, updated_by, create_time, update_time)
         VALUES
             (#{name}, #{sort}, #{enabled}, '0', '0',
@@ -112,17 +112,17 @@
             updated_by  = #{updatedBy},
             update_time = #{updateTime}
         WHERE id = #{id}
-          AND delete_flag = '0'
+          AND is_deleted = '0'
     </update>
 
     <update id="softDeleteGroup">
         UPDATE product_attribute_group
-        SET delete_flag    = '1',
+        SET is_deleted    = '1',
             deleted_token  = #{deletedToken},
             updated_by     = #{updatedBy},
             update_time    = #{updateTime}
         WHERE id = #{id}
-          AND delete_flag = '0'
+          AND is_deleted = '0'
     </update>
 
     <!-- ==================== 属性值 ==================== -->
@@ -133,7 +133,7 @@
         <result column="value" property="value"/>
         <result column="sort" property="sort"/>
         <result column="enabled" property="enabled"/>
-        <result column="delete_flag" property="deleteFlag"/>
+        <result column="is_deleted" property="deleteFlag"/>
         <result column="deleted_token" property="deletedToken"/>
         <result column="created_by" property="createdBy"/>
         <result column="updated_by" property="updatedBy"/>
@@ -144,10 +144,10 @@
     <!-- 属性值列表：带上属性组名 -->
     <select id="selectValuePage" resultMap="valueResultMap">
         SELECT v.id, v.group_id, v.value, v.sort, v.enabled,
-               v.delete_flag, v.deleted_token,
+               v.is_deleted, v.deleted_token,
                v.created_by, v.updated_by, v.create_time, v.update_time
         FROM product_attribute_value v
-        WHERE v.delete_flag = '0'
+        WHERE v.is_deleted = '0'
         <if test="groupId != null">
             AND v.group_id = #{groupId}
         </if>
@@ -161,7 +161,7 @@
     <select id="countValuePage" resultType="long">
         SELECT COUNT(*)
         FROM product_attribute_value v
-        WHERE v.delete_flag = '0'
+        WHERE v.is_deleted = '0'
         <if test="groupId != null">
             AND v.group_id = #{groupId}
         </if>
@@ -171,18 +171,18 @@
     </select>
 
     <select id="selectValueById" resultMap="valueResultMap">
-        SELECT id, group_id, value, sort, enabled, delete_flag, deleted_token,
+        SELECT id, group_id, value, sort, enabled, is_deleted, deleted_token,
                created_by, updated_by, create_time, update_time
         FROM product_attribute_value
         WHERE id = #{id}
-          AND delete_flag = '0'
+          AND is_deleted = '0'
         LIMIT 1
     </select>
 
     <select id="countValueByValue" resultType="int">
         SELECT COUNT(*)
         FROM product_attribute_value
-        WHERE delete_flag = '0'
+        WHERE is_deleted = '0'
           AND group_id = #{groupId}
           AND value = #{value}
         <if test="excludeId != null">
@@ -193,7 +193,7 @@
     <select id="countValueBySort" resultType="int">
         SELECT COUNT(*)
         FROM product_attribute_value
-        WHERE delete_flag = '0'
+        WHERE is_deleted = '0'
           AND group_id = #{groupId}
           AND sort = #{sort}
         <if test="excludeId != null">
@@ -204,7 +204,7 @@
     <select id="selectValueMaxSort" resultType="int">
         SELECT COALESCE(MAX(sort), 0)
         FROM product_attribute_value
-        WHERE delete_flag = '0'
+        WHERE is_deleted = '0'
           AND group_id = #{groupId}
     </select>
 
@@ -213,15 +213,15 @@
         SELECT COUNT(*)
         FROM product_sku_attribute_rel r
         JOIN product_sku s ON s.id = r.sku_id
-        WHERE r.delete_flag = '0'
+        WHERE r.is_deleted = '0'
           AND r.value_id = #{valueId}
-          AND s.delete_flag = '0'
+          AND s.is_deleted = '0'
     </select>
 
     <insert id="insertValue" parameterType="com.erp.entity.ProductAttributeValue"
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO product_attribute_value
-            (group_id, value, sort, enabled, delete_flag, deleted_token,
+            (group_id, value, sort, enabled, is_deleted, deleted_token,
              created_by, updated_by, create_time, update_time)
         VALUES
             (#{groupId}, #{value}, #{sort}, #{enabled}, '0', '0',
@@ -237,17 +237,17 @@
             updated_by  = #{updatedBy},
             update_time = #{updateTime}
         WHERE id = #{id}
-          AND delete_flag = '0'
+          AND is_deleted = '0'
     </update>
 
     <update id="softDeleteValue">
         UPDATE product_attribute_value
-        SET delete_flag    = '1',
+        SET is_deleted    = '1',
             deleted_token  = #{deletedToken},
             updated_by     = #{updatedBy},
             update_time    = #{updateTime}
         WHERE id = #{id}
-          AND delete_flag = '0'
+          AND is_deleted = '0'
     </update>
 
     <update id="updateValueEnabled">
@@ -256,7 +256,7 @@
             updated_by  = #{updatedBy},
             update_time = #{updateTime}
         WHERE id = #{id}
-          AND delete_flag = '0'
+          AND is_deleted = '0'
     </update>
 
 </mapper>

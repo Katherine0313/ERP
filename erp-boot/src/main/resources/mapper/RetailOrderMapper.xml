@@ -27,7 +27,7 @@
         <result column="audit_time" property="auditTime"/>
         <result column="remark" property="remark"/>
         <result column="client_request_id" property="clientRequestId"/>
-        <result column="delete_flag" property="deleteFlag"/>
+        <result column="is_deleted" property="deleteFlag"/>
         <result column="deleted_token" property="deletedToken"/>
         <result column="created_by" property="createdBy"/>
         <result column="updated_by" property="updatedBy"/>
@@ -40,12 +40,12 @@
         member_id, member_name, saler_id, saler_name,
         pay_method, transaction_no, total_qty, total_amount, discount_amount,
         receivable_amount, paid_amount, change_amount, status, audit_by, audit_time,
-        remark, client_request_id, delete_flag, deleted_token,
+        remark, client_request_id, is_deleted, deleted_token,
         created_by, updated_by, create_time, update_time
     </sql>
 
     <sql id="PageWhere">
-        WHERE o.delete_flag = '0'
+        WHERE o.is_deleted = '0'
         <if test="query.keyword != null and query.keyword != ''">
             AND o.order_no LIKE CONCAT('%', #{query.keyword}, '%')
         </if>
@@ -101,13 +101,13 @@
     <select id="selectById" resultMap="RetailOrderMap">
         SELECT <include refid="BaseColumns"/>
         FROM retail_order
-        WHERE id = #{id} AND delete_flag = '0'
+        WHERE id = #{id} AND is_deleted = '0'
     </select>
 
     <select id="selectByIdForUpdate" resultMap="RetailOrderMap">
         SELECT <include refid="BaseColumns"/>
         FROM retail_order
-        WHERE id = #{id} AND delete_flag = '0'
+        WHERE id = #{id} AND is_deleted = '0'
         FOR UPDATE
     </select>
 
@@ -122,7 +122,7 @@
     <select id="selectByOrderNo" resultMap="RetailOrderMap">
         SELECT <include refid="BaseColumns"/>
         FROM retail_order
-        WHERE order_no = #{orderNo} AND delete_flag = '0'
+        WHERE order_no = #{orderNo} AND is_deleted = '0'
         LIMIT 1
     </select>
 
@@ -131,7 +131,7 @@
         FROM product_price pr
         WHERE pr.sku_id = #{skuId}
           AND pr.price_type = '2'
-          AND pr.delete_flag = '0'
+          AND pr.is_deleted = '0'
           AND pr.enabled = b'1'
           AND pr.unit_id IN (#{unitId}, 0)
         ORDER BY CASE WHEN pr.unit_id = #{unitId} THEN 0 ELSE 1 END, pr.id
@@ -149,14 +149,14 @@
                 FROM product_price pr
                 WHERE pr.sku_id = sku.id
                   AND pr.price_type = '2'
-                  AND pr.delete_flag = '0'
+                  AND pr.is_deleted = '0'
                   AND pr.enabled = b'1'
                 ORDER BY CASE WHEN pr.unit_id = 0 THEN 0 ELSE 1 END, pr.id
                 LIMIT 1) AS retailPrice,
                COALESCE(s.qty, 0) AS availableQty
         FROM product_sku sku
         JOIN product p ON p.id = sku.product_id
-        LEFT JOIN retail_stock s ON s.depot_id = #{depotId} AND s.sku_id = sku.id
+        LEFT JOIN stock s ON s.depot_id = #{depotId} AND s.sku_id = sku.id
         WHERE sku.enabled = b'1'
           AND p.status = '1'
           AND (
@@ -176,7 +176,7 @@
             member_id, member_name, saler_id, saler_name,
             pay_method, transaction_no, total_qty, total_amount, discount_amount,
             receivable_amount, paid_amount, change_amount, status, audit_by, audit_time,
-            remark, client_request_id, delete_flag, deleted_token,
+            remark, client_request_id, is_deleted, deleted_token,
             created_by, updated_by, create_time, update_time
         ) VALUES (
             #{orderNo}, #{bizDate}, #{depotId}, #{customerId}, #{customerName}, #{channel},
@@ -206,7 +206,7 @@
             remark = #{remark},
             updated_by = #{updatedBy},
             update_time = #{updateTime}
-        WHERE id = #{id} AND delete_flag = '0' AND status = '0'
+        WHERE id = #{id} AND is_deleted = '0' AND status = '0'
     </update>
 
     <update id="updateStatus">
@@ -216,16 +216,16 @@
             audit_time = #{auditTime},
             updated_by = #{updatedBy},
             update_time = #{updateTime}
-        WHERE id = #{id} AND delete_flag = '0' AND status = #{fromStatus}
+        WHERE id = #{id} AND is_deleted = '0' AND status = #{fromStatus}
     </update>
 
     <update id="softDelete">
         UPDATE retail_order
-        SET delete_flag = '1',
+        SET is_deleted = '1',
             deleted_token = #{deletedToken},
             updated_by = #{updatedBy},
             update_time = #{updateTime}
-        WHERE id = #{id} AND delete_flag = '0' AND status = '0'
+        WHERE id = #{id} AND is_deleted = '0' AND status = '0'
     </update>
 
     <insert id="increaseSequence">

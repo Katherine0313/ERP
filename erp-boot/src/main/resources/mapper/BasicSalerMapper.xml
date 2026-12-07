@@ -11,7 +11,7 @@
         <result property="enabled" column="enabled"/>
         <result property="sort" column="sort"/>
         <result property="remark" column="remark"/>
-        <result property="deleteFlag" column="delete_flag"/>
+        <result property="deleteFlag" column="is_deleted"/>
         <result property="deletedToken" column="deleted_token"/>
         <result property="createdBy" column="created_by"/>
         <result property="updatedBy" column="updated_by"/>
@@ -21,11 +21,11 @@
 
     <sql id="BaseColumns">
         id, name, mobile, email, enabled, sort, remark,
-        delete_flag, deleted_token, created_by, updated_by, create_time, update_time
+        is_deleted, deleted_token, created_by, updated_by, create_time, update_time
     </sql>
 
     <sql id="PageWhere">
-        WHERE delete_flag = '0'
+        WHERE is_deleted = '0'
         <if test="query.keyword != null and query.keyword != ''">
             AND (
                 name LIKE CONCAT('%', #{query.keyword}, '%')
@@ -54,20 +54,20 @@
     <select id="selectOptions" resultType="com.erp.vo.BasicSalerVO">
         SELECT id, name
         FROM basic_saler
-        WHERE enabled = b'1' AND delete_flag = '0'
+        WHERE enabled = b'1' AND is_deleted = '0'
         ORDER BY sort, id
     </select>
 
     <select id="selectById" resultMap="BasicSalerMap">
         SELECT <include refid="BaseColumns"/>
         FROM basic_saler
-        WHERE id = #{id} AND delete_flag = '0'
+        WHERE id = #{id} AND is_deleted = '0'
     </select>
 
     <select id="countBySort" resultType="int">
         SELECT COUNT(*)
         FROM basic_saler
-        WHERE sort = #{sort} AND delete_flag = '0'
+        WHERE sort = #{sort} AND is_deleted = '0'
         <if test="excludeId != null">
             AND id != #{excludeId}
         </if>
@@ -76,13 +76,13 @@
     <select id="selectMaxSort" resultType="int">
         SELECT COALESCE(MAX(sort), 0)
         FROM basic_saler
-        WHERE delete_flag = '0'
+        WHERE is_deleted = '0'
     </select>
 
     <select id="countByName" resultType="int">
         SELECT COUNT(*)
         FROM basic_saler
-        WHERE name = #{name} AND delete_flag = '0'
+        WHERE name = #{name} AND is_deleted = '0'
         <if test="excludeId != null">
             AND id != #{excludeId}
         </if>
@@ -108,7 +108,7 @@
             remark = #{remark},
             updated_by = #{updatedBy},
             update_time = #{updateTime}
-        WHERE id = #{id} AND delete_flag = '0'
+        WHERE id = #{id} AND is_deleted = '0'
     </update>
 
     <update id="updateEnabled">
@@ -116,16 +116,16 @@
         SET enabled = #{enabled},
             updated_by = #{updatedBy},
             update_time = #{updateTime}
-        WHERE id = #{id} AND delete_flag = '0'
+        WHERE id = #{id} AND is_deleted = '0'
     </update>
 
     <update id="softDelete">
         UPDATE basic_saler
-        SET delete_flag = '1',
+        SET is_deleted = '1',
             deleted_token = #{deletedToken},
             updated_by = #{updatedBy},
             update_time = #{updateTime}
-        WHERE id = #{id} AND delete_flag = '0'
+        WHERE id = #{id} AND is_deleted = '0'
     </update>
 
 </mapper>

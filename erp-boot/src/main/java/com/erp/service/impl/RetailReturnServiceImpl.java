@@ -24,6 +24,7 @@ import com.erp.mapper.RetailOrderItemMapper;
 import com.erp.mapper.RetailOrderMapper;
 import com.erp.mapper.RetailReturnItemMapper;
 import com.erp.mapper.RetailReturnMapper;
+import com.erp.service.DepotService;
 import com.erp.service.RetailReturnService;
 import com.erp.service.RetailStockService;
 import com.erp.vo.ProductSkuAttributeVO;
@@ -58,7 +59,6 @@ public class RetailReturnServiceImpl implements RetailReturnService {
     private static final String RETURN_PREFIX = "LSTH";
     private static final String SOURCE_ORDER = "ORDER";
     private static final String SOURCE_NONE = "NONE";
-    private static final Long DEPOT_ID = 0L;
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("yyyyMMdd");
     private static final BigDecimal AMOUNT_TOLERANCE = new BigDecimal("0.01");
 
@@ -72,6 +72,8 @@ public class RetailReturnServiceImpl implements RetailReturnService {
     private RetailOrderItemMapper retailOrderItemMapper;
     @Resource
     private RetailStockService retailStockService;
+    @Resource
+    private DepotService depotService;
     @Resource
     private BasicSalerMapper basicSalerMapper;
     @Resource
@@ -270,7 +272,7 @@ public class RetailReturnServiceImpl implements RetailReturnService {
         returns.setReturnNo(nextReturnNo());
         returns.setStatus("0");
         returns.setSourceType(sourceType);
-        returns.setDepotId(DEPOT_ID);
+        returns.setDepotId(order == null ? depotService.resolveDepotId(null) : order.getDepotId());
         returns.setSourceOrderId(order == null ? null : order.getId());
         returns.setSourceOrderNo(order == null ? null : order.getOrderNo());
         returns.setMemberId(order == null ? null : order.getMemberId());

@@ -26,7 +26,7 @@
         <result column="remark" property="remark"/>
         <result column="audit_by" property="auditBy"/>
         <result column="audit_time" property="auditTime"/>
-        <result column="delete_flag" property="deleteFlag"/>
+        <result column="is_deleted" property="deleteFlag"/>
         <result column="deleted_token" property="deletedToken"/>
         <result column="created_by" property="createdBy"/>
         <result column="updated_by" property="updatedBy"/>
@@ -38,7 +38,7 @@
         id, return_no, source_order_id, source_order_no, source_type, source_refund_no,
         source_refund_trade_no, customer_id, customer_name, saler_id, saler_name, biz_date,
         status, total_qty, total_amount, tax_amount, total_tax_amount, discount_amount,
-        fee_amount, final_amount, remark, audit_by, audit_time, delete_flag, deleted_token,
+        fee_amount, final_amount, remark, audit_by, audit_time, is_deleted, deleted_token,
         created_by, updated_by, create_time, update_time
     </sql>
 
@@ -68,7 +68,7 @@
     </sql>
 
     <sql id="PageWhere">
-        WHERE r.delete_flag = '0'
+        WHERE r.is_deleted = '0'
         <if test="query.keyword != null and query.keyword != ''">
             AND (
                 r.return_no LIKE CONCAT('%', #{query.keyword}, '%')
@@ -106,7 +106,7 @@
     <select id="selectById" resultMap="SaleReturnMap">
         SELECT <include refid="BaseColumns"/>
         FROM sales_return
-        WHERE id = #{id} AND delete_flag = '0'
+        WHERE id = #{id} AND is_deleted = '0'
     </select>
 
     <select id="selectBySourceRefundNo" resultMap="SaleReturnMap">
@@ -114,14 +114,14 @@
         FROM sales_return
         WHERE source_type = #{sourceType}
           AND source_refund_no = #{sourceRefundNo}
-          AND delete_flag = '0'
+          AND is_deleted = '0'
         LIMIT 1
     </select>
 
     <select id="selectBySourceOrderId" resultType="com.erp.vo.SaleReturnListVO">
         SELECT <include refid="ListColumns"/>
         FROM sales_return r
-        WHERE r.source_order_id = #{sourceOrderId} AND r.delete_flag = '0'
+        WHERE r.source_order_id = #{sourceOrderId} AND r.is_deleted = '0'
         ORDER BY r.biz_date DESC, r.id DESC
     </select>
 
@@ -131,7 +131,7 @@
             return_no, source_order_id, source_order_no, source_type, source_refund_no,
             source_refund_trade_no, customer_id, customer_name, saler_id, saler_name, biz_date,
             status, total_qty, total_amount, tax_amount, total_tax_amount, discount_amount,
-            fee_amount, final_amount, remark, audit_by, audit_time, delete_flag, deleted_token,
+            fee_amount, final_amount, remark, audit_by, audit_time, is_deleted, deleted_token,
             created_by, updated_by, create_time, update_time
         ) VALUES (
             #{returnNo}, #{sourceOrderId}, #{sourceOrderNo}, #{sourceType}, #{sourceRefundNo},
@@ -155,7 +155,7 @@
             remark = #{remark},
             updated_by = #{updatedBy},
             update_time = #{updateTime}
-        WHERE id = #{id} AND delete_flag = '0' AND status = '0'
+        WHERE id = #{id} AND is_deleted = '0' AND status = '0'
     </update>
 
     <update id="updateStatus">
@@ -165,16 +165,16 @@
             audit_time = #{auditTime},
             updated_by = #{updatedBy},
             update_time = #{updateTime}
-        WHERE id = #{id} AND delete_flag = '0' AND status = #{fromStatus}
+        WHERE id = #{id} AND is_deleted = '0' AND status = #{fromStatus}
     </update>
 
     <update id="softDelete">
         UPDATE sales_return
-        SET delete_flag = '1',
+        SET is_deleted = '1',
             deleted_token = #{deletedToken},
             updated_by = #{updatedBy},
             update_time = #{updateTime}
-        WHERE id = #{id} AND delete_flag = '0' AND status = '0'
+        WHERE id = #{id} AND is_deleted = '0' AND status = '0'
     </update>
 
     <insert id="increaseSequence">
@@ -196,8 +196,8 @@
         INNER JOIN sales_return r ON r.id = i.return_id
         WHERE r.source_order_id = #{sourceOrderId}
           AND r.status = '1'
-          AND r.delete_flag = '0'
-          AND i.delete_flag = '0'
+          AND r.is_deleted = '0'
+          AND i.is_deleted = '0'
           AND i.source_item_id IN
           <foreach collection="sourceItemIds" item="itemId" open="(" separator="," close=")">
               #{itemId}
@@ -210,7 +210,7 @@
         FROM sales_return r
         WHERE r.source_order_id = #{sourceOrderId}
           AND r.status = '1'
-          AND r.delete_flag = '0'
+          AND r.is_deleted = '0'
     </select>
 
     <select id="selectAuditedTotalQty" resultType="java.math.BigDecimal">
@@ -219,8 +219,8 @@
         INNER JOIN sales_return r ON r.id = i.return_id
         WHERE r.source_order_id = #{sourceOrderId}
           AND r.status = '1'
-          AND r.delete_flag = '0'
-          AND i.delete_flag = '0'
+          AND r.is_deleted = '0'
+          AND i.is_deleted = '0'
     </select>
 
     <select id="selectExportList" resultType="com.erp.vo.SaleReturnListVO">
@@ -249,7 +249,7 @@
         FROM sales_return_item i
         INNER JOIN sales_return r ON r.id = i.return_id
         <include refid="PageWhere"/>
-          AND i.delete_flag = '0'
+          AND i.is_deleted = '0'
         ORDER BY r.biz_date DESC, r.id DESC, i.line_no ASC
     </select>
 

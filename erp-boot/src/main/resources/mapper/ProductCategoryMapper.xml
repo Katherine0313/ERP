@@ -10,7 +10,7 @@
         <result column="serial_no" property="serialNo"/>
         <result column="sort" property="sort"/>
         <result column="remark" property="remark"/>
-        <result column="delete_flag" property="deleteFlag"/>
+        <result column="is_deleted" property="deleteFlag"/>
         <result column="deleted_token" property="deletedToken"/>
         <result column="created_by" property="createdBy"/>
         <result column="updated_by" property="updatedBy"/>
@@ -20,14 +20,14 @@
 
     <sql id="baseColumns">
         id, parent_id, name, category_level, serial_no, sort, remark,
-        delete_flag, deleted_token, created_by, updated_by, create_time, update_time
+        is_deleted, deleted_token, created_by, updated_by, create_time, update_time
     </sql>
 
     <!-- 查全部未删除的类目，平铺返回，由服务端组装成树 -->
     <select id="selectAll" resultMap="categoryResultMap">
         SELECT <include refid="baseColumns"/>
         FROM product_category
-        WHERE delete_flag = '0'
+        WHERE is_deleted = '0'
         ORDER BY parent_id, sort, id
     </select>
 
@@ -36,7 +36,7 @@
         SELECT <include refid="baseColumns"/>
         FROM product_category
         WHERE id = #{id}
-          AND delete_flag = '0'
+          AND is_deleted = '0'
         LIMIT 1
     </select>
 
@@ -52,7 +52,7 @@
     <select id="countByName" resultType="int">
         SELECT COUNT(*)
         FROM product_category
-        WHERE delete_flag = '0'
+        WHERE is_deleted = '0'
           AND parent_id = #{parentId}
           AND name = #{name}
         <if test="excludeId != null">
@@ -64,7 +64,7 @@
     <select id="selectByParent" resultMap="categoryResultMap">
         SELECT <include refid="baseColumns"/>
         FROM product_category
-        WHERE delete_flag = '0'
+        WHERE is_deleted = '0'
           AND parent_id = #{parentId}
         ORDER BY sort, id
     </select>
@@ -74,14 +74,14 @@
         UPDATE product_category
         SET sort = #{sort}
         WHERE id = #{id}
-          AND delete_flag = '0'
+          AND is_deleted = '0'
     </update>
 
     <!-- 同级下指定排序值的类目，excludeId 排除自身 -->
     <select id="selectBySort" resultMap="categoryResultMap">
         SELECT <include refid="baseColumns"/>
         FROM product_category
-        WHERE delete_flag = '0'
+        WHERE is_deleted = '0'
           AND parent_id = #{parentId}
           AND sort = #{sort}
         <if test="excludeId != null">
@@ -94,7 +94,7 @@
     <update id="shiftSortFrom">
         UPDATE product_category
         SET sort = sort + 1
-        WHERE delete_flag = '0'
+        WHERE is_deleted = '0'
           AND parent_id = #{parentId}
           AND sort &gt;= #{fromSort}
     </update>
@@ -103,7 +103,7 @@
     <select id="countChildren" resultType="int">
         SELECT COUNT(*)
         FROM product_category
-        WHERE delete_flag = '0'
+        WHERE is_deleted = '0'
           AND parent_id = #{id}
     </select>
 
@@ -111,7 +111,7 @@
     <select id="countProducts" resultType="int">
         SELECT COUNT(*)
         FROM product
-        WHERE delete_flag = '0'
+        WHERE is_deleted = '0'
           AND category_id = #{id}
     </select>
 
@@ -120,7 +120,7 @@
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO product_category
             (parent_id, name, category_level, serial_no, sort, remark,
-             delete_flag, deleted_token, created_by, updated_by, create_time, update_time)
+             is_deleted, deleted_token, created_by, updated_by, create_time, update_time)
         VALUES
             (#{parentId}, #{name}, #{categoryLevel}, #{serialNo}, #{sort}, #{remark},
              '0', '0', #{createdBy}, #{updatedBy}, #{createTime}, #{updateTime})
@@ -138,18 +138,18 @@
             updated_by     = #{updatedBy},
             update_time    = #{updateTime}
         WHERE id = #{id}
-          AND delete_flag = '0'
+          AND is_deleted = '0'
     </update>
 
     <!-- 软删除：deleted_token 写唯一值，保证删掉后同名可以再建 -->
     <update id="softDelete">
         UPDATE product_category
-        SET delete_flag    = '1',
+        SET is_deleted    = '1',
             deleted_token  = #{deletedToken},
             updated_by     = #{updatedBy},
             update_time    = #{updateTime}
         WHERE id = #{id}
-          AND delete_flag = '0'
+          AND is_deleted = '0'
     </update>
 
 </mapper>

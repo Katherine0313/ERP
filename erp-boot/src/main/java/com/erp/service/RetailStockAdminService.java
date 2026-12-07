@@ -15,6 +15,6 @@ public interface RetailStockAdminService {
     /** 库存流水分页。 */
     PageResult<RetailStockFlowVO> flowPage(RetailStockFlowQueryDTO query);
 
-    /** 期初 OPENING 或调整 ADJUST；自动回写 retail_stock_flow。 */
+    /** 期初 OPENING 或调整 ADJUST；自动回写 stock_flow。 */
     void adjust(RetailStockAdjustDTO dto);
 }

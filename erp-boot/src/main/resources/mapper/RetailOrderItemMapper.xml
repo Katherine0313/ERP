@@ -24,7 +24,7 @@
                cost_amount AS costAmount,
                remark
         FROM retail_order_item
-        WHERE order_id = #{orderId} AND delete_flag = '0'
+        WHERE order_id = #{orderId} AND is_deleted = '0'
         ORDER BY line_no, id
     </select>
 
@@ -52,7 +52,7 @@
         FROM retail_order_item
         WHERE order_id IN
         <foreach collection="orderIds" item="id" open="(" separator="," close=")">#{id}</foreach>
-          AND delete_flag = '0'
+          AND is_deleted = '0'
         ORDER BY order_id, line_no, id
     </select>
 
@@ -78,7 +78,7 @@
                cost_amount AS costAmount,
                remark
         FROM retail_order_item
-        WHERE order_id = #{orderId} AND delete_flag = '0'
+        WHERE order_id = #{orderId} AND is_deleted = '0'
         ORDER BY line_no, id
     </select>
 
@@ -89,7 +89,7 @@
             qty, base_qty, price, amount, discount_amount,
             tax_rate, include_tax, tax_amount, tax_total_amount,
             cost_price, cost_amount, remark,
-            delete_flag, deleted_token, created_by, updated_by, create_time, update_time
+            is_deleted, deleted_token, created_by, updated_by, create_time, update_time
         ) VALUES
         <foreach collection="items" item="it" separator=",">
             (
@@ -105,10 +105,10 @@
 
     <update id="markDeletedByOrderId">
         UPDATE retail_order_item
-        SET delete_flag = '1',
+        SET is_deleted = '1',
             updated_by = #{updatedBy},
             update_time = #{updateTime}
-        WHERE order_id = #{orderId} AND delete_flag = '0'
+        WHERE order_id = #{orderId} AND is_deleted = '0'
     </update>
 
     <update id="updateCost">

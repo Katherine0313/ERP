@@ -113,24 +113,24 @@
     </delete>
 
     <select id="countCustomerById" resultType="int">
-        SELECT COUNT(*) FROM basic_customer WHERE id = #{id} AND delete_flag = '0'
+        SELECT COUNT(*) FROM basic_customer WHERE id = #{id} AND is_deleted = '0'
     </select>
 
     <select id="countProductById" resultType="int">
-        SELECT COUNT(*) FROM product WHERE id = #{id} AND delete_flag = '0'
+        SELECT COUNT(*) FROM product WHERE id = #{id} AND is_deleted = '0'
     </select>
 
     <select id="countSkuById" resultType="int">
         SELECT COUNT(*)
         FROM product_sku ps
         JOIN product p ON p.id = ps.product_id
-        WHERE ps.id = #{id} AND p.delete_flag = '0'
+        WHERE ps.id = #{id} AND p.is_deleted = '0'
     </select>
 
     <select id="selectCustomerOptions" resultType="com.erp.integration.ecommerce.dto.EcommerceMappingOptionVO">
         SELECT id, name AS label
         FROM basic_customer
-        WHERE delete_flag = '0'
+        WHERE is_deleted = '0'
         <if test="keyword != null and keyword != ''">
             AND name LIKE CONCAT('%', #{keyword}, '%')
         </if>
@@ -141,7 +141,7 @@
     <select id="selectProductOptions" resultType="com.erp.integration.ecommerce.dto.EcommerceMappingOptionVO">
         SELECT id, CONCAT(product_no, ' ', name) AS label
         FROM product
-        WHERE delete_flag = '0'
+        WHERE is_deleted = '0'
         <if test="keyword != null and keyword != ''">
             AND (name LIKE CONCAT('%', #{keyword}, '%') OR product_no LIKE CONCAT('%', #{keyword}, '%'))
         </if>
@@ -153,7 +153,7 @@
         SELECT ps.id, CONCAT(ps.sku_code, ' ', p.name) AS label
         FROM product_sku ps
         JOIN product p ON p.id = ps.product_id
-        WHERE p.delete_flag = '0'
+        WHERE p.is_deleted = '0'
         <if test="keyword != null and keyword != ''">
             AND (ps.sku_code LIKE CONCAT('%', #{keyword}, '%') OR p.name LIKE CONCAT('%', #{keyword}, '%'))
         </if>

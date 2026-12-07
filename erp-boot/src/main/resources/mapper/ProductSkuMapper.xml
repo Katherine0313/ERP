@@ -13,7 +13,7 @@
                create_time AS createTime,
                update_time AS updateTime
         FROM product_sku
-        WHERE product_id = #{productId} AND delete_flag = '0'
+        WHERE product_id = #{productId} AND is_deleted = '0'
         ORDER BY id
     </select>
 
@@ -28,7 +28,7 @@
                create_time AS createTime,
                update_time AS updateTime
         FROM product_sku
-        WHERE id = #{id} AND delete_flag = '0'
+        WHERE id = #{id} AND is_deleted = '0'
         LIMIT 1
     </select>
 
@@ -43,7 +43,7 @@
                create_time AS createTime,
                update_time AS updateTime
         FROM product_sku
-        WHERE product_id = #{productId} AND delete_flag = '0'
+        WHERE product_id = #{productId} AND is_deleted = '0'
         ORDER BY CASE WHEN default_flag = '1' THEN 0 ELSE 1 END, id
         LIMIT 1
     </select>
@@ -59,21 +59,21 @@
                create_time AS createTime,
                update_time AS updateTime
         FROM product_sku
-        WHERE sku_code = #{skuCode} AND delete_flag = '0'
+        WHERE sku_code = #{skuCode} AND is_deleted = '0'
         ORDER BY id
         LIMIT 2
     </select>
 
     <select id="countByProductId" resultType="int">
         SELECT COUNT(*) FROM product_sku
-        WHERE product_id = #{productId} AND delete_flag = '0'
+        WHERE product_id = #{productId} AND is_deleted = '0'
     </select>
 
     <insert id="insert" parameterType="com.erp.entity.ProductSku"
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO product_sku (
             product_id, sku_code, bar_code, attr_signature, default_flag,
-            enabled, delete_flag, deleted_token,
+            enabled, is_deleted, deleted_token,
             created_by, updated_by, create_time, update_time
         ) VALUES (
             #{productId}, #{skuCode}, #{barCode}, #{attrSignature}, #{defaultFlag},

@@ -1,10 +1,10 @@
 package com.erp.controller;
 
 import com.erp.common.result.Result;
-import com.erp.dto.AdminLoginDTO;
-import com.erp.dto.AdminRegisterDTO;
-import com.erp.service.AdminLoginService;
-import com.erp.vo.AdminLoginVO;
+import com.erp.dto.AuthLoginDTO;
+import com.erp.dto.AuthRegisterDTO;
+import com.erp.service.AuthService;
+import com.erp.vo.AuthLoginVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,23 +24,23 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class AuthController {
 
-    private final AdminLoginService adminLoginService;
+    private final AuthService authService;
 
-    public AuthController(AdminLoginService adminLoginService) {
-        this.adminLoginService = adminLoginService;
+    public AuthController(AuthService authService) {
+        this.authService = authService;
     }
 
     @Operation(summary = "登录")
     @PostMapping("/login")
-    public Result<AdminLoginVO> login(@RequestBody AdminLoginDTO dto, HttpServletRequest request) {
-        return Result.success(adminLoginService.login(dto, resolveClientIp(request),
+    public Result<AuthLoginVO> login(@RequestBody AuthLoginDTO dto, HttpServletRequest request) {
+        return Result.success(authService.login(dto, resolveClientIp(request),
                 request.getHeader("User-Agent")));
     }
 
     @Operation(summary = "注册")
     @PostMapping("/register")
-    public Result<Void> register(@RequestBody AdminRegisterDTO dto) {
-        adminLoginService.register(dto);
+    public Result<Void> register(@RequestBody AuthRegisterDTO dto) {
+        authService.register(dto);
         return Result.success();
     }
 

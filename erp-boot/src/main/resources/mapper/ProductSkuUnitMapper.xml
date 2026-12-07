@@ -10,14 +10,14 @@
                un.ratio,
                su.default_flag AS defaultFlag
         FROM product_sku_unit su
-        JOIN product_unit un ON un.id = su.unit_id AND un.delete_flag = '0'
-        WHERE su.sku_id = #{skuId} AND su.delete_flag = '0'
+        JOIN product_unit un ON un.id = su.unit_id AND un.is_deleted = '0'
+        WHERE su.sku_id = #{skuId} AND su.is_deleted = '0'
         ORDER BY su.id
     </select>
 
     <insert id="insert">
         INSERT INTO product_sku_unit (
-            sku_id, product_id, unit_id, default_flag, delete_flag,
+            sku_id, product_id, unit_id, default_flag, is_deleted,
             created_by, updated_by, create_time, update_time
         ) VALUES (
             #{skuId}, #{productId}, #{unitId}, #{defaultFlag}, '0',

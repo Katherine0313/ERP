@@ -52,7 +52,7 @@ public interface ProductCategoryMapper {
     /** 修改类目 */
     int update(ProductCategory category);
 
-    /** 软删除：delete_flag=1，同时把 deleted_token 写成唯一值 */
+    /** 软删除：is_deleted=1，同时把 deleted_token 写成唯一值 */
     int softDelete(@Param("id") Long id,
                    @Param("deletedToken") String deletedToken,
                    @Param("updatedBy") Long updatedBy,

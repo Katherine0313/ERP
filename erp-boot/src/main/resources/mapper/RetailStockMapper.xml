@@ -10,57 +10,27 @@
         <result column="qty" property="qty"/>
         <result column="amount" property="amount"/>
         <result column="avg_cost" property="avgCost"/>
+        <result column="low_qty" property="lowQty"/>
+        <result column="high_qty" property="highQty"/>
         <result column="version" property="version"/>
         <result column="create_time" property="createTime"/>
         <result column="update_time" property="updateTime"/>
     </resultMap>
 
     <sql id="BaseColumns">
-        id, depot_id, product_id, sku_id, qty, amount, avg_cost, version, create_time, update_time
+        id, depot_id, product_id, sku_id, qty, amount, avg_cost, low_qty, high_qty, version, create_time, update_time
     </sql>
-
-    <update id="deduct">
-        UPDATE retail_stock
-        SET qty = qty - #{baseQty},
-            amount = amount - #{baseQty} * avg_cost,
-            version = version + 1,
-            update_time = #{updateTime}
-        WHERE depot_id = #{depotId}
-          AND sku_id = #{skuId}
-          AND qty &gt;= #{baseQty}
-    </update>
-
-    <update id="deductWithCost">
-        UPDATE retail_stock
-        SET qty = qty - #{baseQty},
-            amount = amount - #{costAmount},
-            version = version + 1,
-            update_time = #{updateTime}
-        WHERE depot_id = #{depotId}
-          AND sku_id = #{skuId}
-          AND qty &gt;= #{baseQty}
-    </update>
-
-    <update id="add">
-        UPDATE retail_stock
-        SET qty = qty + #{baseQty},
-            amount = amount + #{costAmount},
-            version = version + 1,
-            update_time = #{updateTime}
-        WHERE depot_id = #{depotId}
-          AND sku_id = #{skuId}
-    </update>
 
     <select id="selectByDepotAndSku" resultMap="RetailStockMap">
         SELECT <include refid="BaseColumns"/>
-        FROM retail_stock
+        FROM stock
         WHERE depot_id = #{depotId} AND sku_id = #{skuId}
         LIMIT 1
     </select>
 
     <select id="selectBySkuIds" resultMap="RetailStockMap">
         SELECT <include refid="BaseColumns"/>
-        FROM retail_stock
+        FROM stock
         WHERE depot_id = #{depotId}
           AND sku_id IN
         <foreach collection="skuIds" item="skuId" open="(" separator="," close=")">
@@ -90,7 +60,7 @@
                END                  AS avgCost
         FROM product_sku sk
         JOIN product p ON p.id = sk.product_id
-        LEFT JOIN retail_stock s
+        LEFT JOIN stock s
                ON s.sku_id = sk.id AND s.depot_id = #{depotId}
         <include refid="ListWhere"/>
         ORDER BY p.name, sk.sku_code
@@ -103,30 +73,5 @@
         JOIN product p ON p.id = sk.product_id
         <include refid="ListWhere"/>
     </select>
-
-    <update id="adjust">
-        UPDATE retail_stock
-        SET qty = #{targetQty},
-            amount = #{targetAmount},
-            avg_cost = CASE WHEN #{targetQty} = 0 THEN 0
-                            ELSE #{targetAmount} / #{targetQty}
-                       END,
-            version = version + 1,
-            update_time = #{updateTime}
-        WHERE depot_id = #{depotId} AND sku_id = #{skuId}
-    </update>
-
-    <update id="ensureRow">
-        INSERT INTO retail_stock (
-            depot_id, product_id, sku_id, qty, amount, avg_cost, version, create_time, update_time
-        )
-        SELECT #{depotId}, sk.product_id, #{skuId}, 0, 0, 0, 0, #{updateTime}, #{updateTime}
-        FROM product_sku sk
-        WHERE sk.id = #{skuId}
-          AND NOT EXISTS (
-              SELECT 1 FROM retail_stock
-              WHERE depot_id = #{depotId} AND sku_id = #{skuId}
-          )
-    </update>
 
 </mapper>

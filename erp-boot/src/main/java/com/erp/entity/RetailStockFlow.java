@@ -5,7 +5,7 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/** 零售库存流水，对应 retail_stock_flow。 */
+/** 库存流水，对应 stock_flow。 */
 @Data
 public class RetailStockFlow {
 

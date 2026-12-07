@@ -46,7 +46,7 @@
 	const showPassword = ref(false)
 
 	const form = reactive({
-		account: uni.getStorageSync('lastAccount') || '',
+		account: '',
 		password: ''
 	})
 
