@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.StockMapper">
+
+    <resultMap id="StockMap" type="com.erp.entity.RetailStock">
+        <id column="id" property="id"/>
+        <result column="depot_id" property="depotId"/>
+        <result column="product_id" property="productId"/>
+        <result column="sku_id" property="skuId"/>
+        <result column="qty" property="qty"/>
+        <result column="amount" property="amount"/>
+        <result column="avg_cost" property="avgCost"/>
+        <result column="low_qty" property="lowQty"/>
+        <result column="high_qty" property="highQty"/>
+        <result column="version" property="version"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, depot_id, product_id, sku_id, qty, amount, avg_cost, low_qty, high_qty, version, create_time, update_time
+    </sql>
+
+    <update id="ensureRow">
+        INSERT INTO stock (
+            depot_id, product_id, sku_id, qty, amount, avg_cost, version, create_time, update_time
+        )
+        SELECT #{depotId}, sk.product_id, #{skuId}, 0, 0, 0, 0, #{updateTime}, #{updateTime}
+        FROM product_sku sk
+        WHERE sk.id = #{skuId}
+          AND NOT EXISTS (
+              SELECT 1 FROM stock
+              WHERE depot_id = #{depotId} AND sku_id = #{skuId}
+          )
+    </update>
+
+    <!--
+      MySQL 的 SET 子句从左到右求值，后面的表达式会看到前面已赋的新值。
+      因此 avg_cost 必须放在最前面：它要用「变更前」的 qty / amount 计算。
+    -->
+    <update id="increase">
+        UPDATE stock
+        SET avg_cost = CASE WHEN qty + #{baseQty} = 0 THEN 0
+                            ELSE (amount + #{costAmount}) / (qty + #{baseQty})
+                       END,
+            qty = qty + #{baseQty},
+            amount = amount + #{costAmount},
+            version = version + 1,
+            update_time = #{updateTime}
+        WHERE depot_id = #{depotId}
+          AND sku_id = #{skuId}
+    </update>
+
+    <!--
+      avg_cost / amount / qty 三步都依赖「变更前」的 qty，所以顺序必须是
+      avg_cost → amount → qty，且都用未修改的 qty 做条件判断。
+      数量清零时把均价与金额同时归零，避免出现「qty = 0 但 amount ≠ 0」的残值。
+    -->
+    <update id="decrease">
+        UPDATE stock
+        SET avg_cost = CASE WHEN qty = #{baseQty} THEN 0 ELSE avg_cost END,
+            amount = CASE WHEN qty = #{baseQty} THEN 0
+                          ELSE amount - <choose>
+                                  <when test="costAmount != null">#{costAmount}</when>
+                                  <otherwise>#{baseQty} * avg_cost</otherwise>
+                              </choose>
+                     END,
+            qty = qty - #{baseQty},
+            version = version + 1,
+            update_time = #{updateTime}
+        WHERE depot_id = #{depotId}
+          AND sku_id = #{skuId}
+          AND qty &gt;= #{baseQty}
+    </update>
+
+    <update id="adjust">
+        UPDATE stock
+        SET qty = #{targetQty},
+            amount = #{targetAmount},
+            avg_cost = CASE WHEN #{targetQty} = 0 THEN 0
+                            ELSE #{targetAmount} / #{targetQty}
+                       END,
+            version = version + 1,
+            update_time = #{updateTime}
+        WHERE depot_id = #{depotId}
+          AND sku_id = #{skuId}
+    </update>
+
+    <select id="selectByDepotAndSku" resultMap="StockMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM stock
+        WHERE depot_id = #{depotId}
+          AND sku_id = #{skuId}
+        LIMIT 1
+    </select>
+
+</mapper>

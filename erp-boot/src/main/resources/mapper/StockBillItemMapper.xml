@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.StockBillItemMapper">
+
+    <sql id="BaseColumns">
+        id, bill_id, line_no, product_id, sku_id, sku_code, bar_code, product_name,
+        spec_text, unit_id, unit_name, ratio, qty, base_qty, price, amount,
+        cost_price, cost_amount, book_qty, actual_qty, diff_qty, remark, create_time
+    </sql>
+
+    <select id="selectByBillId" resultType="com.erp.vo.StockBillItemVO">
+        SELECT id,
+               bill_id AS billId,
+               line_no AS lineNo,
+               product_id AS productId,
+               sku_id AS skuId,
+               sku_code AS skuCode,
+               bar_code AS barCode,
+               product_name AS productName,
+               spec_text AS specText,
+               unit_id AS unitId,
+               unit_name AS unitName,
+               ratio,
+               qty,
+               base_qty AS baseQty,
+               price,
+               amount,
+               cost_price AS costPrice,
+               cost_amount AS costAmount,
+               book_qty AS bookQty,
+               actual_qty AS actualQty,
+               diff_qty AS diffQty,
+               remark
+        FROM stock_bill_item
+        WHERE bill_id = #{billId}
+        ORDER BY line_no, id
+    </select>
+
+    <select id="selectEntitiesByBillId" resultType="com.erp.entity.StockBillItem">
+        SELECT id,
+               bill_id AS billId,
+               line_no AS lineNo,
+               product_id AS productId,
+               sku_id AS skuId,
+               sku_code AS skuCode,
+               bar_code AS barCode,
+               product_name AS productName,
+               spec_text AS specText,
+               unit_id AS unitId,
+               unit_name AS unitName,
+               ratio,
+               qty,
+               base_qty AS baseQty,
+               price,
+               amount,
+               cost_price AS costPrice,
+               cost_amount AS costAmount,
+               book_qty AS bookQty,
+               actual_qty AS actualQty,
+               diff_qty AS diffQty,
+               remark
+        FROM stock_bill_item
+        WHERE bill_id = #{billId}
+        ORDER BY line_no, id
+    </select>
+
+    <insert id="batchInsert">
+        INSERT INTO stock_bill_item (
+            bill_id, line_no, product_id, sku_id, sku_code, bar_code,
+            product_name, spec_text, unit_id, unit_name, ratio,
+            qty, base_qty, price, amount,
+            cost_price, cost_amount, book_qty, actual_qty, diff_qty,
+            remark, create_time
+        ) VALUES
+        <foreach collection="items" item="it" separator=",">
+            (
+                #{it.billId}, #{it.lineNo}, #{it.productId}, #{it.skuId}, #{it.skuCode}, #{it.barCode},
+                #{it.productName}, #{it.specText}, #{it.unitId}, #{it.unitName}, #{it.ratio},
+                #{it.qty}, #{it.baseQty}, #{it.price}, #{it.amount},
+                #{it.costPrice}, #{it.costAmount}, #{it.bookQty}, #{it.actualQty}, #{it.diffQty},
+                #{it.remark}, #{it.createTime}
+            )
+        </foreach>
+    </insert>
+
+    <delete id="physicalDeleteByBillId">
+        DELETE FROM stock_bill_item WHERE bill_id = #{billId}
+    </delete>
+
+    <update id="updateCost">
+        UPDATE stock_bill_item
+        SET cost_price = #{costPrice},
+            cost_amount = #{costAmount}
+        WHERE id = #{id}
+    </update>
+
+</mapper>

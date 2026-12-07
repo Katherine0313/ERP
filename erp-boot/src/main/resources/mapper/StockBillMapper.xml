@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.StockBillMapper">
+
+    <resultMap id="StockBillMap" type="com.erp.entity.StockBill">
+        <id column="id" property="id"/>
+        <result column="bill_no" property="billNo"/>
+        <result column="bill_type" property="billType"/>
+        <result column="biz_date" property="bizDate"/>
+        <result column="depot_id" property="depotId"/>
+        <result column="to_depot_id" property="toDepotId"/>
+        <result column="partner_name" property="partnerName"/>
+        <result column="total_qty" property="totalQty"/>
+        <result column="total_amount" property="totalAmount"/>
+        <result column="total_cost_amount" property="totalCostAmount"/>
+        <result column="status" property="status"/>
+        <result column="audit_by" property="auditBy"/>
+        <result column="audit_time" property="auditTime"/>
+        <result column="source_type" property="sourceType"/>
+        <result column="source_id" property="sourceId"/>
+        <result column="source_no" property="sourceNo"/>
+        <result column="remark" property="remark"/>
+        <result column="client_request_id" property="clientRequestId"/>
+        <result column="is_deleted" property="deleteFlag"/>
+        <result column="deleted_token" property="deletedToken"/>
+        <result column="created_by" property="createdBy"/>
+        <result column="updated_by" property="updatedBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, bill_no, bill_type, biz_date, depot_id, to_depot_id, partner_name,
+        total_qty, total_amount, total_cost_amount, status, audit_by, audit_time,
+        source_type, source_id, source_no, remark, client_request_id,
+        is_deleted, deleted_token, created_by, updated_by, create_time, update_time
+    </sql>
+
+    <sql id="PageWhere">
+        b.is_deleted = '0'
+        <if test="query.billType != null and query.billType != ''">
+            AND b.bill_type = #{query.billType}
+        </if>
+        <if test="query.status != null and query.status != ''">
+            AND b.status = #{query.status}
+        </if>
+        <if test="query.depotId != null">
+            AND b.depot_id = #{query.depotId}
+        </if>
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (b.bill_no LIKE CONCAT('%', #{query.keyword}, '%')
+                 OR b.partner_name LIKE CONCAT('%', #{query.keyword}, '%'))
+        </if>
+        <if test="query.bizDateStart != null">
+            AND b.biz_date &gt;= #{query.bizDateStart}
+        </if>
+        <if test="query.bizDateEnd != null">
+            AND b.biz_date &lt; DATE_ADD(#{query.bizDateEnd}, INTERVAL 1 DAY)
+        </if>
+    </sql>
+
+    <select id="selectPage" resultType="com.erp.vo.StockBillListVO">
+        SELECT b.id,
+               b.bill_no AS billNo,
+               b.bill_type AS billType,
+               b.biz_date AS bizDate,
+               b.depot_id AS depotId,
+               d.depot_name AS depotName,
+               b.partner_name AS partnerName,
+               b.total_qty AS totalQty,
+               b.total_amount AS totalAmount,
+               b.total_cost_amount AS totalCostAmount,
+               b.status,
+               b.audit_time AS auditTime,
+               b.remark,
+               b.create_time AS createTime
+        FROM stock_bill b
+        LEFT JOIN basic_depot d ON d.id = b.depot_id
+        WHERE <include refid="PageWhere"/>
+        ORDER BY b.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*)
+        FROM stock_bill b
+        WHERE <include refid="PageWhere"/>
+    </select>
+
+    <select id="selectById" resultMap="StockBillMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM stock_bill
+        WHERE id = #{id} AND is_deleted = '0'
+    </select>
+
+    <select id="selectByIdForUpdate" resultMap="StockBillMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM stock_bill
+        WHERE id = #{id} AND is_deleted = '0'
+        FOR UPDATE
+    </select>
+
+    <select id="selectByClientRequestId" resultMap="StockBillMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM stock_bill
+        WHERE client_request_id = #{clientRequestId}
+        ORDER BY id
+        LIMIT 1
+    </select>
+
+    <insert id="insert" parameterType="com.erp.entity.StockBill"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO stock_bill (
+            bill_no, bill_type, biz_date, depot_id, to_depot_id, partner_name,
+            total_qty, total_amount, total_cost_amount, status, audit_by, audit_time,
+            source_type, source_id, source_no, remark, client_request_id,
+            is_deleted, deleted_token, created_by, updated_by, create_time, update_time
+        ) VALUES (
+            #{billNo}, #{billType}, #{bizDate}, #{depotId}, #{toDepotId}, #{partnerName},
+            #{totalQty}, #{totalAmount}, #{totalCostAmount}, #{status}, #{auditBy}, #{auditTime},
+            #{sourceType}, #{sourceId}, #{sourceNo}, #{remark}, #{clientRequestId},
+            '0', '0', #{createdBy}, #{updatedBy}, #{createTime}, #{updateTime}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.erp.entity.StockBill">
+        UPDATE stock_bill
+        SET biz_date = #{bizDate},
+            depot_id = #{depotId},
+            partner_name = #{partnerName},
+            total_qty = #{totalQty},
+            total_amount = #{totalAmount},
+            remark = #{remark},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0' AND status = '0'
+    </update>
+
+    <update id="audit">
+        UPDATE stock_bill
+        SET status = '1',
+            audit_by = #{auditBy},
+            audit_time = #{auditTime},
+            total_cost_amount = #{totalCostAmount},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0' AND status = '0'
+    </update>
+
+    <update id="unaudit">
+        UPDATE stock_bill
+        SET status = '0',
+            audit_by = NULL,
+            audit_time = NULL,
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0' AND status = '1'
+    </update>
+
+    <update id="voidBill">
+        UPDATE stock_bill
+        SET status = '2',
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0' AND status = '0'
+    </update>
+
+    <update id="softDelete">
+        UPDATE stock_bill
+        SET is_deleted = '1',
+            deleted_token = #{deletedToken},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0' AND status IN ('0', '2')
+    </update>
+
+    <insert id="increaseSequence">
+        INSERT INTO sales_bill_sequence (biz_type, current_value, update_time)
+        VALUES (#{bizType}, 1, #{updateTime})
+        ON DUPLICATE KEY UPDATE
+            current_value = current_value + 1,
+            update_time = VALUES(update_time)
+    </insert>
+
+    <select id="selectSequence" resultType="java.lang.Long">
+        SELECT current_value FROM sales_bill_sequence WHERE biz_type = #{bizType}
+    </select>
+
+</mapper>
