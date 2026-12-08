@@ -1,5 +1,5 @@
 <template>
-  <a-drawer :open="visible" title="库存流水" width="1000"
+  <a-drawer :visible="visible" title="库存流水" width="1000"
             @close="emit('update:visible', false)">
     <div class="toolbar">
       <span class="sku">{{ skuCode }}</span>

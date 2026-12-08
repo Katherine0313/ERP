@@ -39,8 +39,9 @@
     </a-table>
 
     <!-- 调整弹窗 -->
-    <a-modal v-model:open="adjustVisible" :title="adjustMode === 'OPENING' ? '期初录入' : '调整库存'"
-             width="720px" :mask-closable="false">
+    <a-modal v-model:visible="adjustVisible" :title="adjustMode === 'OPENING' ? '期初录入' : '调整库存'"
+             width="720px" :mask-closable="false" cancel-text="取消"
+             :ok-text="adjustMode === 'OPENING' ? '保存期初' : '保存调整'" @ok="onModalOk">
       <a-form layout="inline" style="margin-bottom: 12px">
         <span style="font-weight: 600">当前仓库：默认仓库 (depotId=0)</span>
       </a-form>
@@ -65,9 +66,6 @@
             </template>
           </a-table-column>
         </a-table>
-        <div style="text-align: right; margin-top: 8px">
-          <a-button type="primary" @click="submitOpening">保存期初</a-button>
-        </div>
       </div>
 
       <!-- 调整：单 SKU 调整 -->
@@ -95,10 +93,6 @@
             <a-button @click="fillAmountByAvgCost">按均价算</a-button>
           </a-form-item>
         </a-form>
-        <div style="text-align: right; margin-top: 12px">
-          <a-button @click="adjustVisible = false">取消</a-button>
-          <a-button type="primary" @click="submitAdjust">保存调整</a-button>
-        </div>
       </div>
     </a-modal>
 
@@ -265,6 +259,13 @@ const onOpening = () => {
   loadAllSkus().then(() => {
     adjustVisible.value = true
   })
+}
+const onModalOk = () => {
+  if (adjustMode.value === 'OPENING') {
+    submitOpening()
+  } else {
+    submitAdjust()
+  }
 }
 // 统一提交调整 / 期初
 const doAdjust = (payload, mode) => {
