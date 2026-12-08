@@ -92,11 +92,16 @@
                o.tax_amount AS taxAmount,
                o.total_tax_amount AS totalTaxAmount,
                o.final_amount AS finalAmount,
-               o.received_amount AS receivedAmount,
-               o.debt_amount AS debtAmount,
+               COALESCE(r.received_amount, 0) AS receivedAmount,
+               CASE WHEN r.id IS NULL THEN 0 ELSE GREATEST(
+                   r.order_amount - r.return_amount - r.received_amount + r.refund_amount, 0
+               ) END AS debtAmount,
                o.remark,
                o.create_time AS createTime
         FROM sales_order o
+        LEFT JOIN finance_receivable r
+          ON r.source_type = 'SALES_ORDER' AND r.source_id = o.id
+         AND r.receivable_status = 'ACTIVE'
         <include refid="PageWhere"/>
         ORDER BY o.biz_date DESC, o.id DESC
         LIMIT #{offset}, #{size}
@@ -125,14 +130,12 @@
         INSERT INTO sales_order (
             order_no, customer_id, customer_name, channel, channel_order_no, saler_id, saler_name, biz_date,
             status, execute_status, out_status, total_qty, total_amount, discount_rate, discount_amount,
-            tax_amount, total_tax_amount, final_amount, received_amount, deposit_amount,
-            debt_amount, pay_type, remark, is_deleted, deleted_token,
+            tax_amount, total_tax_amount, final_amount, remark, is_deleted, deleted_token,
             created_by, updated_by, create_time, update_time
         ) VALUES (
             #{orderNo}, #{customerId}, #{customerName}, #{channel}, #{channelOrderNo}, #{salerId}, #{salerName}, #{bizDate},
             #{status}, #{executeStatus}, COALESCE(#{outStatus}, '0'), #{totalQty}, #{totalAmount}, #{discountRate}, #{discountAmount},
-            #{taxAmount}, #{totalTaxAmount}, #{finalAmount}, #{receivedAmount}, #{depositAmount},
-            #{debtAmount}, #{payType}, #{remark}, '0', '0',
+            #{taxAmount}, #{totalTaxAmount}, #{finalAmount}, #{remark}, '0', '0',
             #{createdBy}, #{updatedBy}, #{createTime}, #{updateTime}
         )
     </insert>
@@ -151,10 +154,6 @@
             tax_amount = #{taxAmount},
             total_tax_amount = #{totalTaxAmount},
             final_amount = #{finalAmount},
-            received_amount = #{receivedAmount},
-            deposit_amount = #{depositAmount},
-            debt_amount = #{debtAmount},
-            pay_type = #{payType},
             remark = #{remark},
             updated_by = #{updatedBy},
             update_time = #{updateTime}

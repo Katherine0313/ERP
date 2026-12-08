@@ -15,6 +15,10 @@ public class SaleOrderDetailVO extends SaleOrderListVO {
     private BigDecimal discountAmount;
     private BigDecimal depositAmount;
     private String payType;
+    /** 待退金额 = max(-应收余额, 0) */
+    private BigDecimal refundDueAmount;
+    /** 实际收退款资金单账户明细 */
+    private List<SaleOrderPaymentVO> payments;
     private List<SaleOrderItemVO> items;
     private List<SaleOrderFeeVO> fees;
     /** 退货记录 */

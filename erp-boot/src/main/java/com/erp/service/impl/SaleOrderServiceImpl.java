@@ -25,10 +25,12 @@ import com.erp.mapper.SaleOrderItemMapper;
 import com.erp.mapper.SaleOrderMapper;
 import com.erp.mapper.SaleReturnMapper;
 import com.erp.mapper.StockBillItemMapper;
+import com.erp.service.FinanceReceivableService;
 import com.erp.service.PriceService;
 import com.erp.service.SaleOrderService;
 import com.erp.vo.ProductSkuAttributeVO;
 import com.erp.vo.SaleOrderDetailVO;
+import com.erp.vo.SaleOrderFinanceVO;
 import com.erp.vo.SaleOrderListVO;
 import com.erp.vo.SalePriceVO;
 import jakarta.annotation.Resource;
@@ -81,6 +83,8 @@ public class SaleOrderServiceImpl implements SaleOrderService {
     private StockBillItemMapper stockBillItemMapper;
     @Resource
     private PriceService priceService;
+    @Resource
+    private FinanceReceivableService financeReceivableService;
 
     @Override
     public PageResult<SaleOrderListVO> page(SaleOrderQueryDTO query) {
@@ -126,14 +130,17 @@ public class SaleOrderServiceImpl implements SaleOrderService {
         vo.setTaxAmount(order.getTaxAmount());
         vo.setTotalTaxAmount(order.getTotalTaxAmount());
         vo.setFinalAmount(order.getFinalAmount());
-        vo.setReceivedAmount(order.getReceivedAmount());
-        vo.setDebtAmount(order.getDebtAmount());
+        SaleOrderFinanceVO finance = financeReceivableService.salesOrderFinance(id);
+        vo.setReceivedAmount(finance == null ? BigDecimal.ZERO : finance.getReceivedAmount());
+        vo.setDebtAmount(finance == null ? BigDecimal.ZERO : finance.getDebtAmount());
         vo.setRemark(order.getRemark());
         vo.setCreateTime(order.getCreateTime());
         vo.setDiscountRate(order.getDiscountRate());
         vo.setDiscountAmount(order.getDiscountAmount());
-        vo.setDepositAmount(order.getDepositAmount());
-        vo.setPayType(order.getPayType());
+        vo.setDepositAmount(finance == null ? BigDecimal.ZERO : finance.getDepositAmount());
+        vo.setPayType(finance == null ? null : finance.getPayType());
+        vo.setRefundDueAmount(finance == null ? BigDecimal.ZERO : finance.getRefundDueAmount());
+        vo.setPayments(finance == null ? List.of() : finance.getPayments());
         vo.setItems(saleOrderItemMapper.selectByOrderId(id));
         vo.setFees(saleOrderFeeMapper.selectByOrderId(id));
         vo.setReturns(saleReturnMapper.selectBySourceOrderId(id));
@@ -212,6 +219,7 @@ public class SaleOrderServiceImpl implements SaleOrderService {
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void audit(Long id) {
         SaleOrder existing = getExisting(id);
         if (!"0".equals(existing.getStatus())) {
@@ -220,9 +228,11 @@ public class SaleOrderServiceImpl implements SaleOrderService {
         if (saleOrderMapper.updateStatus(id, "0", "1", currentUserId(), LocalDateTime.now()) == 0) {
             throw conflict("订单状态已变更，请刷新后重试");
         }
+        financeReceivableService.onSalesOrderAudit(getExisting(id));
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void unaudit(Long id) {
         SaleOrder existing = getExisting(id);
         if (!"1".equals(existing.getStatus())) {
@@ -237,15 +247,18 @@ public class SaleOrderServiceImpl implements SaleOrderService {
         if (saleOrderMapper.updateStatus(id, "1", "0", currentUserId(), LocalDateTime.now()) == 0) {
             throw conflict("订单状态已变更，请刷新后重试");
         }
+        financeReceivableService.onSalesOrderUnaudit(id);
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public void voidBill(Long id) {
         SaleOrder existing = getExisting(id);
         if ("2".equals(existing.getStatus())) {
             throw badRequest("订单已作废");
         }
-        if ("1".equals(existing.getStatus()) && !"0".equals(existing.getExecuteStatus())) {
+        boolean audited = "1".equals(existing.getStatus());
+        if (audited && !"0".equals(existing.getExecuteStatus())) {
             throw badRequest("订单已执行，不能作废");
         }
         if (existing.getOutStatus() != null && !"0".equals(existing.getOutStatus())) {
@@ -254,6 +267,9 @@ public class SaleOrderServiceImpl implements SaleOrderService {
         if (saleOrderMapper.updateStatus(id, existing.getStatus(), "2",
                 currentUserId(), LocalDateTime.now()) == 0) {
             throw conflict("订单状态已变更，请刷新后重试");
+        }
+        if (audited) {
+            financeReceivableService.onSalesOrderUnaudit(id);
         }
     }
 
@@ -360,7 +376,6 @@ public class SaleOrderServiceImpl implements SaleOrderService {
         order.setSalerId(saler.getId());
         order.setSalerName(saler.getName());
         order.setBizDate(dto.getBizDate().atStartOfDay());
-        order.setPayType(validatePayType(dto.getPayType()));
         order.setRemark(trimToNull(dto.getRemark()));
         order.setCreatedBy(currentUserId());
         order.setUpdatedBy(currentUserId());
@@ -470,19 +485,6 @@ public class SaleOrderServiceImpl implements SaleOrderService {
         BigDecimal feeTotal = feeTotal(dto.getFees());
         BigDecimal finalAmount = totalTaxAmount.subtract(discountAmount).add(feeTotal)
                 .setScale(6, RoundingMode.HALF_UP);
-        BigDecimal receivedAmount = dto.getReceivedAmount() == null
-                ? BigDecimal.ZERO : dto.getReceivedAmount().setScale(6, RoundingMode.HALF_UP);
-        BigDecimal depositAmount = dto.getDepositAmount() == null
-                ? BigDecimal.ZERO : dto.getDepositAmount().setScale(6, RoundingMode.HALF_UP);
-        if (receivedAmount.compareTo(BigDecimal.ZERO) < 0) {
-            throw badRequest("已收金额不能为负数");
-        }
-        if (depositAmount.compareTo(BigDecimal.ZERO) < 0) {
-            throw badRequest("订金不能为负数");
-        }
-        BigDecimal debtAmount = finalAmount.subtract(receivedAmount).subtract(depositAmount)
-                .setScale(6, RoundingMode.HALF_UP);
-
         order.setTotalQty(totalQty);
         order.setTotalAmount(totalAmount);
         order.setDiscountRate(discountRate);
@@ -490,9 +492,6 @@ public class SaleOrderServiceImpl implements SaleOrderService {
         order.setTaxAmount(taxAmount);
         order.setTotalTaxAmount(totalTaxAmount);
         order.setFinalAmount(finalAmount);
-        order.setReceivedAmount(receivedAmount);
-        order.setDepositAmount(depositAmount);
-        order.setDebtAmount(debtAmount);
     }
 
     private String nextOrderNo() {
@@ -555,17 +554,6 @@ public class SaleOrderServiceImpl implements SaleOrderService {
                 .reduce((a, b) -> a + "/" + b)
                 .orElse("");
         return text.isEmpty() ? null : text;
-    }
-
-    private String validatePayType(String payType) {
-        if (payType == null || payType.trim().isEmpty()) {
-            return null;
-        }
-        String value = payType.trim();
-        if (!"1".equals(value) && !"2".equals(value) && !"3".equals(value)) {
-            throw badRequest("收款方式只能是 1现付 / 2记账 / 3预收");
-        }
-        return value;
     }
 
     private String trimToNull(String value) {

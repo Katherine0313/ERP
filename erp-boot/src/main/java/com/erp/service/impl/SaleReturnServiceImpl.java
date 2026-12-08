@@ -16,6 +16,7 @@ import com.erp.mapper.SaleOrderMapper;
 import com.erp.mapper.SaleReturnFeeMapper;
 import com.erp.mapper.SaleReturnItemMapper;
 import com.erp.mapper.SaleReturnMapper;
+import com.erp.service.FinanceReceivableService;
 import com.erp.service.SaleReturnService;
 import com.erp.vo.SaleOrderFeeVO;
 import com.erp.vo.SaleOrderItemVO;
@@ -65,6 +66,8 @@ public class SaleReturnServiceImpl implements SaleReturnService {
     private SaleOrderItemMapper saleOrderItemMapper;
     @Resource
     private SaleOrderFeeMapper saleOrderFeeMapper;
+    @Resource
+    private FinanceReceivableService financeReceivableService;
 
     @Override
     public PageResult<SaleReturnListVO> page(SaleReturnQueryDTO query) {
@@ -241,6 +244,7 @@ public class SaleReturnServiceImpl implements SaleReturnService {
                 currentUserId(), now) == 0) {
             throw conflict("退货单状态已变更，请刷新后重试");
         }
+        financeReceivableService.onSalesReturnAudit(getExisting(id));
     }
 
     @Override
@@ -255,6 +259,7 @@ public class SaleReturnServiceImpl implements SaleReturnService {
                 existing.getAuditTime(), currentUserId(), now) == 0) {
             throw conflict("退货单状态已变更，请刷新后重试");
         }
+        financeReceivableService.onSalesReturnVoid(existing);
     }
 
     private void insertDetails(Long returnId, Prepared prepared, LocalDateTime now) {

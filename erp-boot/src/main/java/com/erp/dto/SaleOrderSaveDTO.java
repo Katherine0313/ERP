@@ -29,12 +29,6 @@ public class SaleOrderSaveDTO {
     /** 整单优惠金额；与优惠率同时传时以优惠金额为准 */
     private BigDecimal discountAmount;
 
-    private BigDecimal receivedAmount;
-    private BigDecimal depositAmount;
-
-    /** 1现付 2记账 3预收 */
-    private String payType;
-
     /** 订单渠道：MANUAL手工 / POS门店 / ECOMMERCE电商；留空默认 MANUAL */
     @Size(max = 20, message = "渠道长度不能超过20个字符")
     private String channel;

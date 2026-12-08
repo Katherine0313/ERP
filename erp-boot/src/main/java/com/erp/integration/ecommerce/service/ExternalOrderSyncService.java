@@ -283,9 +283,6 @@ public class ExternalOrderSyncService {
         dto.setCustomerId(resolveCustomerId(order));
         dto.setSalerId(properties.getSalerId());
         dto.setBizDate(order.getPayAt().toLocalDate());
-        dto.setPayType("1");
-        dto.setReceivedAmount(order.getPayAmount());
-        dto.setDepositAmount(BigDecimal.ZERO);
         dto.setDiscountAmount(order.getDiscountAmount());
         dto.setChannel(CHANNEL_ECOMMERCE);
         dto.setChannelOrderNo(order.getOrderNo());
@@ -434,9 +431,6 @@ public class ExternalOrderSyncService {
                 || erpOrder.getFinalAmount().subtract(sourceOrder.getPayAmount()).abs()
                         .compareTo(AMOUNT_TOLERANCE) > 0) {
             throw ExternalOrderBusinessException.manual("电商实付与ERP应收金额不一致");
-        }
-        if (erpOrder.getDebtAmount() == null || erpOrder.getDebtAmount().compareTo(BigDecimal.ZERO) != 0) {
-            throw ExternalOrderBusinessException.manual("ERP销售订单欠款不为0");
         }
     }
 
