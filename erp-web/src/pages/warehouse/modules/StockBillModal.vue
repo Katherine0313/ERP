@@ -26,9 +26,21 @@
           </a-form-item>
         </a-col>
         <a-col :span="5">
-          <a-form-item label="仓库" name="depotId">
+          <a-form-item :label="isTransfer ? '调出仓' : '仓库'" name="depotId">
             <a-select v-model:value="form.depotId" :options="depotOptions" placeholder="请选择仓库"
                       show-search option-filter-prop="label" @change="onDepotChange" />
+          </a-form-item>
+        </a-col>
+        <a-col v-if="isTransfer" :span="5">
+          <a-form-item label="调入仓" name="toDepotId">
+            <a-select v-model:value="form.toDepotId" :options="otherDepotOptions" placeholder="请选择调入仓"
+                      show-search option-filter-prop="label" />
+          </a-form-item>
+        </a-col>
+        <a-col v-if="isSalesOut" :span="5">
+          <a-form-item label="来源销售订单" name="sourceOrderId">
+            <a-select v-model:value="form.sourceOrderId" :options="sourceOrderOptions" placeholder="请选择已审核订单"
+                      show-search option-filter-prop="label" @change="onSourceOrderChange" />
           </a-form-item>
         </a-col>
         <a-col :span="5">
@@ -60,7 +72,11 @@
           @keydown.enter="onSkuEnter"
       />
       <span class="search-tip">支持扫码枪回车加购；同一商品同一单位再次加购自动合并数量</span>
+      <a-button v-if="isCheck" :disabled="!form.depotId" @click="generateCheckSnapshot">
+        生成盘点单
+      </a-button>
     </div>
+    <div v-if="isCheck" class="check-tip">盘点账面数量取自所选仓库当前结存；审核时以实时结存为准。</div>
 
     <!-- 明细 -->
     <a-table
@@ -122,6 +138,25 @@
           </span>
         </template>
 
+        <template v-else-if="column.key === 'bookQty'">
+          {{ formatQuantity(record.bookQty) }}
+        </template>
+
+        <template v-else-if="column.key === 'actualQty'">
+          <a-input-number
+              v-model:value="record.qty"
+              :min="0"
+              :precision="4"
+              style="width: 100%"
+          />
+        </template>
+
+        <template v-else-if="column.key === 'diffQty'">
+          <span :class="{ 'stock-short': Number(record.qty || 0) < Number(record.bookQty || 0) }">
+            {{ formatQuantity(checkDiff(record)) }}
+          </span>
+        </template>
+
         <template v-else-if="column.key === 'remark'">
           <a-input v-model:value="record.remark" :maxlength="255" placeholder="行备注" />
         </template>
@@ -177,6 +212,8 @@ import {
   searchStockSku,
   updateStockBill,
 } from '@/api/warehouse/bill.js'
+import { warehouseCheckSnapshot } from '@/api/warehouse/stock.js'
+import { getSaleOrder, pageSaleOrder } from '@/api/sale/order.js'
 import { formatAmount, formatQuantity } from '@/utils/number.js'
 
 const props = defineProps({
@@ -185,6 +222,7 @@ const props = defineProps({
   billType: { type: String, default: 'PURCHASE_IN' },
   typeOptions: { type: Array, default: () => [] },
   billLabel: { type: String, default: '单据' },
+  initialSourceId: { type: [Number, String], default: null },
 })
 
 const emit = defineEmits(['update:visible', 'saved'])
@@ -199,22 +237,37 @@ const form = reactive({
   billType: props.billType,
   bizDate: null,
   depotId: undefined,
+  toDepotId: undefined,
+  sourceOrderId: undefined,
+  sourceNo: '',
   partnerName: '',
   remark: '',
 })
 
-const isOutbound = computed(() => form.billType === 'OTHER_OUT')
+const isTransfer = computed(() => form.billType === 'TRANSFER')
+const isCheck = computed(() => form.billType === 'CHECK')
+const isSalesOut = computed(() => form.billType === 'SALES_OUT')
+const isOutbound = computed(() => ['OTHER_OUT', 'TRANSFER', 'SALES_OUT', 'CHECK'].includes(form.billType))
 
 const partnerLabel = computed(() => {
   if (form.billType === 'OTHER_OUT') return '领用部门/客户'
   if (form.billType === 'PURCHASE_IN') return '供应商'
-  return '来源单位'
+  if (isSalesOut.value) return '客户'
+  return '对方单位'
 })
+
+const otherDepotOptions = computed(() =>
+    depotOptions.value.filter(item => item.value !== form.depotId)
+)
+
+const sourceOrderOptions = ref([])
 
 const formRules = {
   billType: [{ required: true, message: '请选择单据类型', trigger: 'change' }],
   bizDate: [{ required: true, message: '请选择业务日期', trigger: 'change' }],
   depotId: [{ required: true, message: '请选择仓库', trigger: 'change' }],
+  toDepotId: [{ required: true, message: '请选择调入仓', trigger: 'change' }],
+  sourceOrderId: [{ required: true, message: '请选择来源销售订单', trigger: 'change' }],
 }
 
 // ---------------- 明细行 ----------------
@@ -231,10 +284,20 @@ const columns = computed(() => {
     { title: '商品', key: 'product', width: 240 },
     { title: '规格', key: 'spec', width: 150 },
     { title: '单位', key: 'unit', width: 110 },
-    { title: '数量', key: 'qty', width: 120, align: 'right' },
-    { title: '单价', key: 'price', width: 130, align: 'right' },
-    { title: '金额', key: 'amount', width: 120, align: 'right' },
   ]
+  if (isCheck.value) {
+    list.push(
+      { title: '账面数量', key: 'bookQty', width: 120, align: 'right' },
+      { title: '实盘数量', key: 'actualQty', width: 130, align: 'right' },
+      { title: '盈亏', key: 'diffQty', width: 110, align: 'right' },
+    )
+  } else {
+    list.push(
+      { title: '数量', key: 'qty', width: 120, align: 'right' },
+      { title: '单价', key: 'price', width: 130, align: 'right' },
+      { title: '金额', key: 'amount', width: 120, align: 'right' },
+    )
+  }
   if (isOutbound.value) {
     list.push({ title: '当前库存', key: 'stock', width: 110, align: 'right' })
   }
@@ -242,6 +305,8 @@ const columns = computed(() => {
   list.push({ title: '操作', key: 'action', width: 70, align: 'center' })
   return list
 })
+
+const checkDiff = (row) => round4(rowBaseQty(row) - Number(row.bookQty || 0))
 
 const round2 = (value) => {
   return Math.round(Number(value || 0) * 100) / 100
@@ -406,14 +471,18 @@ const removeRow = (index) => {
 
 // ---------------- 库存 ----------------
 const refreshRowStock = (row) => {
-  if (!isOutbound.value || !form.depotId || !row.skuId) {
+  if ((!isOutbound.value && !isCheck.value) || !form.depotId || !row.skuId) {
     row.stockQty = null
     return
   }
   getSkuStock(row.skuId, form.depotId)
       .then(res => {
-        row.stockQty = res.data.data && res.data.data.qty !== null
+        const qty = res.data.data && res.data.data.qty !== null
             ? Number(res.data.data.qty) : null
+        row.stockQty = qty
+        if (isCheck.value) {
+          row.bookQty = qty
+        }
       })
       .catch(() => {
         row.stockQty = null
@@ -447,6 +516,9 @@ const resetForm = () => {
     billType: props.billType,
     bizDate: dayjs(),
     depotId: undefined,
+    toDepotId: undefined,
+    sourceOrderId: undefined,
+    sourceNo: '',
     partnerName: '',
     remark: '',
   })
@@ -486,6 +558,99 @@ const findSkuOption = (skuCode) => {
       .catch(() => null)
 }
 
+const loadSourceOrderOptions = () => {
+  return pageSaleOrder({ status: '1', pageNum: 1, pageSize: 200 })
+      .then(res => {
+        sourceOrderOptions.value = (res.data.data.records || []).map(order => ({
+          value: order.id,
+          label: `${order.orderNo}（${order.customerName || '-'}）`,
+        }))
+      })
+      .catch(err => {
+        console.log('销售订单下拉加载失败', err)
+      })
+}
+
+const buildRowFromSku = (option, qty, extra = {}) => {
+  const units = toUnits(option, {
+    unitId: option.unitId,
+    unitName: option.unitName,
+    ratio: Number(option.ratio || 1),
+  })
+  const defaultUnit = units.find(unit => unit.unitId === option.unitId) || units[0]
+  return {
+    key: nextKey(),
+    skuId: option.skuId,
+    productId: option.productId,
+    productName: option.productName,
+    skuCode: option.skuCode,
+    barCode: option.barCode,
+    specText: option.specText,
+    units,
+    unitId: defaultUnit.unitId,
+    unitName: defaultUnit.unitName,
+    ratio: Number(defaultUnit.ratio || 1),
+    qty: round4(qty),
+    price: 0,
+    stockQty: null,
+    bookQty: null,
+    remark: '',
+    ...extra,
+  }
+}
+
+const generateCheckSnapshot = () => {
+  warehouseCheckSnapshot({ depotId: form.depotId })
+      .then(res => Promise.all((res.data.data || []).map(snapshot =>
+          findSkuOption(snapshot.skuCode).then(option => ({ snapshot, option }))
+      )))
+      .then(pairs => {
+        rows.value = pairs
+            .filter(({ option }) => !!option)
+            .map(({ snapshot, option }) => buildRowFromSku(option, snapshot.qty, {
+              bookQty: Number(snapshot.qty || 0),
+              stockQty: Number(snapshot.qty || 0),
+            }))
+        message.success(`已生成 ${rows.value.length} 行盘点明细`)
+      })
+      .catch(err => {
+        console.log('盘点快照生成失败', err)
+      })
+}
+
+const applySourceOrder = (id) => {
+  if (!id) {
+    rows.value = []
+    return Promise.resolve()
+  }
+  return getSaleOrder(id)
+      .then(res => {
+        const detail = res.data.data
+        form.sourceNo = detail.orderNo || ''
+        return Promise.all((detail.items || []).map(item =>
+            findSkuOption(item.skuCode).then(option => ({ item, option }))
+        ))
+      })
+      .then(pairs => {
+        rows.value = pairs
+            .filter(({ option }) => !!option)
+            .map(({ item, option }) => {
+              const remaining = Math.max(0,
+                  Number(item.baseQty || item.qty || 0) - Number(item.outBaseQty || 0))
+              const qty = remaining / Number(option.ratio || 1)
+              return buildRowFromSku(option, qty, { price: Number(item.price || 0) })
+            })
+            .filter(row => row.qty > 0)
+      })
+      .catch(err => {
+        console.log('销售订单明细加载失败', err)
+      })
+}
+
+const onSourceOrderChange = (id) => {
+  applySourceOrder(id)
+}
+
 const loadDetail = (id) => {
   return getStockBill(id)
       .then(res => {
@@ -494,6 +659,9 @@ const loadDetail = (id) => {
           billType: data.billType || props.billType,
           bizDate: data.bizDate ? dayjs(data.bizDate) : null,
           depotId: data.depotId || undefined,
+          toDepotId: data.toDepotId || undefined,
+          sourceOrderId: data.sourceId || undefined,
+          sourceNo: data.sourceNo || '',
           partnerName: data.partnerName || '',
           remark: data.remark || '',
         })
@@ -521,9 +689,10 @@ const loadDetail = (id) => {
             unitId: item.unitId,
             unitName: item.unitName,
             ratio: Number(item.ratio || 1),
-            qty: Number(item.qty || 1),
+            qty: Number(isCheck.value ? (item.actualQty || 0) : (item.qty || 1)),
             price: Number(item.price || 0),
             stockQty: null,
+            bookQty: item.bookQty == null ? null : Number(item.bookQty),
             remark: item.remark || '',
           }
         })
@@ -539,8 +708,16 @@ const loadDetail = (id) => {
 watch(() => props.visible, visible => {
   if (!visible) return
   resetForm()
-  loadDepotOptions()
-      .then(() => (props.billId ? loadDetail(props.billId) : null))
+  const extra = isSalesOut.value ? loadSourceOrderOptions() : Promise.resolve()
+  Promise.all([loadDepotOptions(), extra])
+      .then(() => {
+        if (props.billId) return loadDetail(props.billId)
+        if (isSalesOut.value && props.initialSourceId) {
+          form.sourceOrderId = Number(props.initialSourceId)
+          return applySourceOrder(form.sourceOrderId)
+        }
+        return null
+      })
       .catch(err => {
         console.log('库存单据弹窗数据加载失败', err)
       })
@@ -558,6 +735,14 @@ const close = () => {
 }
 
 const validate = () => {
+  if (isTransfer.value && (!form.toDepotId || form.toDepotId === form.depotId)) {
+    message.warning('请选择与调出仓不同的调入仓')
+    return false
+  }
+  if (isSalesOut.value && !form.sourceOrderId) {
+    message.warning('请选择来源销售订单')
+    return false
+  }
   if (rows.value.length === 0) {
     message.warning('请至少添加一件商品')
     return false
@@ -568,6 +753,13 @@ const validate = () => {
     if (!row.unitId) {
       message.warning(`第 ${line} 行请选择单位`)
       return false
+    }
+    if (isCheck.value) {
+      if (Number(row.qty) < 0) {
+        message.warning(`第 ${line} 行实盘数量不能为负`)
+        return false
+      }
+      continue
     }
     if (!(Number(row.qty) > 0)) {
       message.warning(`第 ${line} 行数量必须大于 0`)
@@ -587,7 +779,7 @@ const onSubmit = (auditImmediately) => {
       .then(() => {
         if (!validate()) return null
         submitMode.value = auditImmediately ? 'audit' : 'draft'
-        return {
+        const payload = {
           billType: form.billType,
           bizDate: form.bizDate.format('YYYY-MM-DDTHH:mm:ss'),
           depotId: form.depotId,
@@ -599,10 +791,20 @@ const onSubmit = (auditImmediately) => {
             skuId: row.skuId,
             unitId: row.unitId,
             qty: Number(row.qty),
-            price: Number(row.price),
+            price: isCheck.value ? 0 : Number(row.price),
+            actualQty: isCheck.value ? Number(row.qty) : undefined,
             remark: row.remark || '',
           })),
         }
+        if (isTransfer.value) {
+          payload.toDepotId = form.toDepotId
+        }
+        if (isSalesOut.value) {
+          payload.sourceType = 'SALES_ORDER'
+          payload.sourceId = Number(form.sourceOrderId)
+          payload.sourceNo = form.sourceNo
+        }
+        return payload
       })
       .then(payload => {
         if (!payload) return
@@ -652,6 +854,12 @@ const onSubmit = (auditImmediately) => {
 .search-tip {
   color: #999;
   font-size: 12px;
+}
+
+.check-tip {
+  color: #fa8c16;
+  font-size: 12px;
+  margin-bottom: 8px;
 }
 
 .product-name {

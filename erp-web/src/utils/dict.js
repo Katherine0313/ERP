@@ -150,6 +150,39 @@ export const STOCK_BILL_TYPE = {
     PURCHASE_IN: '采购入库',
     OTHER_IN: '其他入库',
     OTHER_OUT: '其他出库',
+    TRANSFER: '调拨单',
+    CHECK: '盘点单',
+    SALES_OUT: '销售出库',
+}
+
+/** 仓储库存流水业务类型 */
+export const WAREHOUSE_STOCK_BIZ_TYPE = {
+    RETAIL_SALE: '零售出库',
+    RETAIL_SALE_REVERSE: '零售反审核',
+    RETAIL_RETURN: '退货入库',
+    RETAIL_RETURN_REVERSE: '退货反审核',
+    OPENING: '期初',
+    ADJUST: '调整',
+    PURCHASE_IN: '采购入库',
+    PURCHASE_IN_REVERSE: '采购入库冲销',
+    OTHER_IN: '其他入库',
+    OTHER_IN_REVERSE: '其他入库冲销',
+    OTHER_OUT: '其他出库',
+    OTHER_OUT_REVERSE: '其他出库冲销',
+    TRANSFER_OUT: '调拨出库',
+    TRANSFER_IN: '调拨入库',
+    TRANSFER_OUT_REVERSE: '调拨出库冲销',
+    TRANSFER_IN_REVERSE: '调拨入库冲销',
+    CHECK: '盘点调整',
+    CHECK_REVERSE: '盘点冲销',
+    SALES_OUT: '销售出库',
+    SALES_OUT_REVERSE: '销售出库冲销',
+}
+
+/** 库存预警级别 */
+export const STOCK_WARNING_LEVEL = {
+    LOW: { text: '低于下限', color: 'red' },
+    HIGH: { text: '高于上限', color: 'orange' },
 }
 
 /** 零售库存流水业务类型，与 retail_stock_flow.biz_type 一致 */

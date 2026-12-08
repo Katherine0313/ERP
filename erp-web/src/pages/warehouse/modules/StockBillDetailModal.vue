@@ -13,6 +13,12 @@
           <a-descriptions-item label="单据类型">{{ STOCK_BILL_TYPE[detail.billType] || '-' }}</a-descriptions-item>
           <a-descriptions-item label="业务日期">{{ formatDateTime(detail.bizDate) }}</a-descriptions-item>
           <a-descriptions-item label="仓库">{{ detail.depotName || '-' }}</a-descriptions-item>
+          <a-descriptions-item v-if="detail.billType === 'TRANSFER'" label="调入仓">
+            {{ detail.toDepotName || '-' }}
+          </a-descriptions-item>
+          <a-descriptions-item v-if="detail.billType === 'SALES_OUT'" label="来源单号">
+            {{ detail.sourceNo || '-' }}
+          </a-descriptions-item>
           <a-descriptions-item label="对方单位">{{ detail.partnerName || '-' }}</a-descriptions-item>
           <a-descriptions-item label="状态">
             <a-tag :color="statusOf(detail.status).color">{{ statusOf(detail.status).text }}</a-tag>
@@ -56,6 +62,9 @@
             <template v-else-if="column.key === 'costPrice'">{{ formatAmount(record.costPrice) }}</template>
             <template v-else-if="column.key === 'costAmount'">{{ formatAmount(record.costAmount) }}</template>
             <template v-else-if="column.key === 'specText'">{{ record.specText || '-' }}</template>
+            <template v-else-if="column.key === 'bookQty'">{{ formatQuantity(record.bookQty) }}</template>
+            <template v-else-if="column.key === 'actualQty'">{{ formatQuantity(record.actualQty) }}</template>
+            <template v-else-if="column.key === 'diffQty'">{{ formatQuantity(record.diffQty) }}</template>
             <template v-else-if="column.key === 'remark'">{{ record.remark || '-' }}</template>
           </template>
         </a-table>
@@ -107,19 +116,34 @@ const detail = ref(null)
 
 const items = computed(() => detail.value?.items || [])
 
-const columns = [
-  { title: '行号', dataIndex: 'lineNo', key: 'lineNo', width: 60, align: 'center' },
-  { title: '商品', dataIndex: 'productName', key: 'productName', width: 200 },
-  { title: '规格', dataIndex: 'specText', key: 'specText', width: 150 },
-  { title: '单位', dataIndex: 'unitName', key: 'unitName', width: 80 },
-  { title: '数量', dataIndex: 'qty', key: 'qty', width: 100, align: 'right' },
-  { title: '基本数量', dataIndex: 'baseQty', key: 'baseQty', width: 100, align: 'right' },
-  { title: '单价', dataIndex: 'price', key: 'price', width: 100, align: 'right' },
-  { title: '金额', dataIndex: 'amount', key: 'amount', width: 110, align: 'right' },
-  { title: '成本单价', dataIndex: 'costPrice', key: 'costPrice', width: 100, align: 'right' },
-  { title: '成本金额', dataIndex: 'costAmount', key: 'costAmount', width: 110, align: 'right' },
-  { title: '备注', dataIndex: 'remark', key: 'remark' },
-]
+const columns = computed(() => {
+  const base = [
+    { title: '行号', dataIndex: 'lineNo', key: 'lineNo', width: 60, align: 'center' },
+    { title: '商品', dataIndex: 'productName', key: 'productName', width: 200 },
+    { title: '规格', dataIndex: 'specText', key: 'specText', width: 150 },
+    { title: '单位', dataIndex: 'unitName', key: 'unitName', width: 80 },
+  ]
+  if (detail.value?.billType === 'CHECK') {
+    base.push(
+      { title: '账面数量', dataIndex: 'bookQty', key: 'bookQty', width: 110, align: 'right' },
+      { title: '实盘数量', dataIndex: 'actualQty', key: 'actualQty', width: 110, align: 'right' },
+      { title: '盈亏', dataIndex: 'diffQty', key: 'diffQty', width: 100, align: 'right' },
+    )
+  } else {
+    base.push(
+      { title: '数量', dataIndex: 'qty', key: 'qty', width: 100, align: 'right' },
+      { title: '基本数量', dataIndex: 'baseQty', key: 'baseQty', width: 100, align: 'right' },
+      { title: '单价', dataIndex: 'price', key: 'price', width: 100, align: 'right' },
+      { title: '金额', dataIndex: 'amount', key: 'amount', width: 110, align: 'right' },
+    )
+  }
+  base.push(
+    { title: '成本单价', dataIndex: 'costPrice', key: 'costPrice', width: 100, align: 'right' },
+    { title: '成本金额', dataIndex: 'costAmount', key: 'costAmount', width: 110, align: 'right' },
+    { title: '备注', dataIndex: 'remark', key: 'remark' },
+  )
+  return base
+})
 
 const formatDateTime = (value) => {
   return value ? dayjs(value).format('YYYY-MM-DD HH:mm:ss') : '-'

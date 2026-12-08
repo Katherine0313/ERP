@@ -94,4 +94,23 @@
         WHERE id = #{id}
     </update>
 
+    <update id="updateCheckResult">
+        UPDATE stock_bill_item
+        SET diff_qty = #{diffQty},
+            cost_price = #{costPrice},
+            cost_amount = #{costAmount}
+        WHERE id = #{id}
+    </update>
+
+    <select id="sumOutQtyBySource" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(i.base_qty), 0)
+        FROM stock_bill_item i
+        INNER JOIN stock_bill b ON b.id = i.bill_id
+        WHERE b.source_type = 'SALES_ORDER'
+          AND b.source_id = #{sourceId}
+          AND b.bill_type = 'SALES_OUT'
+          AND b.status = '1'
+          AND b.is_deleted = '0'
+    </select>
+
 </mapper>

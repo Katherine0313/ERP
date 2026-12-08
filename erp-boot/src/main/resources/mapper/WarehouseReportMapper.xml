@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.WarehouseReportMapper">
+
+    <select id="selectInOut" resultType="com.erp.vo.WarehouseInOutReportVO">
+        SELECT sk.id AS skuId,
+               sk.sku_code AS skuCode,
+               p.name AS productName,
+               COALESCE(SUM(CASE WHEN f.direction = 'IN' THEN f.qty ELSE 0 END), 0) AS inQty,
+               COALESCE(SUM(CASE WHEN f.direction = 'OUT' THEN f.qty ELSE 0 END), 0) AS outQty,
+               COALESCE(s.qty, 0) AS endQty
+        FROM stock_flow f
+        JOIN product_sku sk ON sk.id = f.sku_id
+        JOIN product p ON p.id = sk.product_id
+        LEFT JOIN stock s ON s.depot_id = f.depot_id AND s.sku_id = f.sku_id
+        WHERE f.is_deleted = '0'
+          AND f.depot_id = #{depotId}
+        <if test="start != null">
+            AND f.biz_time &gt;= #{start}
+        </if>
+        <if test="end != null">
+            AND f.biz_time &lt; DATE_ADD(#{end}, INTERVAL 1 DAY)
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (sk.sku_code LIKE CONCAT('%', #{keyword}, '%') OR p.name LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        GROUP BY sk.id, sk.sku_code, p.name, s.qty
+        ORDER BY p.name, sk.sku_code
+    </select>
+
+</mapper>

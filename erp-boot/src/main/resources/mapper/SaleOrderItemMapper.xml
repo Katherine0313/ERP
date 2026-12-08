@@ -20,9 +20,18 @@
                include_tax AS includeTax,
                tax_amount AS taxAmount,
                tax_total_amount AS taxTotalAmount,
-               remark
-        FROM sales_order_item
-        WHERE order_id = #{orderId} AND is_deleted = '0'
+               remark,
+               (SELECT COALESCE(SUM(bi.base_qty), 0)
+                  FROM stock_bill_item bi
+                  INNER JOIN stock_bill bill ON bill.id = bi.bill_id
+                 WHERE bill.source_type = 'SALES_ORDER'
+                   AND bill.source_id = #{orderId}
+                   AND bill.bill_type = 'SALES_OUT'
+                   AND bill.status = '1'
+                   AND bill.is_deleted = '0'
+                   AND bi.sku_id = oi.sku_id) AS outBaseQty
+        FROM sales_order_item oi
+        WHERE oi.order_id = #{orderId} AND oi.is_deleted = '0'
         ORDER BY line_no, id
     </select>
 

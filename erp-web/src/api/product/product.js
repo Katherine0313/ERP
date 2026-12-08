@@ -83,20 +83,6 @@ export function batchEditProduct(ids, data) {
 }
 
 /**
- * 批量修正库存
- */
-export function batchUpdateStock(ids, quantity) {
-    return request.put(`/api/admin/product/batch-stock?${idsQuery(ids, { quantity })}`)
-}
-
-/**
- * 批量修正成本
- */
-export function batchUpdateCost(ids, cost) {
-    return request.put(`/api/admin/product/batch-cost?${idsQuery(ids, { cost })}`)
-}
-
-/**
  * 导入商品 Excel
  */
 export function importProduct(formData) {

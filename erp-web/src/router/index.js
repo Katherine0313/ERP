@@ -2,8 +2,11 @@ import { createRouter, createWebHistory, RouterView } from 'vue-router'
 import {
   ApiOutlined,
   AppstoreOutlined,
+  BarChartOutlined,
+  CheckCircleOutlined,
   DatabaseOutlined,
   DeploymentUnitOutlined,
+  FileSearchOutlined,
   HomeOutlined,
   IdcardOutlined,
   ImportOutlined,
@@ -13,8 +16,10 @@ import {
   ShopOutlined,
   ShoppingCartOutlined,
   ShoppingOutlined,
+  SwapOutlined,
   SyncOutlined,
   TagsOutlined,
+  WarningOutlined,
   TeamOutlined,
   UserOutlined,
 } from '@ant-design/icons-vue'
@@ -182,6 +187,18 @@ const router = createRouter({
           meta: { title: '仓储管理', icon: DatabaseOutlined, showInMenu: true },
           children: [
             {
+              path: 'stock',
+              name: 'WarehouseStock',
+              meta: { title: '库存查询', icon: AppstoreOutlined, showInMenu: true },
+              component: () => import('@/pages/warehouse/StockList.vue'),
+            },
+            {
+              path: 'stock-flow',
+              name: 'WarehouseStockFlow',
+              meta: { title: '库存流水', icon: FileSearchOutlined, showInMenu: true },
+              component: () => import('@/pages/warehouse/StockFlowList.vue'),
+            },
+            {
               path: 'stock-in',
               name: 'StockIn',
               meta: { title: '入库单', icon: ImportOutlined, showInMenu: true },
@@ -192,6 +209,36 @@ const router = createRouter({
               name: 'StockOut',
               meta: { title: '出库单', icon: ExportOutlined, showInMenu: true },
               component: () => import('@/pages/warehouse/StockOutList.vue'),
+            },
+            {
+              path: 'transfer',
+              name: 'Transfer',
+              meta: { title: '调拨单', icon: SwapOutlined, showInMenu: true },
+              component: () => import('@/pages/warehouse/TransferList.vue'),
+            },
+            {
+              path: 'check',
+              name: 'Check',
+              meta: { title: '盘点单', icon: CheckCircleOutlined, showInMenu: true },
+              component: () => import('@/pages/warehouse/CheckList.vue'),
+            },
+            {
+              path: 'sales-out',
+              name: 'SalesOut',
+              meta: { title: '销售出库单', icon: ExportOutlined, showInMenu: true },
+              component: () => import('@/pages/warehouse/SalesOutList.vue'),
+            },
+            {
+              path: 'warning',
+              name: 'StockWarning',
+              meta: { title: '库存预警', icon: WarningOutlined, showInMenu: true },
+              component: () => import('@/pages/warehouse/StockWarning.vue'),
+            },
+            {
+              path: 'report',
+              name: 'WarehouseReport',
+              meta: { title: '出入库汇总', icon: BarChartOutlined, showInMenu: true },
+              component: () => import('@/pages/warehouse/InOutReport.vue'),
             },
           ],
         }

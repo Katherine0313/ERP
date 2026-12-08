@@ -132,6 +132,13 @@
             </template>
           </a-table>
         </template>
+
+        <div class="detail-actions">
+          <a-button v-if="detail.status === '1'" type="primary" @click="onCreateOutBound">
+            生成出库单
+          </a-button>
+          <a-button @click="close">关闭</a-button>
+        </div>
       </template>
       <a-empty v-else description="暂无数据" />
     </a-spin>
@@ -140,6 +147,7 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import dayjs from 'dayjs'
 import { getSaleOrder } from '@/api/sale/order.js'
 import { ORDER_STATUS, PAY_TYPE, RETURN_SOURCE_TYPE, RETURN_STATUS } from '@/utils/dict.js'
@@ -233,6 +241,12 @@ const payTypeText = (value) => {
 const close = () => {
     emit('update:visible', false)
 }
+
+const router = useRouter()
+const onCreateOutBound = () => {
+    close()
+    router.push({ name: 'SalesOut', query: { sourceId: props.orderId } })
+}
 </script>
 
 <style scoped>
@@ -272,6 +286,13 @@ const close = () => {
 .section-title {
   margin: 16px 0 8px;
   font-weight: 600;
+}
+
+.detail-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
 }
 
 .return-summary {

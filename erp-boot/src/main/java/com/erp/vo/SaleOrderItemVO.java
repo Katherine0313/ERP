@@ -25,5 +25,7 @@ public class SaleOrderItemVO {
     private String includeTax;
     private BigDecimal taxAmount;
     private BigDecimal taxTotalAmount;
+    /** 已审核销售出库单累计出库数量（基本单位） */
+    private BigDecimal outBaseQty;
     private String remark;
 }

@@ -24,6 +24,8 @@ public class SaleOrder {
     private String status;
     /** 0未执行 1部分执行 2全部执行 */
     private String executeStatus;
+    /** 0未出库 3部分出库 2全部出库 */
+    private String outStatus;
     private BigDecimal totalQty;
     private BigDecimal totalAmount;
     private BigDecimal discountRate;

@@ -32,8 +32,6 @@
           <a-button @click="onBatchEnable">启用</a-button>
           <a-button @click="onBatchDisable">禁用</a-button>
           <a-button @click="onBatchEdit">批量编辑</a-button>
-          <a-button @click="onBatchStock">修正库存</a-button>
-          <a-button @click="onBatchCost">修正成本</a-button>
           <a-popover trigger="click" placement="bottomRight">
             <template #content>
               <div class="column-setting">
@@ -55,8 +53,6 @@
     <ProductImportModal v-model:visible="importVisible" @imported="onImported" />
     <ProductBatchEditModal v-model:visible="batchEditVisible" :ids="selectedRowKeys" :category-tree="categoryTree"
                            @saved="onBatchSaved" />
-    <ProductBatchNumberModal v-model:visible="numberModalVisible" :ids="selectedRowKeys" :mode="numberMode"
-                             @saved="onBatchSaved" />
 
     <!-- 商品列表 -->
     <a-table class="title" :dataSource="data" :columns="columns" :loading="loading" :pagination="pagination"
@@ -108,7 +104,6 @@ import { formatAmount, formatQuantity } from '@/utils/number.js'
 import ProductInfoModal from './modules/ProductInfoModal.vue'
 import ProductImportModal from './modules/ProductImportModal.vue'
 import ProductBatchEditModal from './modules/ProductBatchEditModal.vue'
-import ProductBatchNumberModal from './modules/ProductBatchNumberModal.vue'
 
 // 类目树
 const categoryTree = ref([])
@@ -326,8 +321,6 @@ const onSaved = () => {
 // ====================== 批量操作 =====================
 const importVisible = ref(false)
 const batchEditVisible = ref(false)
-const numberModalVisible = ref(false)
-const numberMode = ref('stock')
 const requireSelection = () => {
   if (selectedRowKeys.value.length === 0) {
     message.warning('请先选择商品')
@@ -367,16 +360,6 @@ const onBatchDisable = () => {
 }
 const onBatchEdit = () => {
   if (requireSelection()) batchEditVisible.value = true
-}
-const onBatchStock = () => {
-  if (!requireSelection()) return
-  numberMode.value = 'stock'
-  numberModalVisible.value = true
-}
-const onBatchCost = () => {
-  if (!requireSelection()) return
-  numberMode.value = 'cost'
-  numberModalVisible.value = true
 }
 const onImported = () => {
   onBatchSaved()

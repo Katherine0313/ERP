@@ -37,8 +37,9 @@ public class StockServiceImpl implements StockService {
             "OPENING", "ADJUST",
             "PURCHASE_IN", "PURCHASE_IN_REVERSE", "OTHER_IN", "OTHER_IN_REVERSE",
             "OTHER_OUT", "OTHER_OUT_REVERSE",
-            "TRANSFER_OUT", "TRANSFER_IN", "CHECK",
-            "SALES_OUT", "SALES_RETURN");
+            "TRANSFER_OUT", "TRANSFER_IN", "TRANSFER_OUT_REVERSE", "TRANSFER_IN_REVERSE",
+            "CHECK", "CHECK_REVERSE",
+            "SALES_OUT", "SALES_OUT_REVERSE", "SALES_RETURN");
 
     @Resource
     private StockMapper stockMapper;

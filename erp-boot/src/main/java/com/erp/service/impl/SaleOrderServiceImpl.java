@@ -24,6 +24,7 @@ import com.erp.mapper.SaleOrderFeeMapper;
 import com.erp.mapper.SaleOrderItemMapper;
 import com.erp.mapper.SaleOrderMapper;
 import com.erp.mapper.SaleReturnMapper;
+import com.erp.mapper.StockBillItemMapper;
 import com.erp.service.PriceService;
 import com.erp.service.SaleOrderService;
 import com.erp.vo.ProductSkuAttributeVO;
@@ -77,6 +78,8 @@ public class SaleOrderServiceImpl implements SaleOrderService {
     @Resource
     private ProductSkuAttributeRelMapper productSkuAttributeRelMapper;
     @Resource
+    private StockBillItemMapper stockBillItemMapper;
+    @Resource
     private PriceService priceService;
 
     @Override
@@ -115,6 +118,9 @@ public class SaleOrderServiceImpl implements SaleOrderService {
         vo.setBizDate(order.getBizDate());
         vo.setStatus(order.getStatus());
         vo.setExecuteStatus(order.getExecuteStatus());
+        vo.setOutStatus(order.getOutStatus());
+        BigDecimal outQty = stockBillItemMapper.sumOutQtyBySource(id);
+        vo.setOutQty(outQty == null ? BigDecimal.ZERO : outQty);
         vo.setTotalQty(order.getTotalQty());
         vo.setTotalAmount(order.getTotalAmount());
         vo.setTaxAmount(order.getTaxAmount());
@@ -225,6 +231,9 @@ public class SaleOrderServiceImpl implements SaleOrderService {
         if (!"0".equals(existing.getExecuteStatus())) {
             throw badRequest("订单已执行，不能反审核");
         }
+        if (existing.getOutStatus() != null && !"0".equals(existing.getOutStatus())) {
+            throw badRequest("订单已出库，请先反审核销售出库单");
+        }
         if (saleOrderMapper.updateStatus(id, "1", "0", currentUserId(), LocalDateTime.now()) == 0) {
             throw conflict("订单状态已变更，请刷新后重试");
         }
@@ -238,6 +247,9 @@ public class SaleOrderServiceImpl implements SaleOrderService {
         }
         if ("1".equals(existing.getStatus()) && !"0".equals(existing.getExecuteStatus())) {
             throw badRequest("订单已执行，不能作废");
+        }
+        if (existing.getOutStatus() != null && !"0".equals(existing.getOutStatus())) {
+            throw badRequest("订单已出库，不能作废");
         }
         if (saleOrderMapper.updateStatus(id, existing.getStatus(), "2",
                 currentUserId(), LocalDateTime.now()) == 0) {

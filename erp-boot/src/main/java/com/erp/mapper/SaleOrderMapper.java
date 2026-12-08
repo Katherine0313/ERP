@@ -34,6 +34,8 @@ public interface SaleOrderMapper {
                      @Param("updatedBy") Long updatedBy,
                      @Param("updateTime") LocalDateTime updateTime);
 
+    int updateOutStatus(@Param("id") Long id, @Param("outStatus") String outStatus);
+
     int softDelete(@Param("id") Long id,
                    @Param("deletedToken") String deletedToken,
                    @Param("updatedBy") Long updatedBy,

@@ -22,6 +22,10 @@ public class SaleOrderListVO {
     private LocalDateTime bizDate;
     private String status;
     private String executeStatus;
+    /** 0未出库 3部分出库 2全部出库 */
+    private String outStatus;
+    /** 已审核销售出库单累计出库数量（基本单位） */
+    private BigDecimal outQty;
     private BigDecimal totalQty;
     private BigDecimal totalAmount;
     private BigDecimal taxAmount;

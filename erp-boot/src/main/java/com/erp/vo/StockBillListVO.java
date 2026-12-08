@@ -15,6 +15,9 @@ public class StockBillListVO {
     private LocalDateTime bizDate;
     private Long depotId;
     private String depotName;
+    private Long toDepotId;
+    private String toDepotName;
+    private String sourceNo;
     private String partnerName;
     private BigDecimal totalQty;
     private BigDecimal totalAmount;

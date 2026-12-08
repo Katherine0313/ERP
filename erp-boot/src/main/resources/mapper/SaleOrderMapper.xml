@@ -14,6 +14,7 @@
         <result column="biz_date" property="bizDate"/>
         <result column="status" property="status"/>
         <result column="execute_status" property="executeStatus"/>
+        <result column="out_status" property="outStatus"/>
         <result column="total_qty" property="totalQty"/>
         <result column="total_amount" property="totalAmount"/>
         <result column="discount_rate" property="discountRate"/>
@@ -36,7 +37,7 @@
 
     <sql id="BaseColumns">
         id, order_no, customer_id, customer_name, channel, channel_order_no, saler_id, saler_name, biz_date,
-        status, execute_status, total_qty, total_amount, discount_rate, discount_amount,
+        status, execute_status, out_status, total_qty, total_amount, discount_rate, discount_amount,
         tax_amount, total_tax_amount, final_amount, received_amount, deposit_amount,
         debt_amount, pay_type, remark, is_deleted, deleted_token,
         created_by, updated_by, create_time, update_time
@@ -85,6 +86,7 @@
                o.biz_date AS bizDate,
                o.status,
                o.execute_status AS executeStatus,
+               o.out_status AS outStatus,
                o.total_qty AS totalQty,
                o.total_amount AS totalAmount,
                o.tax_amount AS taxAmount,
@@ -122,13 +124,13 @@
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO sales_order (
             order_no, customer_id, customer_name, channel, channel_order_no, saler_id, saler_name, biz_date,
-            status, execute_status, total_qty, total_amount, discount_rate, discount_amount,
+            status, execute_status, out_status, total_qty, total_amount, discount_rate, discount_amount,
             tax_amount, total_tax_amount, final_amount, received_amount, deposit_amount,
             debt_amount, pay_type, remark, is_deleted, deleted_token,
             created_by, updated_by, create_time, update_time
         ) VALUES (
             #{orderNo}, #{customerId}, #{customerName}, #{channel}, #{channelOrderNo}, #{salerId}, #{salerName}, #{bizDate},
-            #{status}, #{executeStatus}, #{totalQty}, #{totalAmount}, #{discountRate}, #{discountAmount},
+            #{status}, #{executeStatus}, COALESCE(#{outStatus}, '0'), #{totalQty}, #{totalAmount}, #{discountRate}, #{discountAmount},
             #{taxAmount}, #{totalTaxAmount}, #{finalAmount}, #{receivedAmount}, #{depositAmount},
             #{debtAmount}, #{payType}, #{remark}, '0', '0',
             #{createdBy}, #{updatedBy}, #{createTime}, #{updateTime}
@@ -165,6 +167,12 @@
             updated_by = #{updatedBy},
             update_time = #{updateTime}
         WHERE id = #{id} AND is_deleted = '0' AND status = #{fromStatus}
+    </update>
+
+    <update id="updateOutStatus">
+        UPDATE sales_order
+        SET out_status = #{outStatus}
+        WHERE id = #{id} AND is_deleted = '0'
     </update>
 
     <update id="softDelete">

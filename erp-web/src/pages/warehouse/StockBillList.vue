@@ -39,7 +39,8 @@
     </div>
 
     <StockBillModal v-model:visible="modalVisible" :bill-id="editingId" :bill-type="queryType"
-                    :type-options="typeOptions" :bill-label="billLabel" @saved="onSaved" />
+                    :type-options="typeOptions" :bill-label="billLabel"
+                    :initial-source-id="initialSourceId" @saved="onSaved" />
     <StockBillDetailModal v-model:visible="detailVisible" :bill-id="detailId" :bill-label="billLabel"
                           @changed="loadData" @edit="onDetailEdit" />
 
@@ -92,7 +93,7 @@
   </div>
 </template>
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { SearchOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
 import { message, Modal } from 'ant-design-vue'
@@ -115,6 +116,10 @@ const props = defineProps({
   billLabel: { type: String, default: '单据' },
   // 可选单据类型：超过 1 个时列表上方出现类型筛选，新增时使用当前筛选值
   typeOptions: { type: Array, default: () => [] },
+  // 销售出库单：从订单详情跳转时带入的来源订单 id
+  initialSourceId: { type: [Number, String], default: null },
+  // 带来源订单进入时自动打开新增弹窗
+  autoOpen: { type: Boolean, default: false },
 })
 
 const data = ref([])
@@ -203,21 +208,32 @@ const handleReset = () => {
   handleSearch()
 }
 
-const columns = [
-  { title: '序号', key: 'index', width: 60, align: 'center' },
-  { title: '单号', dataIndex: 'billNo', key: 'billNo', width: 170 },
-  { title: '业务日期', dataIndex: 'bizDate', key: 'bizDate', width: 165 },
-  { title: '仓库', dataIndex: 'depotName', key: 'depotName', width: 130 },
-  { title: '对方单位', dataIndex: 'partnerName', key: 'partnerName', width: 150, ellipsis: true },
-  { title: '总数量', dataIndex: 'totalQty', key: 'totalQty', width: 110, align: 'right' },
-  { title: '总金额', dataIndex: 'totalAmount', key: 'totalAmount', width: 120, align: 'right' },
-  { title: '总成本', dataIndex: 'totalCostAmount', key: 'totalCostAmount', width: 120, align: 'right' },
-  { title: '状态', dataIndex: 'status', key: 'status', width: 90, align: 'center' },
-  { title: '审核时间', dataIndex: 'auditTime', key: 'auditTime', width: 165 },
-  { title: '备注', dataIndex: 'remark', key: 'remark', width: 160, ellipsis: true },
-  { title: '创建时间', dataIndex: 'createTime', key: 'createTime', width: 165 },
-  { title: '操作', key: 'action', width: 230, align: 'center' },
-]
+const columns = computed(() => {
+  const list = [
+    { title: '序号', key: 'index', width: 60, align: 'center' },
+    { title: '单号', dataIndex: 'billNo', key: 'billNo', width: 170 },
+    { title: '业务日期', dataIndex: 'bizDate', key: 'bizDate', width: 165 },
+    { title: '仓库', dataIndex: 'depotName', key: 'depotName', width: 130 },
+  ]
+  if (queryType.value === 'TRANSFER') {
+    list.push({ title: '调入仓', dataIndex: 'toDepotName', key: 'toDepotName', width: 130 })
+  }
+  if (queryType.value === 'SALES_OUT') {
+    list.push({ title: '来源单号', dataIndex: 'sourceNo', key: 'sourceNo', width: 160 })
+  }
+  list.push(
+    { title: '对方单位', dataIndex: 'partnerName', key: 'partnerName', width: 150, ellipsis: true },
+    { title: '总数量', dataIndex: 'totalQty', key: 'totalQty', width: 110, align: 'right' },
+    { title: '总金额', dataIndex: 'totalAmount', key: 'totalAmount', width: 120, align: 'right' },
+    { title: '总成本', dataIndex: 'totalCostAmount', key: 'totalCostAmount', width: 120, align: 'right' },
+    { title: '状态', dataIndex: 'status', key: 'status', width: 90, align: 'center' },
+    { title: '审核时间', dataIndex: 'auditTime', key: 'auditTime', width: 165 },
+    { title: '备注', dataIndex: 'remark', key: 'remark', width: 160, ellipsis: true },
+    { title: '创建时间', dataIndex: 'createTime', key: 'createTime', width: 165 },
+    { title: '操作', key: 'action', width: 230, align: 'center' },
+  )
+  return list
+})
 
 const formatDateTime = (value) => {
   return value ? dayjs(value).format('YYYY-MM-DD HH:mm:ss') : '-'
@@ -318,6 +334,9 @@ const onDelete = (record) => {
 onMounted(() => {
   loadDepotOptions()
   loadData()
+  if (props.autoOpen) {
+    modalVisible.value = true
+  }
 })
 </script>
 <style scoped>

@@ -10,11 +10,9 @@ import java.util.List;
 @EqualsAndHashCode(callSuper = true)
 public class StockBillDetailVO extends StockBillListVO {
 
-    private Long toDepotId;
     private Long auditBy;
     private String sourceType;
     private Long sourceId;
-    private String sourceNo;
     private String clientRequestId;
     private List<StockBillItemVO> items;
 }

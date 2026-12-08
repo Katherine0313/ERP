@@ -24,8 +24,19 @@ public class StockBillSaveDTO {
     /** 仓库 id，为空或 0 走默认仓 */
     private Long depotId;
 
-    /** 调入仓，仅调拨单使用，当前忽略 */
+    /** 调入仓，仅调拨单使用 */
     private Long toDepotId;
+
+    /** 来源类型，销售出库单传 SALES_ORDER */
+    @Size(max = 20, message = "来源类型不能超过20个字符")
+    private String sourceType;
+
+    /** 来源单据 id，销售出库单必填 */
+    private Long sourceId;
+
+    /** 来源单据号快照 */
+    @Size(max = 32, message = "来源单号不能超过32个字符")
+    private String sourceNo;
 
     @Size(max = 128, message = "对方名称不能超过128个字符")
     private String partnerName;

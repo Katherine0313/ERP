@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.WarehouseStockMapper">
+
+    <sql id="StockColumns">
+        s.depot_id AS depotId,
+        d.depot_name AS depotName,
+        s.sku_id AS skuId,
+        sk.sku_code AS skuCode,
+        sk.bar_code AS barCode,
+        s.product_id AS productId,
+        p.name AS productName,
+        u.name AS unitName,
+        COALESCE(s.qty, 0) AS qty,
+        COALESCE(s.amount, 0) AS amount,
+        CASE WHEN COALESCE(s.qty, 0) = 0 THEN 0
+             ELSE COALESCE(s.amount, 0) / s.qty END AS avgCost,
+        s.low_qty AS lowQty,
+        s.high_qty AS highQty
+    </sql>
+
+    <sql id="PageWhere">
+        s.depot_id = #{query.depotId}
+        <if test="query.categoryId != null">
+            AND p.category_id = #{query.categoryId}
+        </if>
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (sk.sku_code LIKE CONCAT('%', #{query.keyword}, '%')
+                 OR sk.bar_code LIKE CONCAT('%', #{query.keyword}, '%')
+                 OR p.name LIKE CONCAT('%', #{query.keyword}, '%'))
+        </if>
+        <if test="query.onlyStock != null and query.onlyStock">
+            AND COALESCE(s.qty, 0) &gt; 0
+        </if>
+        <if test="query.onlyWarning != null and query.onlyWarning">
+            AND ((s.low_qty IS NOT NULL AND s.qty &lt; s.low_qty)
+                 OR (s.high_qty IS NOT NULL AND s.qty &gt; s.high_qty))
+        </if>
+    </sql>
+
+    <select id="selectPage" resultType="com.erp.vo.WarehouseStockVO">
+        SELECT <include refid="StockColumns"/>
+        FROM stock s
+        JOIN product_sku sk ON sk.id = s.sku_id
+        JOIN product p ON p.id = sk.product_id
+        LEFT JOIN basic_depot d ON d.id = s.depot_id
+        LEFT JOIN product_unit u ON u.id = p.unit_id
+        WHERE <include refid="PageWhere"/>
+        ORDER BY p.name, sk.sku_code
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*)
+        FROM stock s
+        JOIN product_sku sk ON sk.id = s.sku_id
+        JOIN product p ON p.id = sk.product_id
+        WHERE <include refid="PageWhere"/>
+    </select>
+
+    <select id="selectSummary" resultType="com.erp.vo.WarehouseStockSummaryVO">
+        SELECT p.id AS productId,
+               p.name AS productName,
+               COALESCE(SUM(s.qty), 0) AS qty,
+               COALESCE(SUM(s.amount), 0) AS amount,
+               CASE WHEN COALESCE(SUM(s.qty), 0) = 0 THEN 0
+                    ELSE COALESCE(SUM(s.amount), 0) / SUM(s.qty) END AS avgCost
+        FROM stock s
+        JOIN product_sku sk ON sk.id = s.sku_id
+        JOIN product p ON p.id = sk.product_id
+        GROUP BY p.id, p.name
+        ORDER BY p.name
+    </select>
+
+    <select id="selectWarning" resultType="com.erp.vo.WarehouseWarningVO">
+        SELECT s.depot_id AS depotId,
+               d.depot_name AS depotName,
+               s.sku_id AS skuId,
+               sk.sku_code AS skuCode,
+               p.name AS productName,
+               COALESCE(s.qty, 0) AS qty,
+               s.low_qty AS lowQty,
+               s.high_qty AS highQty,
+               CASE WHEN s.low_qty IS NOT NULL AND s.qty &lt; s.low_qty THEN 'LOW'
+                    ELSE 'HIGH' END AS level
+        FROM stock s
+        JOIN product_sku sk ON sk.id = s.sku_id
+        JOIN product p ON p.id = sk.product_id
+        LEFT JOIN basic_depot d ON d.id = s.depot_id
+        WHERE (s.low_qty IS NOT NULL AND s.qty &lt; s.low_qty)
+           OR (s.high_qty IS NOT NULL AND s.qty &gt; s.high_qty)
+        ORDER BY s.depot_id, p.name, sk.sku_code
+    </select>
+
+    <select id="selectSnapshot" resultType="com.erp.vo.WarehouseStockVO">
+        SELECT <include refid="StockColumns"/>
+        FROM stock s
+        JOIN product_sku sk ON sk.id = s.sku_id
+        JOIN product p ON p.id = sk.product_id
+        LEFT JOIN basic_depot d ON d.id = s.depot_id
+        LEFT JOIN product_unit u ON u.id = p.unit_id
+        WHERE s.depot_id = #{depotId} AND COALESCE(s.qty, 0) &gt; 0
+        ORDER BY p.name, sk.sku_code
+    </select>
+
+    <update id="upsertPolicy">
+        UPDATE stock
+        SET low_qty = #{lowQty},
+            high_qty = #{highQty}
+        WHERE depot_id = #{depotId} AND sku_id = #{skuId}
+    </update>
+
+</mapper>

@@ -422,8 +422,6 @@ public class ProductServiceImpl implements ProductService {
             product.setMfrs(mfrs);
             product.setRemark(remark);
             product.setStatus(status == null ? "1" : status);
-            product.setStockQuantity(stock == null ? BigDecimal.ZERO : stock);
-            product.setCostPrice(cost);
             product.setEnableSerialNumber("0");
             product.setEnableBatchNumber("0");
             product.setCreatedBy(null);
@@ -443,12 +441,6 @@ public class ProductServiceImpl implements ProductService {
             existing.setRemark(remark);
             if (status != null) {
                 existing.setStatus(status);
-            }
-            if (stock != null) {
-                existing.setStockQuantity(stock);
-            }
-            if (cost != null) {
-                existing.setCostPrice(cost);
             }
             existing.setUpdatedBy(null);
             existing.setUpdateTime(now);

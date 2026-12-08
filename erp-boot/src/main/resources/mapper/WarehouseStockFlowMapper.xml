@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.WarehouseStockFlowMapper">
+
+    <sql id="FlowWhere">
+        f.is_deleted = '0'
+        AND f.depot_id = #{query.depotId}
+        <if test="query.skuId != null">
+            AND f.sku_id = #{query.skuId}
+        </if>
+        <if test="query.bizType != null and query.bizType != ''">
+            AND f.biz_type = #{query.bizType}
+        </if>
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (f.biz_no LIKE CONCAT('%', #{query.keyword}, '%')
+                 OR sk.sku_code LIKE CONCAT('%', #{query.keyword}, '%')
+                 OR p.name LIKE CONCAT('%', #{query.keyword}, '%'))
+        </if>
+        <if test="query.bizDateStart != null">
+            AND f.biz_time &gt;= #{query.bizDateStart}
+        </if>
+        <if test="query.bizDateEnd != null">
+            AND f.biz_time &lt; DATE_ADD(#{query.bizDateEnd}, INTERVAL 1 DAY)
+        </if>
+    </sql>
+
+    <select id="selectFlowPage" resultType="com.erp.vo.WarehouseStockFlowVO">
+        SELECT f.id,
+               f.biz_type AS bizType,
+               f.biz_id AS bizId,
+               f.biz_no AS bizNo,
+               f.direction,
+               f.depot_id AS depotId,
+               d.depot_name AS depotName,
+               f.sku_id AS skuId,
+               sk.sku_code AS skuCode,
+               p.name AS productName,
+               f.qty,
+               f.price,
+               f.amount,
+               f.cost_price AS costPrice,
+               f.cost_amount AS costAmount,
+               f.stock_qty_after AS stockQtyAfter,
+               f.stock_amount_after AS stockAmountAfter,
+               f.biz_time AS bizTime,
+               f.remark
+        FROM stock_flow f
+        LEFT JOIN product_sku sk ON sk.id = f.sku_id
+        LEFT JOIN product p ON p.id = sk.product_id
+        LEFT JOIN basic_depot d ON d.id = f.depot_id
+        WHERE <include refid="FlowWhere"/>
+        ORDER BY f.biz_time DESC, f.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countFlowPage" resultType="long">
+        SELECT COUNT(*)
+        FROM stock_flow f
+        LEFT JOIN product_sku sk ON sk.id = f.sku_id
+        LEFT JOIN product p ON p.id = sk.product_id
+        WHERE <include refid="FlowWhere"/>
+    </select>
+
+</mapper>

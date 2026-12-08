@@ -66,6 +66,9 @@
                b.biz_date AS bizDate,
                b.depot_id AS depotId,
                d.depot_name AS depotName,
+               b.to_depot_id AS toDepotId,
+               d2.depot_name AS toDepotName,
+               b.source_no AS sourceNo,
                b.partner_name AS partnerName,
                b.total_qty AS totalQty,
                b.total_amount AS totalAmount,
@@ -76,6 +79,7 @@
                b.create_time AS createTime
         FROM stock_bill b
         LEFT JOIN basic_depot d ON d.id = b.depot_id
+        LEFT JOIN basic_depot d2 ON d2.id = b.to_depot_id
         WHERE <include refid="PageWhere"/>
         ORDER BY b.id DESC
         LIMIT #{offset}, #{size}
@@ -127,6 +131,10 @@
         UPDATE stock_bill
         SET biz_date = #{bizDate},
             depot_id = #{depotId},
+            to_depot_id = #{toDepotId},
+            source_type = #{sourceType},
+            source_id = #{sourceId},
+            source_no = #{sourceNo},
             partner_name = #{partnerName},
             total_qty = #{totalQty},
             total_amount = #{totalAmount},

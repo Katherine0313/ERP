@@ -12,8 +12,14 @@
         c.name AS categoryName,
         p.unit_id AS unitId,
         u.name AS unitName,
-        p.stock_quantity AS stockQuantity,
-        p.cost_price AS costPrice,
+        (SELECT COALESCE(SUM(st.qty), 0) FROM stock st
+          JOIN product_sku ps ON ps.id = st.sku_id
+         WHERE ps.product_id = p.id) AS stockQuantity,
+        (SELECT CASE WHEN COALESCE(SUM(st.qty), 0) = 0 THEN 0
+                     ELSE COALESCE(SUM(st.amount), 0) / SUM(st.qty) END
+           FROM stock st
+           JOIN product_sku ps ON ps.id = st.sku_id
+          WHERE ps.product_id = p.id) AS costPrice,
         (SELECT COUNT(*) FROM product_sku s
           WHERE s.product_id = p.id AND s.is_deleted = '0') AS skuCount,
         (SELECT pr.price FROM product_price pr
@@ -118,7 +124,7 @@
             is_deleted, deleted_token, created_by, updated_by, create_time, update_time
         ) VALUES (
             #{productNo}, #{categoryId}, #{name}, #{mfrs}, #{brand}, #{mnemonic}, #{unitId},
-            #{expiryNum}, #{weight}, COALESCE(#{stockQuantity}, 0), #{costPrice}, #{imgName}, #{remark}, #{status},
+            #{expiryNum}, #{weight}, 0, NULL, #{imgName}, #{remark}, #{status},
             #{enableSerialNumber}, #{enableBatchNumber},
             '0', '0', #{createdBy}, #{updatedBy}, #{createTime}, #{updateTime}
         )
@@ -135,8 +141,6 @@
             unit_id = #{unitId},
             expiry_num = #{expiryNum},
             weight = #{weight},
-            stock_quantity = COALESCE(#{stockQuantity}, 0),
-            cost_price = #{costPrice},
             img_name = #{imgName},
             remark = #{remark},
             status = #{status},
@@ -190,9 +194,9 @@
         <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
     </update>
 
+    <!-- 库存/成本已由仓储库存模块统一维护，以下两个入口保留签名但不再写 product 表 -->
     <update id="batchUpdateStock">
         UPDATE product SET
-            stock_quantity = #{quantity},
             updated_by = #{updatedBy},
             update_time = #{updateTime}
         WHERE is_deleted = '0' AND id IN
@@ -201,7 +205,6 @@
 
     <update id="batchUpdateCost">
         UPDATE product SET
-            cost_price = #{cost},
             updated_by = #{updatedBy},
             update_time = #{updateTime}
         WHERE is_deleted = '0' AND id IN

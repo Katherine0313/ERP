@@ -1,5 +1,6 @@
 package com.erp.controller;
 
+import com.erp.common.exception.BusinessException;
 import com.erp.common.result.PageResult;
 import com.erp.common.result.Result;
 import com.erp.dto.ProductBatchEditDTO;
@@ -17,6 +18,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.annotation.Resource;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -78,18 +80,16 @@ public class ProductController {
         return Result.success();
     }
 
-    @Operation(summary = "批量修正库存")
+    @Operation(summary = "批量修正库存（已停用，改走仓储管理-库存调整）")
     @PutMapping("/batch-stock")
     public Result<Void> batchStock(@RequestParam List<Long> ids, @RequestParam BigDecimal quantity) {
-        productService.batchUpdateStock(ids, quantity);
-        return Result.success();
+        throw new BusinessException(HttpStatus.BAD_REQUEST, "库存只能由仓储管理模块修改，请使用库存调整");
     }
 
-    @Operation(summary = "批量修正成本")
+    @Operation(summary = "批量修正成本（已停用，成本由库存移动加权计算）")
     @PutMapping("/batch-cost")
     public Result<Void> batchCost(@RequestParam List<Long> ids, @RequestParam BigDecimal cost) {
-        productService.batchUpdateCost(ids, cost);
-        return Result.success();
+        throw new BusinessException(HttpStatus.BAD_REQUEST, "成本由库存移动加权自动计算，不再手工修正");
     }
 
     @Operation(summary = "导入商品 Excel")
