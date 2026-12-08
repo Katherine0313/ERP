@@ -250,42 +250,36 @@ const columns = [
     dataIndex: 'totalQty',
     key: 'totalQty',
     width: 90,
-    align: 'right'
   },
   {
     title: '商品合计',
     dataIndex: 'totalAmount',
     key: 'totalAmount',
     width: 110,
-    align: 'right'
   },
   {
     title: '优惠',
     dataIndex: 'discountAmount',
     key: 'discountAmount',
     width: 100,
-    align: 'right'
   },
   {
     title: '应收',
     dataIndex: 'receivableAmount',
     key: 'receivableAmount',
     width: 110,
-    align: 'right'
   },
   {
     title: '实收',
     dataIndex: 'paidAmount',
     key: 'paidAmount',
     width: 110,
-    align: 'right'
   },
   {
     title: '找零',
     dataIndex: 'changeAmount',
     key: 'changeAmount',
     width: 90,
-    align: 'right'
   },
   {
     title: '状态',

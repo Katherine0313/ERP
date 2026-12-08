@@ -239,28 +239,24 @@ const columns = [
     dataIndex: 'totalQty',
     key: 'totalQty',
     width: 90,
-    align: 'right'
   },
   {
     title: '应退',
     dataIndex: 'totalAmount',
     key: 'totalAmount',
     width: 110,
-    align: 'right'
   },
   {
     title: '优惠冲减',
     dataIndex: 'discountAmount',
     key: 'discountAmount',
     width: 110,
-    align: 'right'
   },
   {
     title: '实退',
     dataIndex: 'refundAmount',
     key: 'refundAmount',
     width: 110,
-    align: 'right'
   },
   {
     title: '状态',

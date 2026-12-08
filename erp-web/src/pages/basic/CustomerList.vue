@@ -260,14 +260,12 @@ const allColumns = [
     dataIndex: 'beginNeedGet',
     key: 'beginNeedGet',
     width: 120,
-    align: 'right'
   },
   {
     title: '税率',
     dataIndex: 'taxRate',
     key: 'taxRate',
     width: 90,
-    align: 'right'
   },
   {
     title: '排序',

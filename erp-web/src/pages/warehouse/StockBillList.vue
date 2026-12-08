@@ -223,9 +223,9 @@ const columns = computed(() => {
   }
   list.push(
     { title: '对方单位', dataIndex: 'partnerName', key: 'partnerName', width: 150, ellipsis: true },
-    { title: '总数量', dataIndex: 'totalQty', key: 'totalQty', width: 110, align: 'right' },
-    { title: '总金额', dataIndex: 'totalAmount', key: 'totalAmount', width: 120, align: 'right' },
-    { title: '总成本', dataIndex: 'totalCostAmount', key: 'totalCostAmount', width: 120, align: 'right' },
+    { title: '总数量', dataIndex: 'totalQty', key: 'totalQty', width: 110 },
+    { title: '总金额', dataIndex: 'totalAmount', key: 'totalAmount', width: 120 },
+    { title: '总成本', dataIndex: 'totalCostAmount', key: 'totalCostAmount', width: 120 },
     { title: '状态', dataIndex: 'status', key: 'status', width: 90, align: 'center' },
     { title: '审核时间', dataIndex: 'auditTime', key: 'auditTime', width: 165 },
     { title: '备注', dataIndex: 'remark', key: 'remark', width: 160, ellipsis: true },

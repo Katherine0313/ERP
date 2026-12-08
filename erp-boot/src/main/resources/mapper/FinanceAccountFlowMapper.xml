@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.FinanceAccountFlowMapper">
+
+    <resultMap id="FinanceAccountFlowMap" type="com.erp.entity.FinanceAccountFlow">
+        <id column="id" property="id"/>
+        <result column="account_id" property="accountId"/>
+        <result column="bill_entry_id" property="billEntryId"/>
+        <result column="source_type" property="sourceType"/>
+        <result column="source_id" property="sourceId"/>
+        <result column="source_no" property="sourceNo"/>
+        <result column="direction" property="direction"/>
+        <result column="amount" property="amount"/>
+        <result column="balance_before" property="balanceBefore"/>
+        <result column="balance_after" property="balanceAfter"/>
+        <result column="flow_kind" property="flowKind"/>
+        <result column="reversed_flow_id" property="reversedFlowId"/>
+        <result column="occurred_at" property="occurredAt"/>
+        <result column="remark" property="remark"/>
+        <result column="created_by" property="createdBy"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, account_id, bill_entry_id, source_type, source_id, source_no, direction, amount,
+        balance_before, balance_after, flow_kind, reversed_flow_id, occurred_at, remark,
+        created_by, create_time
+    </sql>
+
+    <sql id="PageWhere">
+        1 = 1
+        <if test="query.accountId != null">AND f.account_id = #{query.accountId}</if>
+        <if test="query.sourceType != null and query.sourceType != ''">
+            AND f.source_type = #{query.sourceType}
+        </if>
+        <if test="query.sourceId != null">AND f.source_id = #{query.sourceId}</if>
+        <if test="query.direction != null and query.direction != ''">
+            AND f.direction = #{query.direction}
+        </if>
+        <if test="query.flowKind != null and query.flowKind != ''">
+            AND f.flow_kind = #{query.flowKind}
+        </if>
+        <if test="query.occurredStart != null">AND f.occurred_at &gt;= #{query.occurredStart}</if>
+        <if test="query.occurredEnd != null">AND f.occurred_at &lt;= #{query.occurredEnd}</if>
+    </sql>
+
+    <select id="selectPage" resultType="com.erp.vo.FinanceAccountFlowVO">
+        SELECT f.id, f.account_id AS accountId, a.account_name AS accountName,
+               f.bill_entry_id AS billEntryId, e.bill_id AS billId, b.bill_no AS billNo,
+               f.source_type AS sourceType, f.source_id AS sourceId, f.source_no AS sourceNo,
+               f.direction, f.amount, f.balance_before AS balanceBefore,
+               f.balance_after AS balanceAfter, f.flow_kind AS flowKind,
+               f.reversed_flow_id AS reversedFlowId, f.occurred_at AS occurredAt,
+               f.remark, f.created_by AS createdBy, f.create_time AS createTime
+        FROM finance_account_flow f
+        LEFT JOIN finance_account a ON a.id = f.account_id
+        LEFT JOIN finance_bill_entry e ON e.id = f.bill_entry_id
+        LEFT JOIN finance_bill b ON b.id = e.bill_id
+        WHERE <include refid="PageWhere"/>
+        ORDER BY f.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*) FROM finance_account_flow f WHERE <include refid="PageWhere"/>
+    </select>
+
+    <select id="selectById" resultMap="FinanceAccountFlowMap">
+        SELECT <include refid="BaseColumns"/> FROM finance_account_flow WHERE id = #{id}
+    </select>
+
+    <select id="selectByReversedFlowId" resultMap="FinanceAccountFlowMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM finance_account_flow WHERE reversed_flow_id = #{reversedFlowId}
+    </select>
+
+    <select id="selectNormalByBillId" resultMap="FinanceAccountFlowMap">
+        SELECT f.id, f.account_id, f.bill_entry_id, f.source_type, f.source_id, f.source_no,
+               f.direction, f.amount, f.balance_before, f.balance_after, f.flow_kind,
+               f.reversed_flow_id, f.occurred_at, f.remark, f.created_by, f.create_time
+        FROM finance_account_flow f
+        INNER JOIN finance_bill_entry e ON e.id = f.bill_entry_id
+        WHERE e.bill_id = #{billId} AND f.source_type = 'FINANCE_BILL' AND f.flow_kind = 'NORMAL'
+        ORDER BY f.account_id, f.id
+    </select>
+
+    <select id="selectDetailByBillId" resultType="com.erp.vo.FinanceAccountFlowVO">
+        SELECT f.id, f.account_id AS accountId, a.account_name AS accountName,
+               f.bill_entry_id AS billEntryId, e.bill_id AS billId, b.bill_no AS billNo,
+               f.source_type AS sourceType, f.source_id AS sourceId, f.source_no AS sourceNo,
+               f.direction, f.amount, f.balance_before AS balanceBefore,
+               f.balance_after AS balanceAfter, f.flow_kind AS flowKind,
+               f.reversed_flow_id AS reversedFlowId, f.occurred_at AS occurredAt,
+               f.remark, f.created_by AS createdBy, f.create_time AS createTime
+        FROM finance_account_flow f
+        LEFT JOIN finance_account a ON a.id = f.account_id
+        INNER JOIN finance_bill_entry e ON e.id = f.bill_entry_id
+        INNER JOIN finance_bill b ON b.id = e.bill_id
+        WHERE e.bill_id = #{billId}
+        ORDER BY f.id
+    </select>
+
+    <insert id="insert" parameterType="com.erp.entity.FinanceAccountFlow"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO finance_account_flow (
+            account_id, bill_entry_id, source_type, source_id, source_no, direction, amount,
+            balance_before, balance_after, flow_kind, reversed_flow_id, occurred_at, remark,
+            created_by, create_time
+        ) VALUES (
+            #{accountId}, #{billEntryId}, #{sourceType}, #{sourceId}, #{sourceNo}, #{direction}, #{amount},
+            #{balanceBefore}, #{balanceAfter}, #{flowKind}, #{reversedFlowId}, #{occurredAt}, #{remark},
+            #{createdBy}, #{createTime}
+        )
+    </insert>
+
+    <select id="selectAccountDiscrepancies" resultType="com.erp.vo.FinanceAccountReconciliationVO">
+        SELECT a.id AS accountId, a.account_name AS accountName, a.balance,
+               a.opening_amount + COALESCE(SUM(
+                   CASE WHEN f.direction = 'IN' THEN f.amount ELSE -f.amount END
+               ), 0) AS calculatedBalance,
+               a.balance - (a.opening_amount + COALESCE(SUM(
+                   CASE WHEN f.direction = 'IN' THEN f.amount ELSE -f.amount END
+               ), 0)) AS difference
+        FROM finance_account a
+        LEFT JOIN finance_account_flow f ON f.account_id = a.id
+        WHERE a.is_deleted = '0'
+        GROUP BY a.id, a.account_name, a.balance, a.opening_amount
+        HAVING a.balance &lt;&gt; calculatedBalance OR a.balance &lt; 0
+        ORDER BY a.id
+    </select>
+</mapper>

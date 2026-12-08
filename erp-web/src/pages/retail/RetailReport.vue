@@ -198,19 +198,16 @@ const trendColumns = computed(() => trendTab.value === 'amount' ? [
   {
     title: '零售额',
     dataIndex: 'retailsAmount',
-    align: 'right',
     customRender: ({ record }) => fmt(record.retailsAmount)
   },
   {
     title: '退货额',
     dataIndex: 'refundsAmount',
-    align: 'right',
     customRender: ({ record }) => fmt(record.refundsAmount)
   },
   {
     title: '净额',
     dataIndex: 'netAmount',
-    align: 'right',
     customRender: ({ record }) => fmt(record.netAmount)
   },
 ] : [
@@ -223,19 +220,16 @@ const trendColumns = computed(() => trendTab.value === 'amount' ? [
   {
     title: '销售件数',
     dataIndex: 'retailsQty',
-    align: 'right',
     customRender: ({ record }) => fmtQty(record.retailsQty)
   },
   {
     title: '退货件数',
     dataIndex: 'refundsQty',
-    align: 'right',
     customRender: ({ record }) => fmtQty(record.refundsQty)
   },
   {
     title: '净件数',
     dataIndex: 'netQty',
-    align: 'right',
     customRender: ({ record }) => fmtQty(record.netQty)
   },
 ])
@@ -249,54 +243,46 @@ const salerColumns = [
   {
     title: '零售单数',
     dataIndex: 'ordersCount',
-    align: 'right',
     width: 90
   },
   {
     title: '零售额',
     dataIndex: 'retailsAmount',
-    align: 'right',
     width: 110,
     customRender: ({ record }) => fmt(record.retailsAmount)
   },
   {
     title: '退货单',
     dataIndex: 'returnsCount',
-    align: 'right',
     width: 90
   },
   {
     title: '退货额',
     dataIndex: 'refundsAmount',
-    align: 'right',
     width: 110,
     customRender: ({ record }) => fmt(record.refundsAmount)
   },
   {
     title: '净额',
     dataIndex: 'netAmount',
-    align: 'right',
     width: 120,
     customRender: ({ record }) => fmt(record.netAmount)
   },
   {
     title: '零售件数',
     dataIndex: 'retailsQty',
-    align: 'right',
     width: 100,
     customRender: ({ record }) => fmtQty(record.retailsQty)
   },
   {
     title: '退货件数',
     dataIndex: 'refundsQty',
-    align: 'right',
     width: 100,
     customRender: ({ record }) => fmtQty(record.refundsQty)
   },
   {
     title: '净件数',
     dataIndex: 'netQty',
-    align: 'right',
     width: 100,
     customRender: ({ record }) => fmtQty(record.netQty)
   },
@@ -313,18 +299,15 @@ const payColumns = computed(() => [{
 }, {
   title: '单数',
   dataIndex: 'count',
-  align: 'right',
   width: 90,
 }, {
   title: byPayTab.value === 'retail' ? '收款金额' : '退款金额',
   dataIndex: 'amount',
-  align: 'right',
   width: 120,
   customRender: ({ record }) => fmt(record.amount),
 }, {
   title: '件数',
   dataIndex: 'qty',
-  align: 'right',
   width: 100,
   customRender: ({ record }) => fmtQty(record.qty),
 }])

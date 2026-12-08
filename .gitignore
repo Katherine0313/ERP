@@ -17,7 +17,22 @@ unpackage/
 **/.env.server
 **/application-dev.yml
 redis-data/
-
+doc/
 # 运行时生成
 upload/
 .uploads/
+logs/
+/jzmq.dll
+/libzmq-*.dll
+
+# 本地环境覆盖（保留 .env.production 和 .env.example）
+**/.env.local
+**/.env.*.local
+
+# 测试报告
+coverage/
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
+desktop.ini

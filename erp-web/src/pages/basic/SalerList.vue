@@ -129,40 +129,32 @@ const columns = [
   {
     title: '序号',
     key: 'index',
-    width: 60,
     align: 'center'
   },
   {
     title: '姓名',
     dataIndex: 'name',
-    key: 'name',
-    width: 160
+    key: 'name'
   },
   {
     title: '手机号',
     dataIndex: 'mobile',
-    key: 'mobile',
-    width: 140
+    key: 'mobile'
   },
   {
     title: '电子邮箱',
     dataIndex: 'email',
-    key: 'email',
-    width: 200
+    key: 'email'
   },
   {
     title: '排序',
     dataIndex: 'sort',
-    key: 'sort',
-    width: 80,
-    align: 'center'
+    key: 'sort'
   },
   {
     title: '状态',
     dataIndex: 'enabled',
     key: 'enabled',
-    width: 90,
-    align: 'center'
   },
   {
     title: '备注',
@@ -173,13 +165,10 @@ const columns = [
     title: '创建时间',
     dataIndex: 'createTime',
     key: 'createTime',
-    width: 170
   },
   {
     title: '操作',
     key: 'action',
-    width: 190,
-    align: 'center'
   },
 ]
 

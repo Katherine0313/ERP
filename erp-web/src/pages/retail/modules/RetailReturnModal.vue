@@ -86,12 +86,12 @@
           { title: '商品', dataIndex: 'productName', width: 200 },
           { title: '规格', dataIndex: 'specText', width: 140 },
           { title: '原单位', dataIndex: 'unitName', width: 90, align: 'center' },
-          { title: '原数量', dataIndex: 'soldQty', width: 80, align: 'right' },
-          { title: '原已退', dataIndex: 'returnedBaseQty', width: 90, align: 'right' },
-          { title: '可退数量', dataIndex: 'returnableQty', width: 100, align: 'right' },
+          { title: '原数量', dataIndex: 'soldQty', width: 80 },
+          { title: '原已退', dataIndex: 'returnedBaseQty', width: 90 },
+          { title: '可退数量', dataIndex: 'returnableQty', width: 100 },
           { title: '退货数量', dataIndex: 'qty', width: 140, align: 'center' },
-          { title: '原净价', dataIndex: 'netPrice', width: 100, align: 'right' },
-          { title: '应退金额', dataIndex: 'amount', width: 110, align: 'right' },
+          { title: '原净价', dataIndex: 'netPrice', width: 100 },
+          { title: '应退金额', dataIndex: 'amount', width: 110 },
         ]" :data-source="rows" row-key="sourceItemId" size="small" :pagination="false" bordered>
           <template #bodyCell="{ column, record }">
             <template v-if="column.dataIndex === 'qty'">
@@ -117,9 +117,9 @@
           { title: '商品', dataIndex: 'productName', width: 220 },
           { title: '规格', dataIndex: 'specText', width: 140 },
           { title: '单位', dataIndex: 'unitName', width: 90, align: 'center' },
-          { title: '零售价', dataIndex: 'unitPrice', width: 110, align: 'right' },
+          { title: '零售价', dataIndex: 'unitPrice', width: 110 },
           { title: '退货数量', dataIndex: 'qty', width: 150, align: 'center' },
-          { title: '应退金额', dataIndex: 'amount', width: 120, align: 'right' },
+          { title: '应退金额', dataIndex: 'amount', width: 120 },
           { title: '操作', key: 'action', width: 80, align: 'center' },
         ]" :data-source="noSourceRows" row-key="skuId" size="small" :pagination="false" bordered>
           <template #bodyCell="{ column, record }">

@@ -287,19 +287,19 @@ const columns = computed(() => {
   ]
   if (isCheck.value) {
     list.push(
-      { title: '账面数量', key: 'bookQty', width: 120, align: 'right' },
-      { title: '实盘数量', key: 'actualQty', width: 130, align: 'right' },
-      { title: '盈亏', key: 'diffQty', width: 110, align: 'right' },
+      { title: '账面数量', key: 'bookQty', width: 120 },
+      { title: '实盘数量', key: 'actualQty', width: 130 },
+      { title: '盈亏', key: 'diffQty', width: 110 },
     )
   } else {
     list.push(
-      { title: '数量', key: 'qty', width: 120, align: 'right' },
-      { title: '单价', key: 'price', width: 130, align: 'right' },
-      { title: '金额', key: 'amount', width: 120, align: 'right' },
+      { title: '数量', key: 'qty', width: 120 },
+      { title: '单价', key: 'price', width: 130 },
+      { title: '金额', key: 'amount', width: 120 },
     )
   }
   if (isOutbound.value) {
-    list.push({ title: '当前库存', key: 'stock', width: 110, align: 'right' })
+    list.push({ title: '当前库存', key: 'stock', width: 110 })
   }
   list.push({ title: '备注', key: 'remark', width: 150 })
   list.push({ title: '操作', key: 'action', width: 70, align: 'center' })

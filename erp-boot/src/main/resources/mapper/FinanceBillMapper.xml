@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.FinanceBillMapper">
+
+    <resultMap id="FinanceBillMap" type="com.erp.entity.FinanceBill">
+        <id column="id" property="id"/>
+        <result column="bill_no" property="billNo"/>
+        <result column="bill_type" property="billType"/>
+        <result column="biz_date" property="bizDate"/>
+        <result column="customer_id" property="customerId"/>
+        <result column="inout_item_id" property="inoutItemId"/>
+        <result column="total_amount" property="totalAmount"/>
+        <result column="status" property="status"/>
+        <result column="source_type" property="sourceType"/>
+        <result column="source_id" property="sourceId"/>
+        <result column="source_key" property="sourceKey"/>
+        <result column="client_request_id" property="clientRequestId"/>
+        <result column="audit_by" property="auditBy"/>
+        <result column="audit_time" property="auditTime"/>
+        <result column="reverse_by" property="reverseBy"/>
+        <result column="reverse_time" property="reverseTime"/>
+        <result column="remark" property="remark"/>
+        <result column="created_by" property="createdBy"/>
+        <result column="updated_by" property="updatedBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="deleteFlag"/>
+        <result column="deleted_token" property="deletedToken"/>
+    </resultMap>
+
+    <sql id="BaseColumns">
+        id, bill_no, bill_type, biz_date, customer_id, inout_item_id, total_amount, status,
+        source_type, source_id, source_key, client_request_id, audit_by, audit_time,
+        reverse_by, reverse_time, remark, created_by, updated_by, create_time, update_time,
+        is_deleted, deleted_token
+    </sql>
+
+    <sql id="PageWhere">
+        b.is_deleted = '0'
+        <if test="query.billType != null and query.billType != ''">
+            AND b.bill_type = #{query.billType}
+        </if>
+        <if test="query.status != null and query.status != ''">
+            AND b.status = #{query.status}
+        </if>
+        <if test="query.customerId != null">
+            AND b.customer_id = #{query.customerId}
+        </if>
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (b.bill_no LIKE CONCAT('%', #{query.keyword}, '%')
+                 OR c.name LIKE CONCAT('%', #{query.keyword}, '%'))
+        </if>
+        <if test="query.bizDateStart != null">
+            AND b.biz_date &gt;= #{query.bizDateStart}
+        </if>
+        <if test="query.bizDateEnd != null">
+            AND b.biz_date &lt; DATE_ADD(#{query.bizDateEnd}, INTERVAL 1 DAY)
+        </if>
+    </sql>
+
+    <select id="selectPage" resultType="com.erp.vo.FinanceBillListVO">
+        SELECT b.id, b.bill_no AS billNo, b.bill_type AS billType, b.biz_date AS bizDate,
+               b.customer_id AS customerId, c.name AS customerName,
+               b.inout_item_id AS inoutItemId, i.item_name AS inoutItemName,
+               b.total_amount AS totalAmount, b.status, b.audit_time AS auditTime,
+               b.reverse_time AS reverseTime, b.remark, b.create_time AS createTime
+        FROM finance_bill b
+        LEFT JOIN basic_customer c ON c.id = b.customer_id
+        LEFT JOIN finance_inout_item i ON i.id = b.inout_item_id
+        WHERE <include refid="PageWhere"/>
+        ORDER BY b.biz_date DESC, b.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*)
+        FROM finance_bill b
+        LEFT JOIN basic_customer c ON c.id = b.customer_id
+        WHERE <include refid="PageWhere"/>
+    </select>
+
+    <select id="selectById" resultMap="FinanceBillMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM finance_bill
+        WHERE id = #{id} AND is_deleted = '0'
+    </select>
+
+    <select id="selectByIdForUpdate" resultMap="FinanceBillMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM finance_bill
+        WHERE id = #{id} AND is_deleted = '0'
+        FOR UPDATE
+    </select>
+
+    <select id="selectByClientRequestId" resultMap="FinanceBillMap">
+        SELECT <include refid="BaseColumns"/>
+        FROM finance_bill
+        WHERE client_request_id = #{clientRequestId}
+        LIMIT 1
+    </select>
+
+    <insert id="insert" parameterType="com.erp.entity.FinanceBill"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO finance_bill (
+            bill_no, bill_type, biz_date, customer_id, inout_item_id, total_amount, status,
+            source_type, source_id, source_key, client_request_id, audit_by, audit_time,
+            reverse_by, reverse_time, remark, created_by, updated_by, create_time, update_time,
+            is_deleted, deleted_token
+        ) VALUES (
+            #{billNo}, #{billType}, #{bizDate}, #{customerId}, #{inoutItemId}, #{totalAmount}, '0',
+            #{sourceType}, #{sourceId}, #{sourceKey}, #{clientRequestId}, NULL, NULL,
+            NULL, NULL, #{remark}, #{createdBy}, #{updatedBy}, #{createTime}, #{updateTime},
+            '0', '0'
+        )
+    </insert>
+
+    <update id="update" parameterType="com.erp.entity.FinanceBill">
+        UPDATE finance_bill
+        SET biz_date = #{bizDate}, customer_id = #{customerId}, inout_item_id = #{inoutItemId},
+            total_amount = #{totalAmount}, source_type = #{sourceType}, source_id = #{sourceId},
+            source_key = #{sourceKey}, remark = #{remark}, updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0' AND status = '0'
+    </update>
+
+    <update id="audit">
+        UPDATE finance_bill
+        SET status = '1', audit_by = #{auditBy}, audit_time = #{auditTime},
+            updated_by = #{updatedBy}, update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0' AND status = '0'
+    </update>
+
+    <update id="reverse">
+        UPDATE finance_bill
+        SET status = '3', reverse_by = #{reverseBy}, reverse_time = #{reverseTime},
+            updated_by = #{updatedBy}, update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0' AND status = '1'
+    </update>
+
+    <update id="voidBill">
+        UPDATE finance_bill
+        SET status = '2', updated_by = #{updatedBy}, update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0' AND status = '0'
+    </update>
+
+    <update id="softDelete">
+        UPDATE finance_bill
+        SET is_deleted = '1', deleted_token = #{deletedToken},
+            updated_by = #{updatedBy}, update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0' AND status = '0'
+    </update>
+</mapper>

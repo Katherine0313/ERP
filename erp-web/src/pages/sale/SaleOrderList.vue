@@ -264,49 +264,42 @@ const columns = [
     dataIndex: 'totalQty',
     key: 'totalQty',
     width: 100,
-    align: 'right'
   },
   {
     title: '不含税金额',
     dataIndex: 'totalAmount',
     key: 'totalAmount',
     width: 120,
-    align: 'right'
   },
   {
     title: '税额',
     dataIndex: 'taxAmount',
     key: 'taxAmount',
     width: 110,
-    align: 'right'
   },
   {
     title: '价税合计',
     dataIndex: 'totalTaxAmount',
     key: 'totalTaxAmount',
     width: 120,
-    align: 'right'
   },
   {
     title: '应收总额',
     dataIndex: 'finalAmount',
     key: 'finalAmount',
     width: 120,
-    align: 'right'
   },
   {
     title: '已收金额',
     dataIndex: 'receivedAmount',
     key: 'receivedAmount',
     width: 110,
-    align: 'right'
   },
   {
     title: '欠款',
     dataIndex: 'debtAmount',
     key: 'debtAmount',
     width: 110,
-    align: 'right'
   },
   {
     title: '状态',

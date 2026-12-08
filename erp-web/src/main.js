@@ -19,4 +19,7 @@ app.use(createPinia())
 app.use(router)
 app.use(Antd) // 全量注册所有 ant-design-vue 组件
 
-app.mount('#app')
+// 初始路由及异步页面准备好后再替换 index.html 中的加载动画
+router.isReady().finally(() => {
+  app.mount('#app')
+})

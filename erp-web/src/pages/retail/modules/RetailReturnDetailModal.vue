@@ -80,14 +80,14 @@ const columns = [
     { title: '商品', dataIndex: 'productName', width: 200 },
     { title: '规格', dataIndex: 'specText', width: 140 },
     { title: '单位', dataIndex: 'unitName', width: 80, align: 'center' },
-    { title: '数量', dataIndex: 'qty', width: 90, align: 'right' },
-    { title: '基本数量', dataIndex: 'baseQty', width: 100, align: 'right' },
-    { title: '原单价', dataIndex: 'price', width: 100, align: 'right' },
-    { title: '行应退', dataIndex: 'amount', width: 100, align: 'right' },
-    { title: '优惠冲减', dataIndex: 'discountAmount', width: 100, align: 'right' },
-    { title: '分摊实退', dataIndex: 'refundAmount', width: 110, align: 'right' },
-    { title: '成本价', dataIndex: 'costPrice', width: 90, align: 'right' },
-    { title: '成本金额', dataIndex: 'costAmount', width: 110, align: 'right' },
+    { title: '数量', dataIndex: 'qty', width: 90 },
+    { title: '基本数量', dataIndex: 'baseQty', width: 100 },
+    { title: '原单价', dataIndex: 'price', width: 100 },
+    { title: '行应退', dataIndex: 'amount', width: 100 },
+    { title: '优惠冲减', dataIndex: 'discountAmount', width: 100 },
+    { title: '分摊实退', dataIndex: 'refundAmount', width: 110 },
+    { title: '成本价', dataIndex: 'costPrice', width: 90 },
+    { title: '成本金额', dataIndex: 'costAmount', width: 110 },
 ]
 
 const fAmt = (v) => (v == null ? '-' : Number(v).toFixed(2))

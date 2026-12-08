@@ -216,42 +216,36 @@ const allColumns = [
     dataIndex: 'purchasePrice',
     key: 'purchasePrice',
     width: 100,
-    align: 'right'
   },
   {
     title: '零售价',
     dataIndex: 'retailPrice',
     key: 'retailPrice',
     width: 100,
-    align: 'right'
   },
   {
     title: '销售价',
     dataIndex: 'salePrice',
     key: 'salePrice',
     width: 100,
-    align: 'right'
   },
   {
     title: '最低售价',
     dataIndex: 'lowPrice',
     key: 'lowPrice',
     width: 100,
-    align: 'right'
   },
   {
     title: '库存数量',
     dataIndex: 'stockQuantity',
     key: 'stockQuantity',
     width: 100,
-    align: 'right'
   },
   {
     title: '成本价',
     dataIndex: 'costPrice',
     key: 'costPrice',
     width: 100,
-    align: 'right'
   },
   {
     title: '状态',

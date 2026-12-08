@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.FinanceNumberMapper">
+
+    <insert id="increaseSequence">
+        INSERT INTO sales_bill_sequence (biz_type, current_value, update_time)
+        VALUES (#{bizType}, 1, #{updateTime})
+        ON DUPLICATE KEY UPDATE
+            current_value = current_value + 1,
+            update_time = VALUES(update_time)
+    </insert>
+
+    <select id="selectSequence" resultType="java.lang.Long">
+        SELECT current_value FROM sales_bill_sequence WHERE biz_type = #{bizType}
+    </select>
+</mapper>

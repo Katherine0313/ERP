@@ -125,21 +125,21 @@ const columns = computed(() => {
   ]
   if (detail.value?.billType === 'CHECK') {
     base.push(
-      { title: '账面数量', dataIndex: 'bookQty', key: 'bookQty', width: 110, align: 'right' },
-      { title: '实盘数量', dataIndex: 'actualQty', key: 'actualQty', width: 110, align: 'right' },
-      { title: '盈亏', dataIndex: 'diffQty', key: 'diffQty', width: 100, align: 'right' },
+      { title: '账面数量', dataIndex: 'bookQty', key: 'bookQty', width: 110 },
+      { title: '实盘数量', dataIndex: 'actualQty', key: 'actualQty', width: 110 },
+      { title: '盈亏', dataIndex: 'diffQty', key: 'diffQty', width: 100 },
     )
   } else {
     base.push(
-      { title: '数量', dataIndex: 'qty', key: 'qty', width: 100, align: 'right' },
-      { title: '基本数量', dataIndex: 'baseQty', key: 'baseQty', width: 100, align: 'right' },
-      { title: '单价', dataIndex: 'price', key: 'price', width: 100, align: 'right' },
-      { title: '金额', dataIndex: 'amount', key: 'amount', width: 110, align: 'right' },
+      { title: '数量', dataIndex: 'qty', key: 'qty', width: 100 },
+      { title: '基本数量', dataIndex: 'baseQty', key: 'baseQty', width: 100 },
+      { title: '单价', dataIndex: 'price', key: 'price', width: 100 },
+      { title: '金额', dataIndex: 'amount', key: 'amount', width: 110 },
     )
   }
   base.push(
-    { title: '成本单价', dataIndex: 'costPrice', key: 'costPrice', width: 100, align: 'right' },
-    { title: '成本金额', dataIndex: 'costAmount', key: 'costAmount', width: 110, align: 'right' },
+    { title: '成本单价', dataIndex: 'costPrice', key: 'costPrice', width: 100 },
+    { title: '成本金额', dataIndex: 'costAmount', key: 'costAmount', width: 110 },
     { title: '备注', dataIndex: 'remark', key: 'remark' },
   )
   return base

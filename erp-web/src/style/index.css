@@ -8,3 +8,8 @@ body {
 .toolbar {
     margin:12px 0;
 }
+/* Ant Design Vue 表格默认居中 */
+.ant-table-thead > tr > th,
+.ant-table-tbody > tr > td {
+    text-align: center;
+}

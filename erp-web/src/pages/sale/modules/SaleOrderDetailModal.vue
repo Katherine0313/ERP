@@ -198,18 +198,18 @@ const columns = [
     { title: '商品', dataIndex: 'productName', key: 'productName', width: 200 },
     { title: '规格', dataIndex: 'specText', key: 'specText', width: 150 },
     { title: '单位', dataIndex: 'unitName', key: 'unitName', width: 90 },
-    { title: '数量', dataIndex: 'qty', key: 'qty', width: 100, align: 'right' },
-    { title: '单价', dataIndex: 'price', key: 'price', width: 110, align: 'right' },
-    { title: '税率', dataIndex: 'taxRate', key: 'taxRate', width: 90, align: 'right' },
-    { title: '金额', dataIndex: 'amount', key: 'amount', width: 110, align: 'right' },
-    { title: '税额', dataIndex: 'taxAmount', key: 'taxAmount', width: 100, align: 'right' },
-    { title: '价税合计', dataIndex: 'taxTotalAmount', key: 'taxTotalAmount', width: 110, align: 'right' },
+    { title: '数量', dataIndex: 'qty', key: 'qty', width: 100 },
+    { title: '单价', dataIndex: 'price', key: 'price', width: 110 },
+    { title: '税率', dataIndex: 'taxRate', key: 'taxRate', width: 90 },
+    { title: '金额', dataIndex: 'amount', key: 'amount', width: 110 },
+    { title: '税额', dataIndex: 'taxAmount', key: 'taxAmount', width: 100 },
+    { title: '价税合计', dataIndex: 'taxTotalAmount', key: 'taxTotalAmount', width: 110 },
     { title: '备注', dataIndex: 'remark', key: 'remark' },
 ]
 
 const feeColumns = [
     { title: '费用类型', dataIndex: 'feeType', key: 'feeType', width: 160 },
-    { title: '金额', dataIndex: 'amount', key: 'amount', width: 160, align: 'right' },
+    { title: '金额', dataIndex: 'amount', key: 'amount', width: 160 },
     { title: '来源', dataIndex: 'source', key: 'source' },
 ]
 
@@ -217,8 +217,8 @@ const returnColumns = [
     { title: '退货单号', dataIndex: 'returnNo', key: 'returnNo', width: 180 },
     { title: '来源', dataIndex: 'sourceType', key: 'sourceType', width: 90, align: 'center' },
     { title: '业务日期', dataIndex: 'bizDate', key: 'bizDate', width: 110, align: 'center' },
-    { title: '退货数量', dataIndex: 'totalQty', key: 'totalQty', width: 100, align: 'right' },
-    { title: '应退合计', dataIndex: 'finalAmount', key: 'finalAmount', width: 120, align: 'right' },
+    { title: '退货数量', dataIndex: 'totalQty', key: 'totalQty', width: 100 },
+    { title: '应退合计', dataIndex: 'finalAmount', key: 'finalAmount', width: 120 },
     { title: '状态', dataIndex: 'status', key: 'status', width: 90, align: 'center' },
 ]
 

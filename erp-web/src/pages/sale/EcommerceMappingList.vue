@@ -161,22 +161,17 @@ const handleReset = () => {
 const columns = [
   {
     title: '序号',
-    key: 'index',
-    width: 60,
-    align: 'center'
+    key: 'index'
   },
   {
     title: '映射类型',
     dataIndex: 'entityType',
-    key: 'entityType',
-    width: 100,
-    align: 'center'
+    key: 'entityType'
   },
   {
     title: '电商侧标识',
     dataIndex: 'sourceKey',
     key: 'sourceKey',
-    width: 220
   },
   {
     title: 'ERP实体',
@@ -187,27 +182,21 @@ const columns = [
     title: 'ERP ID',
     dataIndex: 'erpId',
     key: 'erpId',
-    width: 90,
-    align: 'center'
+    width: 90
   },
   {
     title: '启用',
     dataIndex: 'enabled',
     key: 'enabled',
-    width: 80,
-    align: 'center'
   },
   {
     title: '更新时间',
     dataIndex: 'updateTime',
     key: 'updateTime',
-    width: 165
   },
   {
     title: '操作',
-    key: 'action',
-    width: 140,
-    align: 'center'
+    key: 'action'
   },
 ]
 // 格式化时间戳：ISO → YYYY-MM-DD HH:mm:ss

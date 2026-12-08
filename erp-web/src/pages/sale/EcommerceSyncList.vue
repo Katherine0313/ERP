@@ -382,67 +382,50 @@ const syncColumns = [
   {
     title: '序号',
     key: 'index',
-    width: 60,
-    align: 'center'
   },
   {
     title: '电商订单号',
     dataIndex: 'sourceOrderNo',
     key: 'sourceOrderNo',
-    width: 210
   },
   {
     title: '电商状态',
     dataIndex: 'sourceStatus',
     key: 'sourceStatus',
-    width: 100,
-    align: 'center'
   },
   {
     title: '同步状态',
     dataIndex: 'syncStatus',
     key: 'syncStatus',
-    width: 110,
-    align: 'center'
   },
   {
     title: '最近动作',
     dataIndex: 'lastAction',
-    key: 'lastAction',
-    width: 110,
-    align: 'center'
+    key: 'lastAction'
   },
   {
     title: 'ERP订单ID',
     dataIndex: 'erpOrderId',
-    key: 'erpOrderId',
-    width: 100,
-    align: 'center'
+    key: 'erpOrderId'
   },
   {
     title: '重试次数',
     dataIndex: 'retryCount',
-    key: 'retryCount',
-    width: 90,
-    align: 'center'
+    key: 'retryCount'
   },
   {
     title: '失败原因',
     dataIndex: 'lastError',
     key: 'lastError',
-    ellipsis: true
   },
   {
     title: '更新时间',
     dataIndex: 'updateTime',
     key: 'updateTime',
-    width: 165
   },
   {
     title: '操作',
-    key: 'action',
-    width: 200,
-    align: 'center'
+    key: 'action'
   },
 ]
 

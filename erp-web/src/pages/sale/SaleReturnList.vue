@@ -253,35 +253,30 @@ const columns = [
     dataIndex: 'totalQty',
     key: 'totalQty',
     width: 100,
-    align: 'right'
   },
   {
     title: '价税合计',
     dataIndex: 'totalTaxAmount',
     key: 'totalTaxAmount',
     width: 120,
-    align: 'right'
   },
   {
     title: '优惠',
     dataIndex: 'discountAmount',
     key: 'discountAmount',
     width: 110,
-    align: 'right'
   },
   {
     title: '退还费用',
     dataIndex: 'feeAmount',
     key: 'feeAmount',
     width: 110,
-    align: 'right'
   },
   {
     title: '应退合计',
     dataIndex: 'finalAmount',
     key: 'finalAmount',
     width: 120,
-    align: 'right'
   },
   {
     title: '状态',

@@ -195,19 +195,16 @@ const columns = [
     title: '库存数量',
     dataIndex: 'qty',
     width: 120,
-    align: 'right'
   },
   {
     title: '库存金额',
     dataIndex: 'amount',
     width: 120,
-    align: 'right'
   },
   {
     title: '移动均价',
     dataIndex: 'avgCost',
     width: 120,
-    align: 'right'
   },
   {
     title: '操作',

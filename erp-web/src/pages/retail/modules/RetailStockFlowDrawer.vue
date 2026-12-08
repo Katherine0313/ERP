@@ -49,11 +49,11 @@ const columns = [
     { title: '业务类型', dataIndex: 'bizType', width: 120 },
     { title: '业务单号', dataIndex: 'bizNo', width: 170 },
     { title: '方向', dataIndex: 'direction', width: 80, align: 'center' },
-    { title: '数量', dataIndex: 'qty', width: 110, align: 'right' },
-    { title: '单价', dataIndex: 'price', width: 110, align: 'right' },
-    { title: '金额', dataIndex: 'amount', width: 110, align: 'right' },
-    { title: '结存数量', dataIndex: 'stockQtyAfter', width: 110, align: 'right' },
-    { title: '结存金额', dataIndex: 'stockAmountAfter', width: 110, align: 'right' },
+    { title: '数量', dataIndex: 'qty', width: 110 },
+    { title: '单价', dataIndex: 'price', width: 110 },
+    { title: '金额', dataIndex: 'amount', width: 110 },
+    { title: '结存数量', dataIndex: 'stockQtyAfter', width: 110 },
+    { title: '结存金额', dataIndex: 'stockAmountAfter', width: 110 },
 ]
 
 const load = () => {
