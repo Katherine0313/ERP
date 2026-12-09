@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.FinanceAccountMapper">
+
+    <resultMap id="AccountResultMap" type="com.erp.entity.FinanceAccount">
+        <id property="id" column="id"/>
+        <result property="accountName" column="account_name"/>
+        <result property="accountType" column="account_type"/>
+        <result property="openingAmount" column="opening_amount"/>
+        <result property="balance" column="balance"/>
+        <result property="status" column="status"/>
+        <result property="remark" column="remark"/>
+        <result property="version" column="version"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="updatedBy" column="updated_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="deleteFlag" column="is_deleted"/>
+        <result property="deletedToken" column="deleted_token"/>
+    </resultMap>
+
+    <resultMap id="AccountListVOMap" type="com.erp.vo.FinanceAccountListVO">
+        <id property="id" column="id"/>
+        <result property="accountName" column="account_name"/>
+        <result property="accountType" column="account_type"/>
+        <result property="openingAmount" column="opening_amount"/>
+        <result property="balance" column="balance"/>
+        <result property="status" column="status"/>
+        <result property="remark" column="remark"/>
+        <result property="latestFlowTime" column="latest_flow_time"/>
+    </resultMap>
+
+    <sql id="listColumns">
+        a.id, a.account_name, a.account_type, a.opening_amount, a.balance, a.status, a.remark
+    </sql>
+
+    <sql id="whereClause">
+        <where>
+            a.is_deleted = '0'
+            <if test="query.keyword != null and query.keyword != ''">
+                AND a.account_name LIKE CONCAT('%', #{query.keyword}, '%')
+            </if>
+            <if test="query.accountType != null and query.accountType != ''">
+                AND a.account_type = #{query.accountType}
+            </if>
+            <if test="query.status != null and query.status != ''">
+                AND a.status = #{query.status}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectPage" resultMap="AccountListVOMap">
+        SELECT <include refid="listColumns"/>,
+               (SELECT MAX(f.occurred_at) FROM finance_account_flow f
+                 WHERE f.account_id = a.id) AS latest_flow_time
+        FROM finance_account a
+        <include refid="whereClause"/>
+        ORDER BY a.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*) FROM finance_account a
+        <include refid="whereClause"/>
+    </select>
+
+    <select id="listOptions" resultMap="AccountListVOMap">
+        SELECT <include refid="listColumns"/>, NULL AS latest_flow_time
+        FROM finance_account a
+        <where>
+            a.is_deleted = '0'
+            <if test="accountType != null and accountType != ''">
+                AND a.account_type = #{accountType}
+            </if>
+            <if test="status != null and status != ''">
+                AND a.status = #{status}
+            </if>
+        </where>
+        ORDER BY a.account_name ASC, a.id ASC
+    </select>
+
+    <select id="selectById" resultMap="AccountResultMap">
+        SELECT * FROM finance_account WHERE id = #{id} AND is_deleted = '0'
+    </select>
+
+    <select id="selectByIdForUpdate" resultMap="AccountResultMap">
+        SELECT * FROM finance_account WHERE id = #{id} AND is_deleted = '0' FOR UPDATE
+    </select>
+
+    <select id="countByName" resultType="int">
+        SELECT COUNT(*) FROM finance_account
+        WHERE account_name = #{accountName} AND deleted_token = '0'
+        <if test="excludeId != null">
+            AND id != #{excludeId}
+        </if>
+    </select>
+
+    <insert id="insert" parameterType="com.erp.entity.FinanceAccount" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO finance_account
+        (account_name, account_type, opening_amount, balance, status, remark, version,
+         created_by, updated_by, create_time, update_time, is_deleted, deleted_token)
+        VALUES
+        (#{accountName}, #{accountType}, #{openingAmount}, #{balance}, #{status}, #{remark}, #{version},
+         #{createdBy}, #{updatedBy}, #{createTime}, #{updateTime}, #{deleteFlag}, #{deletedToken})
+    </insert>
+
+    <update id="update" parameterType="com.erp.entity.FinanceAccount">
+        UPDATE finance_account
+        SET account_name = #{accountName},
+            account_type = #{accountType},
+            opening_amount = #{openingAmount},
+            remark = #{remark},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0'
+    </update>
+
+    <update id="updateStatus">
+        UPDATE finance_account
+        SET status = #{status}, updated_by = #{updatedBy}, update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0'
+    </update>
+
+    <update id="softDelete">
+        UPDATE finance_account
+        SET is_deleted = '1', deleted_token = #{deletedToken},
+            updated_by = #{updatedBy}, update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0'
+    </update>
+
+    <select id="countFlow" resultType="int">
+        SELECT COUNT(*) FROM finance_account_flow WHERE account_id = #{id}
+    </select>
+
+    <select id="countEntry" resultType="int">
+        SELECT COUNT(*) FROM finance_bill_entry WHERE account_id = #{id} AND is_deleted = '0'
+    </select>
+
+    <update id="changeBalance">
+        UPDATE finance_account
+        SET balance = CASE WHEN #{direction} = 'IN' THEN balance + #{amount} ELSE balance - #{amount} END,
+            version = version + 1,
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id}
+          AND is_deleted = '0'
+          AND status = '1'
+          AND (#{direction} = 'IN' OR balance &gt;= #{amount})
+    </update>
+</mapper>

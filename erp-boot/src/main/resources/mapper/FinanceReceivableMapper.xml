@@ -1,0 +1,331 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.FinanceReceivableMapper">
+
+    <resultMap id="ReceivableResultMap" type="com.erp.entity.FinanceReceivable">
+        <id property="id" column="id"/>
+        <result property="customerId" column="customer_id"/>
+        <result property="sourceType" column="source_type"/>
+        <result property="sourceId" column="source_id"/>
+        <result property="sourceNo" column="source_no"/>
+        <result property="dataOrigin" column="data_origin"/>
+        <result property="orderAmount" column="order_amount"/>
+        <result property="returnAmount" column="return_amount"/>
+        <result property="receivedAmount" column="received_amount"/>
+        <result property="refundAmount" column="refund_amount"/>
+        <result property="receivableStatus" column="receivable_status"/>
+        <result property="version" column="version"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updatedBy" column="updated_by"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+    <resultMap id="ReceivableVOMap" type="com.erp.vo.FinanceReceivableVO">
+        <id property="id" column="id"/>
+        <result property="customerId" column="customer_id"/>
+        <result property="customerName" column="customer_name"/>
+        <result property="sourceType" column="source_type"/>
+        <result property="sourceId" column="source_id"/>
+        <result property="sourceNo" column="source_no"/>
+        <result property="dataOrigin" column="data_origin"/>
+        <result property="receivableStatus" column="receivable_status"/>
+        <result property="orderAmount" column="order_amount"/>
+        <result property="returnAmount" column="return_amount"/>
+        <result property="receivedAmount" column="received_amount"/>
+        <result property="refundAmount" column="refund_amount"/>
+        <result property="balance" column="balance"/>
+        <result property="bizDate" column="biz_date"/>
+    </resultMap>
+
+    <sql id="balanceExpression">
+        r.order_amount - r.return_amount - r.received_amount + r.refund_amount
+    </sql>
+
+    <sql id="queryWhere">
+        <where>
+            <if test="query.customerId != null">
+                AND r.customer_id = #{query.customerId}
+            </if>
+            <if test="query.sourceNo != null and query.sourceNo != ''">
+                AND r.source_no LIKE CONCAT('%', #{query.sourceNo}, '%')
+            </if>
+            <if test="query.receivableStatus != null and query.receivableStatus != ''">
+                AND r.receivable_status = #{query.receivableStatus}
+            </if>
+            <if test="query.bizDateStart != null">
+                AND r.create_time &gt;= #{query.bizDateStart}
+            </if>
+            <if test="query.bizDateEnd != null">
+                AND r.create_time &lt;= #{query.bizDateEnd}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectPage" resultMap="ReceivableVOMap">
+        SELECT r.id, r.customer_id, c.name AS customer_name, r.source_type, r.source_id, r.source_no,
+               r.data_origin, r.receivable_status, r.order_amount, r.return_amount,
+               r.received_amount, r.refund_amount,
+               (<include refid="balanceExpression"/>) AS balance,
+               r.create_time AS biz_date
+        FROM finance_receivable r
+        LEFT JOIN basic_customer c ON c.id = r.customer_id
+        <include refid="queryWhere"/>
+        ORDER BY r.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*) FROM finance_receivable r
+        <include refid="queryWhere"/>
+    </select>
+
+    <select id="selectBySource" resultMap="ReceivableResultMap">
+        SELECT * FROM finance_receivable WHERE source_type = #{sourceType} AND source_id = #{sourceId}
+    </select>
+
+    <select id="selectBySourceIds" resultMap="ReceivableResultMap">
+        SELECT * FROM finance_receivable
+        WHERE source_type = #{sourceType}
+          AND source_id IN
+          <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <select id="selectBySourceForUpdate" resultMap="ReceivableResultMap">
+        SELECT * FROM finance_receivable WHERE source_type = #{sourceType} AND source_id = #{sourceId} FOR UPDATE
+    </select>
+
+    <select id="selectById" resultMap="ReceivableResultMap">
+        SELECT * FROM finance_receivable WHERE id = #{id}
+    </select>
+
+    <select id="selectByIdForUpdate" resultMap="ReceivableResultMap">
+        SELECT * FROM finance_receivable WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <insert id="insert" parameterType="com.erp.entity.FinanceReceivable" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO finance_receivable
+        (customer_id, source_type, source_id, source_no, data_origin, order_amount, return_amount,
+         received_amount, refund_amount, receivable_status, version, created_by, create_time, updated_by, update_time)
+        VALUES
+        (#{customerId}, #{sourceType}, #{sourceId}, #{sourceNo}, #{dataOrigin}, #{orderAmount}, #{returnAmount},
+         #{receivedAmount}, #{refundAmount}, #{receivableStatus}, #{version}, #{createdBy}, #{createTime}, #{updatedBy}, #{updateTime})
+    </insert>
+
+    <update id="activateAndSetAmounts">
+        UPDATE finance_receivable
+        SET receivable_status = 'ACTIVE', order_amount = #{orderAmount}, return_amount = 0,
+            received_amount = 0, refund_amount = 0, source_no = #{sourceNo}, customer_id = #{customerId},
+            version = version + 1, updated_by = #{updatedBy}, update_time = #{updateTime}
+        WHERE id = #{id} AND receivable_status = 'CANCELLED' AND data_origin = 'NORMAL'
+    </update>
+
+    <update id="updateActiveAmounts">
+        UPDATE finance_receivable
+        SET order_amount = #{orderAmount}, source_no = #{sourceNo}, customer_id = #{customerId},
+            version = version + 1, updated_by = #{updatedBy}, update_time = #{updateTime}
+        WHERE id = #{id} AND receivable_status = 'ACTIVE'
+    </update>
+
+    <update id="cancel">
+        UPDATE finance_receivable
+        SET receivable_status = 'CANCELLED', updated_by = #{updatedBy}, update_time = #{updateTime}
+        WHERE source_type = #{sourceType} AND source_id = #{sourceId} AND receivable_status = 'ACTIVE'
+    </update>
+
+    <update id="applyReceipt">
+        UPDATE finance_receivable
+        SET received_amount = received_amount + #{amount}, version = version + 1,
+            updated_by = #{updatedBy}, update_time = #{updateTime}
+        WHERE id = #{id} AND receivable_status = 'ACTIVE'
+          AND received_amount + #{amount} &lt;= order_amount - return_amount + refund_amount
+    </update>
+
+    <update id="applyRefund">
+        UPDATE finance_receivable
+        SET refund_amount = refund_amount + #{amount}, version = version + 1,
+            updated_by = #{updatedBy}, update_time = #{updateTime}
+        WHERE id = #{id} AND receivable_status = 'ACTIVE'
+          AND refund_amount + #{amount} &lt;= received_amount - order_amount + return_amount
+    </update>
+
+    <update id="reverseReceipt">
+        UPDATE finance_receivable
+        SET received_amount = received_amount - #{amount}, version = version + 1,
+            updated_by = #{updatedBy}, update_time = #{updateTime}
+        WHERE id = #{id} AND received_amount &gt;= #{amount}
+    </update>
+
+    <update id="reverseRefund">
+        UPDATE finance_receivable
+        SET refund_amount = refund_amount - #{amount}, version = version + 1,
+            updated_by = #{updatedBy}, update_time = #{updateTime}
+        WHERE id = #{id} AND refund_amount &gt;= #{amount}
+    </update>
+
+    <update id="applyReturn">
+        UPDATE finance_receivable
+        SET return_amount = return_amount + #{amount}, version = version + 1,
+            updated_by = #{updatedBy}, update_time = #{updateTime}
+        WHERE id = #{id} AND receivable_status = 'ACTIVE'
+          AND return_amount + #{amount} &lt;= order_amount - received_amount + refund_amount
+    </update>
+
+    <update id="reverseReturn">
+        UPDATE finance_receivable
+        SET return_amount = return_amount - #{amount}, version = version + 1,
+            updated_by = #{updatedBy}, update_time = #{updateTime}
+        WHERE id = #{id} AND return_amount &gt;= #{amount}
+    </update>
+
+    <select id="countEffectiveSettlementBySource" resultType="int">
+        SELECT COUNT(*) FROM finance_settlement s
+        JOIN finance_receivable r ON r.id = s.receivable_id
+        WHERE r.source_type = #{sourceType} AND r.source_id = #{sourceId}
+          AND s.action = 'APPLY'
+          AND NOT EXISTS (
+            SELECT 1 FROM finance_settlement rev WHERE rev.original_settlement_id = s.id
+          )
+    </select>
+
+    <select id="selectOpenByCustomer" resultMap="ReceivableVOMap">
+        SELECT r.id, r.customer_id, c.name AS customer_name, r.source_type, r.source_id, r.source_no,
+               r.data_origin, r.receivable_status, r.order_amount, r.return_amount,
+               r.received_amount, r.refund_amount,
+               (<include refid="balanceExpression"/>) AS balance,
+               r.create_time AS biz_date
+        FROM finance_receivable r
+        LEFT JOIN basic_customer c ON c.id = r.customer_id
+        WHERE r.customer_id = #{customerId}
+          AND r.receivable_status = 'ACTIVE'
+          <choose>
+              <when test="balanceSign == 'POSITIVE'">
+                  AND (<include refid="balanceExpression"/>) &gt; 0
+              </when>
+              <when test="balanceSign == 'NEGATIVE'">
+                  AND (<include refid="balanceExpression"/>) &lt; 0
+              </when>
+          </choose>
+        ORDER BY r.create_time ASC, r.id ASC
+    </select>
+
+    <select id="selectPaymentsBySalesOrder" resultType="com.erp.vo.SaleOrderPaymentVO">
+        SELECT b.id AS billId, b.bill_no AS billNo, b.audit_time AS auditTime,
+               a.id AS accountId, a.account_name AS accountName, a.account_type AS accountType,
+               e.direction AS direction, e.amount AS amount
+        FROM finance_settlement s
+        JOIN finance_receivable r ON r.id = s.receivable_id
+        JOIN finance_bill b ON b.id = s.bill_id AND b.is_deleted = '0'
+        JOIN finance_bill_entry e ON e.bill_id = b.id AND e.is_deleted = '0'
+        JOIN finance_account a ON a.id = e.account_id AND a.is_deleted = '0'
+        WHERE s.action = 'APPLY'
+          AND r.source_type = 'SALES_ORDER'
+          AND r.source_id = #{orderId}
+        ORDER BY b.audit_time ASC, b.id ASC, e.id ASC
+    </select>
+
+    <select id="selectCustomerSummary" resultType="com.erp.vo.CustomerFinanceSummaryVO">
+        SELECT c.id AS customerId, c.name AS customerName,
+               COALESCE(SUM(CASE WHEN balance &gt; 0 THEN balance ELSE 0 END), 0) AS receivableAmount,
+               COALESCE(SUM(CASE WHEN balance &lt; 0 THEN -balance ELSE 0 END), 0) AS refundDueAmount,
+               ((SELECT COALESCE(SUM(b.total_amount), 0) FROM finance_bill b
+                   WHERE b.customer_id = c.id AND b.bill_type = 'RECEIPT' AND b.status = '1' AND b.is_deleted = '0')
+                - (SELECT COALESCE(SUM(s.amount), 0) FROM finance_settlement s
+                    JOIN finance_bill b2 ON b2.id = s.bill_id
+                    WHERE s.customer_id = c.id AND s.settle_type = 'RECEIPT' AND s.action = 'APPLY'
+                      AND NOT EXISTS (SELECT 1 FROM finance_settlement rev WHERE rev.original_settlement_id = s.id))) AS advanceAmount
+        FROM basic_customer c
+        LEFT JOIN (
+            SELECT id, customer_id, (order_amount - return_amount - received_amount + refund_amount) AS balance
+            FROM finance_receivable WHERE receivable_status = 'ACTIVE'
+        ) r ON r.customer_id = c.id
+        WHERE c.id = #{customerId}
+        GROUP BY c.id, c.name
+    </select>
+
+    <select id="selectCustomerOpeningBalance" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(d.delta), 0)
+        FROM (
+            SELECT r.order_amount AS delta
+            FROM finance_receivable r
+            WHERE r.customer_id = #{customerId} AND r.create_time &lt; #{dateStart}
+            UNION ALL
+            SELECT -ret.final_amount
+            FROM sales_return ret
+            WHERE ret.customer_id = #{customerId} AND ret.status = '1'
+              AND ret.is_deleted = '0' AND ret.audit_time IS NOT NULL
+              AND ret.audit_time &lt; #{dateStart}
+            UNION ALL
+            SELECT CASE WHEN s.action = 'APPLY' THEN -s.amount ELSE s.amount END
+            FROM finance_settlement s
+            WHERE s.customer_id = #{customerId} AND s.settle_type = 'RECEIPT'
+              AND s.create_time &lt; #{dateStart}
+            UNION ALL
+            SELECT CASE WHEN s.action = 'APPLY' THEN s.amount ELSE -s.amount END
+            FROM finance_settlement s
+            WHERE s.customer_id = #{customerId} AND s.settle_type = 'REFUND'
+              AND s.create_time &lt; #{dateStart}
+        ) d
+    </select>
+
+    <select id="selectCustomerStatementRecords" resultType="com.erp.vo.CustomerFinanceStatementRecordVO">
+        SELECT x.bizDate, x.eventType, x.sourceNo, x.orderAmount, x.returnAmount,
+               x.receivedAmount, x.refundAmount, 0 AS advanceAmount, NULL AS balance, x.remark
+        FROM (
+            SELECT r.create_time AS bizDate, 'SALES_ORDER' AS eventType, r.source_no AS sourceNo,
+                   r.order_amount AS orderAmount, 0 AS returnAmount,
+                   0 AS receivedAmount, 0 AS refundAmount, '销售订单审核' AS remark
+            FROM finance_receivable r
+            WHERE r.customer_id = #{customerId}
+              <if test="dateStart != null">AND r.create_time &gt;= #{dateStart}</if>
+              <if test="dateEnd != null">AND r.create_time &lt;= #{dateEnd}</if>
+            UNION ALL
+            SELECT ret.audit_time AS bizDate, 'SALE_RETURN' AS eventType, ret.return_no AS sourceNo,
+                   0 AS orderAmount, ret.final_amount AS returnAmount,
+                   0 AS receivedAmount, 0 AS refundAmount, '销售退货审核' AS remark
+            FROM sales_return ret
+            WHERE ret.customer_id = #{customerId} AND ret.status = '1'
+              AND ret.is_deleted = '0' AND ret.audit_time IS NOT NULL
+              <if test="dateStart != null">AND ret.audit_time &gt;= #{dateStart}</if>
+              <if test="dateEnd != null">AND ret.audit_time &lt;= #{dateEnd}</if>
+            UNION ALL
+            SELECT s.create_time AS bizDate, s.settle_type AS eventType, b.bill_no AS sourceNo,
+                   0 AS orderAmount, 0 AS returnAmount,
+                   CASE WHEN s.settle_type = 'RECEIPT'
+                        THEN CASE WHEN s.action = 'APPLY' THEN s.amount ELSE -s.amount END
+                        ELSE 0 END AS receivedAmount,
+                   CASE WHEN s.settle_type = 'REFUND'
+                        THEN CASE WHEN s.action = 'APPLY' THEN s.amount ELSE -s.amount END
+                        ELSE 0 END AS refundAmount,
+                   CASE WHEN s.action = 'APPLY' THEN '核销' ELSE '取消核销' END AS remark
+            FROM finance_settlement s
+            JOIN finance_bill b ON b.id = s.bill_id
+            WHERE s.customer_id = #{customerId}
+              <if test="dateStart != null">AND s.create_time &gt;= #{dateStart}</if>
+              <if test="dateEnd != null">AND s.create_time &lt;= #{dateEnd}</if>
+        ) x
+        ORDER BY x.bizDate ASC, x.sourceNo ASC
+    </select>
+
+    <select id="selectReconciliationRows" resultType="com.erp.vo.FinanceReceivableReconciliationVO">
+        SELECT r.id AS id, r.source_type AS sourceType, r.source_id AS sourceId, r.source_no AS sourceNo,
+               r.order_amount AS orderAmount, r.return_amount AS returnAmount,
+               r.received_amount AS receivedAmount, r.refund_amount AS refundAmount,
+               (r.order_amount - r.return_amount - r.received_amount + r.refund_amount) AS balance,
+               COALESCE(s.receivedAmount, 0) AS settlementReceivedAmount,
+               COALESCE(s.refundAmount, 0) AS settlementRefundAmount
+        FROM finance_receivable r
+        LEFT JOIN (
+            SELECT receivable_id,
+                   SUM(CASE WHEN settle_type = 'RECEIPT' THEN amount ELSE 0 END) AS receivedAmount,
+                   SUM(CASE WHEN settle_type = 'REFUND' THEN amount ELSE 0 END) AS refundAmount
+            FROM finance_settlement
+            WHERE action = 'APPLY'
+              AND NOT EXISTS (SELECT 1 FROM finance_settlement rev WHERE rev.original_settlement_id = finance_settlement.id)
+            GROUP BY receivable_id
+        ) s ON s.receivable_id = r.id
+        WHERE r.received_amount &lt;&gt; COALESCE(s.receivedAmount, 0)
+           OR r.refund_amount &lt;&gt; COALESCE(s.refundAmount, 0)
+        ORDER BY r.id DESC
+    </select>
+</mapper>

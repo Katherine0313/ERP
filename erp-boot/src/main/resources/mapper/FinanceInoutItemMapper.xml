@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.FinanceInoutItemMapper">
+
+    <resultMap id="ItemResultMap" type="com.erp.entity.FinanceInoutItem">
+        <id property="id" column="id"/>
+        <result property="itemName" column="item_name"/>
+        <result property="direction" column="direction"/>
+        <result property="status" column="status"/>
+        <result property="remark" column="remark"/>
+        <result property="createdBy" column="created_by"/>
+        <result property="updatedBy" column="updated_by"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="deleteFlag" column="is_deleted"/>
+        <result property="deletedToken" column="deleted_token"/>
+    </resultMap>
+
+    <resultMap id="ItemVOMap" type="com.erp.vo.FinanceInoutItemListVO">
+        <id property="id" column="id"/>
+        <result property="itemName" column="item_name"/>
+        <result property="direction" column="direction"/>
+        <result property="status" column="status"/>
+        <result property="remark" column="remark"/>
+    </resultMap>
+
+    <sql id="whereClause">
+        <where>
+            is_deleted = '0'
+            <if test="query.keyword != null and query.keyword != ''">
+                AND item_name LIKE CONCAT('%', #{query.keyword}, '%')
+            </if>
+            <if test="query.direction != null and query.direction != ''">
+                AND direction = #{query.direction}
+            </if>
+            <if test="query.status != null and query.status != ''">
+                AND status = #{query.status}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectPage" resultMap="ItemVOMap">
+        SELECT id, item_name, direction, status, remark FROM finance_inout_item
+        <include refid="whereClause"/>
+        ORDER BY id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*) FROM finance_inout_item
+        <include refid="whereClause"/>
+    </select>
+
+    <select id="listOptions" resultMap="ItemVOMap">
+        SELECT id, item_name, direction, status, remark FROM finance_inout_item
+        <where>
+            is_deleted = '0'
+            <if test="direction != null and direction != ''">
+                AND direction = #{direction}
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY direction ASC, item_name ASC, id ASC
+    </select>
+
+    <select id="selectById" resultMap="ItemResultMap">
+        SELECT * FROM finance_inout_item WHERE id = #{id} AND is_deleted = '0'
+    </select>
+
+    <select id="countByNameAndDirection" resultType="int">
+        SELECT COUNT(*) FROM finance_inout_item
+        WHERE item_name = #{itemName} AND direction = #{direction} AND deleted_token = '0'
+        <if test="excludeId != null">
+            AND id != #{excludeId}
+        </if>
+    </select>
+
+    <insert id="insert" parameterType="com.erp.entity.FinanceInoutItem" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO finance_inout_item
+        (item_name, direction, status, remark, created_by, updated_by, create_time, update_time, is_deleted, deleted_token)
+        VALUES
+        (#{itemName}, #{direction}, #{status}, #{remark}, #{createdBy}, #{updatedBy}, #{createTime}, #{updateTime}, #{deleteFlag}, #{deletedToken})
+    </insert>
+
+    <update id="update" parameterType="com.erp.entity.FinanceInoutItem">
+        UPDATE finance_inout_item
+        SET item_name = #{itemName}, direction = #{direction}, remark = #{remark},
+            updated_by = #{updatedBy}, update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0'
+    </update>
+
+    <update id="updateStatus">
+        UPDATE finance_inout_item
+        SET status = #{status}, updated_by = #{updatedBy}, update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0'
+    </update>
+
+    <update id="softDelete">
+        UPDATE finance_inout_item
+        SET is_deleted = '1', deleted_token = #{deletedToken},
+            updated_by = #{updatedBy}, update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0'
+    </update>
+
+    <select id="countBill" resultType="int">
+        SELECT COUNT(*) FROM finance_bill WHERE inout_item_id = #{id} AND is_deleted = '0'
+    </select>
+</mapper>
