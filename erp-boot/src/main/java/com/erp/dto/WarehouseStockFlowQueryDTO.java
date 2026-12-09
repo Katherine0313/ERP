@@ -15,6 +15,9 @@ public class WarehouseStockFlowQueryDTO {
 
     private String bizType;
 
+    /** 方向：IN 入库 / OUT 出库，为空查全部 */
+    private String direction;
+
     /** SKU 编码 / 商品名关键字 */
     private String keyword;
 

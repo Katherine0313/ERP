@@ -285,6 +285,14 @@ export const SUPPLIER_CATEGORY = [
     { value: 'OTHER', label: '其他' },
 ]
 
+/** 报表分组维度 */
+export const REPORT_GROUP_BY = [
+    { value: 'SKU', label: '按 SKU' },
+    { value: 'PRODUCT', label: '按商品' },
+    { value: 'CATEGORY', label: '按类目' },
+    { value: 'DEPOT', label: '按仓库' },
+]
+
 /**
  * 按字典取值对应的标签。
  */

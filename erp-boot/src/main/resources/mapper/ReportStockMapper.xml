@@ -1,0 +1,252 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.ReportStockMapper">
+
+    <!-- 进销存：期初 + 期间进出 + 当前结存，分组维度由 groupBy 决定 -->
+    <select id="selectInOutStat" resultType="com.erp.vo.InOutStatVO">
+        SELECT
+        <choose>
+            <when test="q.groupBy != null and q.groupBy.equals('PRODUCT')">
+                p.id AS productId, p.name AS productName,
+                c.id AS categoryId, c.name AS categoryName,
+            </when>
+            <when test="q.groupBy != null and q.groupBy.equals('CATEGORY')">
+                c.id AS categoryId, c.name AS categoryName,
+            </when>
+            <when test="q.groupBy != null and q.groupBy.equals('DEPOT')">
+                d.id AS depotId, d.depot_name AS depotName,
+            </when>
+            <otherwise>
+                d.id AS depotId, d.depot_name AS depotName,
+                p.id AS productId, p.name AS productName,
+                sk.id AS skuId, sk.sku_code AS skuCode,
+                c.id AS categoryId, c.name AS categoryName,
+            </otherwise>
+        </choose>
+               COALESCE(SUM(a.opening_qty), 0) AS openingQty,
+               COALESCE(SUM(a.opening_amount), 0) AS openingAmount,
+               COALESCE(SUM(a.in_qty), 0) AS inQty,
+               COALESCE(SUM(a.out_qty), 0) AS outQty,
+               COALESCE(SUM(a.in_amount), 0) AS inAmount,
+               COALESCE(SUM(a.out_amount), 0) AS outAmount,
+               COALESCE(SUM(a.in_cost_amount), 0) AS inCostAmount,
+               COALESCE(SUM(a.out_cost_amount), 0) AS outCostAmount,
+               COALESCE(SUM(s.qty), 0) AS currentQty,
+               COALESCE(SUM(s.amount), 0) AS currentAmount,
+               COALESCE(SUM(a.opening_qty), 0) + COALESCE(SUM(a.in_qty), 0)
+                   - COALESCE(SUM(a.out_qty), 0) AS closingQty,
+               COALESCE(SUM(a.opening_amount), 0) + COALESCE(SUM(a.in_amount), 0)
+                   - COALESCE(SUM(a.out_amount), 0) AS closingAmount,
+               COALESCE(SUM(s.qty), 0)
+                   - (COALESCE(SUM(a.opening_qty), 0) + COALESCE(SUM(a.in_qty), 0)
+                      - COALESCE(SUM(a.out_qty), 0)) AS diffQty,
+               COALESCE(SUM(s.amount), 0)
+                   - (COALESCE(SUM(a.opening_amount), 0) + COALESCE(SUM(a.in_amount), 0)
+                      - COALESCE(SUM(a.out_amount), 0)) AS diffAmount
+          FROM stock s
+          JOIN product_sku sk ON sk.id = s.sku_id
+          JOIN product p ON p.id = sk.product_id
+          LEFT JOIN product_category c ON c.id = p.category_id
+          LEFT JOIN basic_depot d ON d.id = s.depot_id
+          LEFT JOIN (
+              SELECT depot_id, sku_id,
+                     SUM(CASE WHEN biz_time &lt; #{start} AND direction = 'IN' THEN qty
+                              WHEN biz_time &lt; #{start} AND direction = 'OUT' THEN -qty
+                              ELSE 0 END) AS opening_qty,
+                     SUM(CASE WHEN biz_time &lt; #{start} AND direction = 'IN' THEN amount
+                              WHEN biz_time &lt; #{start} AND direction = 'OUT' THEN -amount
+                              ELSE 0 END) AS opening_amount,
+                     SUM(CASE WHEN biz_time &gt;= #{start} AND biz_time &lt; #{end}
+                                   AND direction = 'IN' THEN qty ELSE 0 END) AS in_qty,
+                     SUM(CASE WHEN biz_time &gt;= #{start} AND biz_time &lt; #{end}
+                                   AND direction = 'OUT' THEN qty ELSE 0 END) AS out_qty,
+                     SUM(CASE WHEN biz_time &gt;= #{start} AND biz_time &lt; #{end}
+                                   AND direction = 'IN' THEN amount ELSE 0 END) AS in_amount,
+                     SUM(CASE WHEN biz_time &gt;= #{start} AND biz_time &lt; #{end}
+                                   AND direction = 'OUT' THEN amount ELSE 0 END) AS out_amount,
+                     SUM(CASE WHEN biz_time &gt;= #{start} AND biz_time &lt; #{end}
+                                   AND direction = 'IN' THEN cost_amount ELSE 0 END) AS in_cost_amount,
+                     SUM(CASE WHEN biz_time &gt;= #{start} AND biz_time &lt; #{end}
+                                   AND direction = 'OUT' THEN cost_amount ELSE 0 END) AS out_cost_amount
+                FROM stock_flow
+               WHERE is_deleted = '0'
+                 AND biz_time &lt; #{end}
+               <if test="q.depotId != null">
+                   AND depot_id = #{q.depotId}
+               </if>
+               GROUP BY depot_id, sku_id
+          ) a ON a.depot_id = s.depot_id AND a.sku_id = s.sku_id
+         WHERE 1 = 1
+        <if test="q.depotId != null">
+            AND s.depot_id = #{q.depotId}
+        </if>
+        <if test="q.categoryId != null">
+            AND p.category_id = #{q.categoryId}
+        </if>
+        <if test="q.productId != null">
+            AND p.id = #{q.productId}
+        </if>
+        <if test="q.skuId != null">
+            AND sk.id = #{q.skuId}
+        </if>
+        <if test="q.keyword != null and q.keyword != ''">
+            AND (sk.sku_code LIKE CONCAT('%', #{q.keyword}, '%')
+                 OR p.name LIKE CONCAT('%', #{q.keyword}, '%'))
+        </if>
+        <choose>
+            <when test="q.groupBy != null and q.groupBy.equals('PRODUCT')">
+                GROUP BY p.id, p.name, c.id, c.name
+                ORDER BY p.name
+            </when>
+            <when test="q.groupBy != null and q.groupBy.equals('CATEGORY')">
+                GROUP BY c.id, c.name
+                ORDER BY c.name
+            </when>
+            <when test="q.groupBy != null and q.groupBy.equals('DEPOT')">
+                GROUP BY d.id, d.depot_name
+                ORDER BY d.id
+            </when>
+            <otherwise>
+                GROUP BY d.id, d.depot_name, p.id, p.name, sk.id, sk.sku_code, c.id, c.name
+                ORDER BY p.name, sk.sku_code
+            </otherwise>
+        </choose>
+         LIMIT 5000
+    </select>
+
+    <sql id="FlowWhere">
+        f.is_deleted = '0'
+        AND f.direction = #{q.direction}
+        AND f.biz_time &gt;= #{start}
+        AND f.biz_time &lt; #{end}
+        <if test="q.bizType != null and q.bizType != ''">
+            AND f.biz_type = #{q.bizType}
+        </if>
+        <if test="q.depotId != null">
+            AND f.depot_id = #{q.depotId}
+        </if>
+        <if test="q.skuId != null">
+            AND f.sku_id = #{q.skuId}
+        </if>
+        <if test="q.categoryId != null">
+            AND p.category_id = #{q.categoryId}
+        </if>
+        <if test="q.keyword != null and q.keyword != ''">
+            AND (f.biz_no LIKE CONCAT('%', #{q.keyword}, '%')
+                 OR sk.sku_code LIKE CONCAT('%', #{q.keyword}, '%')
+                 OR p.name LIKE CONCAT('%', #{q.keyword}, '%'))
+        </if>
+    </sql>
+
+    <select id="selectFlowDetail" resultType="com.erp.vo.StockFlowDetailVO">
+        SELECT f.id,
+               f.biz_type AS bizType,
+               f.biz_no AS bizNo,
+               f.direction,
+               f.depot_id AS depotId,
+               d.depot_name AS depotName,
+               f.sku_id AS skuId,
+               sk.sku_code AS skuCode,
+               p.name AS productName,
+               u.name AS unitName,
+               f.qty, f.price, f.amount,
+               f.cost_price AS costPrice,
+               f.cost_amount AS costAmount,
+               f.stock_qty_after AS stockQtyAfter,
+               f.stock_amount_after AS stockAmountAfter,
+               f.biz_time AS bizTime,
+               f.remark
+          FROM stock_flow f
+          JOIN product_sku sk ON sk.id = f.sku_id
+          JOIN product p ON p.id = sk.product_id
+          LEFT JOIN product_unit u ON u.id = p.unit_id
+          LEFT JOIN basic_depot d ON d.id = f.depot_id
+         WHERE <include refid="FlowWhere"/>
+         ORDER BY f.biz_time DESC, f.id DESC
+         LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countFlowDetail" resultType="long">
+        SELECT COUNT(*)
+          FROM stock_flow f
+          JOIN product_sku sk ON sk.id = f.sku_id
+          JOIN product p ON p.id = sk.product_id
+         WHERE <include refid="FlowWhere"/>
+    </select>
+
+    <select id="selectFlowSummary" resultType="com.erp.vo.StockFlowSummaryVO">
+        SELECT f.depot_id AS depotId,
+               d.depot_name AS depotName,
+               f.sku_id AS skuId,
+               sk.sku_code AS skuCode,
+               p.name AS productName,
+               c.name AS categoryName,
+               SUM(f.qty) AS qty,
+               SUM(f.amount) AS amount,
+               SUM(f.cost_amount) AS costAmount,
+               COUNT(DISTINCT f.biz_no) AS billCount,
+               MAX(f.biz_time) AS lastBizTime
+          FROM stock_flow f
+          JOIN product_sku sk ON sk.id = f.sku_id
+          JOIN product p ON p.id = sk.product_id
+          LEFT JOIN product_category c ON c.id = p.category_id
+          LEFT JOIN basic_depot d ON d.id = f.depot_id
+         WHERE <include refid="FlowWhere"/>
+         GROUP BY f.depot_id, d.depot_name, f.sku_id, sk.sku_code, p.name, c.name
+         ORDER BY SUM(f.qty) DESC
+         LIMIT 5000
+    </select>
+
+    <sql id="TransferWhere">
+        b.bill_type = 'TRANSFER'
+        AND b.status = '1'
+        AND b.is_deleted = '0'
+        AND b.biz_date &gt;= #{start}
+        AND b.biz_date &lt; #{end}
+        <if test="q.depotId != null">
+            AND (b.depot_id = #{q.depotId} OR b.to_depot_id = #{q.depotId})
+        </if>
+        <if test="q.skuId != null">
+            AND i.sku_id = #{q.skuId}
+        </if>
+        <if test="q.keyword != null and q.keyword != ''">
+            AND (b.bill_no LIKE CONCAT('%', #{q.keyword}, '%')
+                 OR i.sku_code LIKE CONCAT('%', #{q.keyword}, '%')
+                 OR i.product_name LIKE CONCAT('%', #{q.keyword}, '%'))
+        </if>
+    </sql>
+
+    <select id="selectTransferDetail" resultType="com.erp.vo.TransferDetailVO">
+        SELECT b.id AS billId,
+               b.bill_no AS billNo,
+               b.biz_date AS bizDate,
+               b.depot_id AS fromDepotId,
+               d1.depot_name AS fromDepotName,
+               b.to_depot_id AS toDepotId,
+               d2.depot_name AS toDepotName,
+               i.sku_id AS skuId,
+               i.sku_code AS skuCode,
+               i.product_name AS productName,
+               i.qty,
+               i.base_qty AS baseQty,
+               i.unit_name AS unitName,
+               i.cost_price AS costPrice,
+               i.cost_amount AS costAmount,
+               i.remark
+          FROM stock_bill b
+          JOIN stock_bill_item i ON i.bill_id = b.id
+          LEFT JOIN basic_depot d1 ON d1.id = b.depot_id
+          LEFT JOIN basic_depot d2 ON d2.id = b.to_depot_id
+         WHERE <include refid="TransferWhere"/>
+         ORDER BY b.biz_date DESC, b.id DESC, i.line_no
+         LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countTransferDetail" resultType="long">
+        SELECT COUNT(*)
+          FROM stock_bill b
+          JOIN stock_bill_item i ON i.bill_id = b.id
+         WHERE <include refid="TransferWhere"/>
+    </select>
+
+</mapper>

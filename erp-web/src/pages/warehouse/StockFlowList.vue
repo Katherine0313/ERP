@@ -7,6 +7,10 @@
                     :options="depotOptions" />
         </a-form-item>
         <a-form-item>
+          <a-select v-model:value="query.direction" allow-clear placeholder="全部方向" style="width: 120px"
+                    :options="directionOptions" />
+        </a-form-item>
+        <a-form-item>
           <a-select v-model:value="query.bizType" allow-clear placeholder="全部类型" style="width: 160px"
                     :options="bizTypeOptions" />
         </a-form-item>
@@ -68,7 +72,12 @@ const loading = ref(false)
 const depotOptions = ref([])
 const dateRange = ref(undefined)
 const pagination = createPagination()
-const query = reactive({ depotId: undefined, bizType: undefined, keyword: '' })
+const query = reactive({ depotId: undefined, direction: undefined, bizType: undefined, keyword: '' })
+
+const directionOptions = [
+  { value: 'IN', label: '入库' },
+  { value: 'OUT', label: '出库' },
+]
 
 const bizTypeOptions = Object.keys(WAREHOUSE_STOCK_BIZ_TYPE).map(value => ({
   value, label: WAREHOUSE_STOCK_BIZ_TYPE[value],
@@ -98,6 +107,7 @@ const loadData = () => {
   loading.value = true
   const params = {
     depotId: query.depotId,
+    direction: query.direction,
     bizType: query.bizType,
     keyword: query.keyword,
     pageNum: pagination.value.current,
@@ -120,6 +130,7 @@ const loadData = () => {
 const handleSearch = () => { pagination.value.current = 1; loadData() }
 const handleReset = () => {
   query.depotId = undefined
+  query.direction = undefined
   query.bizType = undefined
   query.keyword = ''
   dateRange.value = undefined

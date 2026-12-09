@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.ReportFinanceMapper">
+
+    <select id="selectAccountStat" resultType="com.erp.vo.AccountStatVO">
+        SELECT a.id AS accountId,
+               a.account_name AS accountName,
+               a.account_type AS accountType,
+               a.opening_amount AS openingAmount,
+               a.balance,
+               COALESCE(SUM(CASE WHEN f.direction = 'IN' THEN f.amount ELSE 0 END), 0) AS inAmount,
+               COALESCE(SUM(CASE WHEN f.direction = 'OUT' THEN f.amount ELSE 0 END), 0) AS outAmount,
+               COUNT(f.id) AS flowCount
+          FROM finance_account a
+          LEFT JOIN finance_account_flow f
+                 ON f.account_id = a.id
+                AND f.occurred_at &gt;= #{start}
+                AND f.occurred_at &lt; #{end}
+         WHERE a.is_deleted = '0'
+        <if test="q.accountId != null">
+            AND a.id = #{q.accountId}
+        </if>
+         GROUP BY a.id, a.account_name, a.account_type, a.opening_amount, a.balance
+         ORDER BY a.account_type, a.id
+    </select>
+
+</mapper>

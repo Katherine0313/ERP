@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.ReportPurchaseMapper">
+
+    <select id="selectInAgg" resultType="com.erp.vo.PurchaseStatVO">
+        SELECT b.supplier_id AS supplierId,
+               COALESCE(s.name, '未指定供应商') AS supplierName,
+               p.id AS productId,
+               p.name AS productName,
+               c.id AS categoryId,
+               c.name AS categoryName,
+               sk.id AS skuId,
+               sk.sku_code AS skuCode,
+               SUM(i.base_qty) AS inQty,
+               SUM(i.amount) AS inAmount,
+               SUM(i.tax_amount) AS inTaxAmount,
+               COUNT(DISTINCT b.id) AS inBillCount
+          FROM purchase_in b
+          JOIN purchase_in_item i ON i.in_id = b.id
+          LEFT JOIN basic_supplier s ON s.id = b.supplier_id
+          JOIN product_sku sk ON sk.id = i.sku_id
+          JOIN product p ON p.id = sk.product_id
+          LEFT JOIN product_category c ON c.id = p.category_id
+         WHERE b.status = '1'
+           AND b.is_deleted = '0'
+           AND b.biz_date &gt;= #{start}
+           AND b.biz_date &lt; #{end}
+        <if test="q.supplierId != null">
+            AND b.supplier_id = #{q.supplierId}
+        </if>
+        <if test="q.categoryId != null">
+            AND p.category_id = #{q.categoryId}
+        </if>
+        <if test="q.skuId != null">
+            AND sk.id = #{q.skuId}
+        </if>
+        <if test="q.keyword != null and q.keyword != ''">
+            AND (b.in_no LIKE CONCAT('%', #{q.keyword}, '%')
+                 OR sk.sku_code LIKE CONCAT('%', #{q.keyword}, '%')
+                 OR p.name LIKE CONCAT('%', #{q.keyword}, '%')
+                 OR s.name LIKE CONCAT('%', #{q.keyword}, '%'))
+        </if>
+         GROUP BY b.supplier_id, s.name, p.id, p.name, c.id, c.name, sk.id, sk.sku_code
+         ORDER BY s.name, p.name, sk.sku_code
+         LIMIT 5000
+    </select>
+
+    <select id="selectReturnAgg" resultType="com.erp.vo.PurchaseStatVO">
+        SELECT r.supplier_id AS supplierId,
+               COALESCE(s.name, '未指定供应商') AS supplierName,
+               p.id AS productId,
+               p.name AS productName,
+               c.id AS categoryId,
+               c.name AS categoryName,
+               sk.id AS skuId,
+               sk.sku_code AS skuCode,
+               SUM(ri.base_qty) AS returnQty,
+               SUM(ri.amount) AS returnAmount
+          FROM purchase_return r
+          JOIN purchase_return_item ri ON ri.return_id = r.id
+          LEFT JOIN basic_supplier s ON s.id = r.supplier_id
+          JOIN product_sku sk ON sk.id = ri.sku_id
+          JOIN product p ON p.id = sk.product_id
+          LEFT JOIN product_category c ON c.id = p.category_id
+         WHERE r.status = '1'
+           AND r.is_deleted = '0'
+           AND r.biz_date &gt;= #{start}
+           AND r.biz_date &lt; #{end}
+        <if test="q.supplierId != null">
+            AND r.supplier_id = #{q.supplierId}
+        </if>
+        <if test="q.categoryId != null">
+            AND p.category_id = #{q.categoryId}
+        </if>
+        <if test="q.skuId != null">
+            AND sk.id = #{q.skuId}
+        </if>
+        <if test="q.keyword != null and q.keyword != ''">
+            AND (r.return_no LIKE CONCAT('%', #{q.keyword}, '%')
+                 OR sk.sku_code LIKE CONCAT('%', #{q.keyword}, '%')
+                 OR p.name LIKE CONCAT('%', #{q.keyword}, '%')
+                 OR s.name LIKE CONCAT('%', #{q.keyword}, '%'))
+        </if>
+         GROUP BY r.supplier_id, s.name, p.id, p.name, c.id, c.name, sk.id, sk.sku_code
+         LIMIT 5000
+    </select>
+
+    <select id="selectPayableBefore" resultType="java.math.BigDecimal">
+        SELECT
+            (SELECT COALESCE(SUM(total_amount), 0)
+               FROM purchase_in
+              WHERE status = '1' AND is_deleted = '0'
+                AND supplier_id = #{supplierId}
+                AND biz_date &lt; #{start})
+          - (SELECT COALESCE(SUM(total_amount), 0)
+               FROM purchase_return
+              WHERE status = '1' AND is_deleted = '0'
+                AND supplier_id = #{supplierId}
+                AND biz_date &lt; #{start})
+    </select>
+
+    <select id="selectSupplierRecords" resultType="com.erp.vo.SupplierStatementRecordVO">
+        SELECT t.bizType, t.bizId, t.bizNo, t.bizDate, t.inAmount, t.returnAmount
+          FROM (
+            SELECT 'PURCHASE_IN' AS bizType,
+                   b.id AS bizId,
+                   b.in_no AS bizNo,
+                   b.biz_date AS bizDate,
+                   b.total_amount AS inAmount,
+                   0 AS returnAmount
+              FROM purchase_in b
+             WHERE b.status = '1' AND b.is_deleted = '0'
+               AND b.supplier_id = #{supplierId}
+               AND b.biz_date &gt;= #{start}
+               AND b.biz_date &lt; #{end}
+            UNION ALL
+            SELECT 'PURCHASE_RETURN' AS bizType,
+                   r.id AS bizId,
+                   r.return_no AS bizNo,
+                   r.biz_date AS bizDate,
+                   0 AS inAmount,
+                   r.total_amount AS returnAmount
+              FROM purchase_return r
+             WHERE r.status = '1' AND r.is_deleted = '0'
+               AND r.supplier_id = #{supplierId}
+               AND r.biz_date &gt;= #{start}
+               AND r.biz_date &lt; #{end}
+          ) t
+         ORDER BY t.bizDate, t.bizId
+    </select>
+
+</mapper>

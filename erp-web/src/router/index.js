@@ -141,6 +141,12 @@ const router = createRouter({
               component: () => import('@/pages/sale/SaleReturnList.vue'),
             },
             {
+              path: 'stat',
+              name: 'SaleStat',
+              meta: { title: '销售统计', icon: LineChartOutlined, showInMenu: true },
+              component: () => import('@/pages/report/SaleStatReport.vue'),
+            },
+            {
               path: 'ecommerce-mapping',
               name: 'EcommerceMapping',
               meta: { title: '电商映射', icon: ApiOutlined, showInMenu: true },
@@ -184,6 +190,33 @@ const router = createRouter({
               name: 'PurchaseReturn',
               meta: { title: '采购退货', icon: ExportOutlined, showInMenu: true },
               component: () => import('@/pages/purchase/PurchaseReturnList.vue'),
+            },
+            {
+              path: 'stat',
+              name: 'PurchaseStat',
+              meta: { title: '采购统计', icon: BarChartOutlined, showInMenu: true },
+              component: () => import('@/pages/report/PurchaseStatReport.vue'),
+            },
+            {
+              path: 'supplier-statement',
+              name: 'PurchaseSupplierStatement',
+              meta: { title: '供应商对账', icon: TeamOutlined, showInMenu: true },
+              component: () => import('@/pages/report/SupplierStatementReport.vue'),
+            },
+          ],
+        },
+        {
+          path: 'report',
+          name: 'Report',
+          redirect: '/layout/report/in-out',
+          component: RouterView,
+          meta: { title: '报表查询', icon: BarChartOutlined, showInMenu: true },
+          children: [
+            {
+              path: 'in-out',
+              name: 'ReportInOut',
+              meta: { title: '进销存统计', icon: BarChartOutlined, showInMenu: true },
+              component: () => import('@/pages/report/InOutStatReport.vue'),
             },
           ],
         },
@@ -276,6 +309,12 @@ const router = createRouter({
               component: () => import('@/pages/finance/CustomerStatement.vue'),
             },
             {
+              path: 'account-stat',
+              name: 'FinanceAccountStat',
+              meta: { title: '账户统计', icon: LineChartOutlined, showInMenu: true },
+              component: () => import('@/pages/report/AccountStatReport.vue'),
+            },
+            {
               path: 'inout-item',
               name: 'FinanceInoutItem',
               meta: { title: '收支类别', icon: TagsOutlined, showInMenu: true },
@@ -343,6 +382,12 @@ const router = createRouter({
               name: 'WarehouseReport',
               meta: { title: '出入库汇总', icon: BarChartOutlined, showInMenu: true },
               component: () => import('@/pages/warehouse/InOutReport.vue'),
+            },
+            {
+              path: 'transfer-detail',
+              name: 'WarehouseTransferDetail',
+              meta: { title: '调拨明细', icon: SwapOutlined, showInMenu: true },
+              component: () => import('@/pages/report/TransferDetailReport.vue'),
             },
           ],
         }

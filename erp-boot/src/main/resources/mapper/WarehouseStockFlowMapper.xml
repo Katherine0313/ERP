@@ -11,6 +11,9 @@
         <if test="query.bizType != null and query.bizType != ''">
             AND f.biz_type = #{query.bizType}
         </if>
+        <if test="query.direction != null and query.direction != ''">
+            AND f.direction = #{query.direction}
+        </if>
         <if test="query.keyword != null and query.keyword != ''">
             AND (f.biz_no LIKE CONCAT('%', #{query.keyword}, '%')
                  OR sk.sku_code LIKE CONCAT('%', #{query.keyword}, '%')

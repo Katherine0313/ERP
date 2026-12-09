@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.ReportSaleMapper">
+
+    <select id="selectSaleAgg" resultType="com.erp.vo.SaleStatVO">
+        SELECT p.id AS productId,
+               p.name AS productName,
+               c.id AS categoryId,
+               c.name AS categoryName,
+               sk.id AS skuId,
+               sk.sku_code AS skuCode,
+               SUM(oi.base_qty) AS saleQty,
+               SUM(oi.amount) AS saleAmount,
+               SUM(oi.tax_total_amount) AS saleTaxTotal,
+               COUNT(DISTINCT o.id) AS orderCount
+          FROM sales_order o
+          JOIN sales_order_item oi ON oi.order_id = o.id
+          JOIN product_sku sk ON sk.id = oi.sku_id
+          JOIN product p ON p.id = sk.product_id
+          LEFT JOIN product_category c ON c.id = p.category_id
+         WHERE o.status = '1'
+           AND o.is_deleted = '0'
+           AND oi.is_deleted = '0'
+           AND o.biz_date &gt;= #{start}
+           AND o.biz_date &lt; #{end}
+        <if test="q.categoryId != null">
+            AND p.category_id = #{q.categoryId}
+        </if>
+        <if test="q.skuId != null">
+            AND sk.id = #{q.skuId}
+        </if>
+        <if test="q.keyword != null and q.keyword != ''">
+            AND (o.order_no LIKE CONCAT('%', #{q.keyword}, '%')
+                 OR sk.sku_code LIKE CONCAT('%', #{q.keyword}, '%')
+                 OR p.name LIKE CONCAT('%', #{q.keyword}, '%'))
+        </if>
+         GROUP BY p.id, p.name, c.id, c.name, sk.id, sk.sku_code
+         ORDER BY p.name, sk.sku_code
+         LIMIT 5000
+    </select>
+
+    <select id="selectReturnAgg" resultType="com.erp.vo.SaleStatVO">
+        SELECT p.id AS productId,
+               p.name AS productName,
+               c.id AS categoryId,
+               c.name AS categoryName,
+               sk.id AS skuId,
+               sk.sku_code AS skuCode,
+               SUM(ri.base_qty) AS returnQty,
+               SUM(ri.amount) AS returnAmount,
+               SUM(ri.tax_total_amount) AS returnTaxTotal
+          FROM sales_return r
+          JOIN sales_return_item ri ON ri.return_id = r.id
+          JOIN product_sku sk ON sk.id = ri.sku_id
+          JOIN product p ON p.id = sk.product_id
+          LEFT JOIN product_category c ON c.id = p.category_id
+         WHERE r.status = '1'
+           AND r.is_deleted = '0'
+           AND r.biz_date &gt;= #{start}
+           AND r.biz_date &lt; #{end}
+        <if test="q.categoryId != null">
+            AND p.category_id = #{q.categoryId}
+        </if>
+        <if test="q.skuId != null">
+            AND sk.id = #{q.skuId}
+        </if>
+        <if test="q.keyword != null and q.keyword != ''">
+            AND (r.return_no LIKE CONCAT('%', #{q.keyword}, '%')
+                 OR sk.sku_code LIKE CONCAT('%', #{q.keyword}, '%')
+                 OR p.name LIKE CONCAT('%', #{q.keyword}, '%'))
+        </if>
+         GROUP BY p.id, p.name, c.id, c.name, sk.id, sk.sku_code
+         LIMIT 5000
+    </select>
+
+</mapper>
