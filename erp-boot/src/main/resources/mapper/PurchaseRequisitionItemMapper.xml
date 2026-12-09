@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.PurchaseRequisitionItemMapper">
+
+    <select id="selectByRequisitionId" resultType="com.erp.entity.PurchaseRequisitionItem">
+        SELECT id, requisition_id AS requisitionId, line_no AS lineNo, product_id AS productId,
+               sku_id AS skuId, sku_code AS skuCode, bar_code AS barCode, product_name AS productName,
+               spec_text AS specText, unit_id AS unitId, unit_name AS unitName, ratio,
+               qty, base_qty AS baseQty, suggest_price AS suggestPrice, amount,
+               ordered_qty AS orderedQty, remark, create_time AS createTime
+        FROM purchase_requisition_item
+        WHERE requisition_id = #{requisitionId}
+        ORDER BY line_no, id
+    </select>
+
+    <insert id="batchInsert">
+        INSERT INTO purchase_requisition_item (
+            requisition_id, line_no, product_id, sku_id, sku_code, bar_code,
+            product_name, spec_text, unit_id, unit_name, ratio,
+            qty, base_qty, suggest_price, amount, ordered_qty, remark, create_time
+        ) VALUES
+        <foreach collection="items" item="it" separator=",">
+            (
+                #{it.requisitionId}, #{it.lineNo}, #{it.productId}, #{it.skuId}, #{it.skuCode}, #{it.barCode},
+                #{it.productName}, #{it.specText}, #{it.unitId}, #{it.unitName}, #{it.ratio},
+                #{it.qty}, #{it.baseQty}, #{it.suggestPrice}, #{it.amount}, #{it.orderedQty},
+                #{it.remark}, #{it.createTime}
+            )
+        </foreach>
+    </insert>
+
+    <delete id="physicalDeleteByRequisitionId">
+        DELETE FROM purchase_requisition_item WHERE requisition_id = #{requisitionId}
+    </delete>
+
+    <update id="increaseOrderedQty">
+        UPDATE purchase_requisition_item
+        SET ordered_qty = ordered_qty + #{qty}
+        WHERE id = #{id}
+    </update>
+</mapper>

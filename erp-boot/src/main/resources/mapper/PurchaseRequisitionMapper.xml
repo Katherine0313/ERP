@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.PurchaseRequisitionMapper">
+
+    <sql id="BaseColumns">
+        id, requisition_no, dept_name, apply_by, apply_name, biz_date, expect_date, status,
+        transfer_status, total_qty, total_amount, remark, client_request_id, audit_by, audit_time,
+        is_deleted AS deleteFlag, deleted_token, created_by, updated_by, create_time, update_time
+    </sql>
+
+    <sql id="PageWhere">
+        r.is_deleted = '0'
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (r.requisition_no LIKE CONCAT('%', #{query.keyword}, '%')
+                 OR r.dept_name LIKE CONCAT('%', #{query.keyword}, '%')
+                 OR r.apply_name LIKE CONCAT('%', #{query.keyword}, '%'))
+        </if>
+        <if test="query.status != null and query.status != ''">
+            AND r.status = #{query.status}
+        </if>
+        <if test="query.bizDateStart != null">
+            AND r.biz_date &gt;= #{query.bizDateStart}
+        </if>
+        <if test="query.bizDateEnd != null">
+            AND r.biz_date &lt; DATE_ADD(#{query.bizDateEnd}, INTERVAL 1 DAY)
+        </if>
+    </sql>
+
+    <select id="selectPage" resultType="com.erp.entity.PurchaseRequisition">
+        SELECT r.id, r.requisition_no AS requisitionNo, r.dept_name AS deptName,
+               r.apply_by AS applyBy, r.apply_name AS applyName, r.biz_date AS bizDate,
+               r.expect_date AS expectDate, r.status, r.transfer_status AS transferStatus,
+               r.total_qty AS totalQty, r.total_amount AS totalAmount, r.remark,
+               r.audit_by AS auditBy, r.audit_time AS auditTime, r.create_time AS createTime
+        FROM purchase_requisition r
+        WHERE <include refid="PageWhere"/>
+        ORDER BY r.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*)
+        FROM purchase_requisition r
+        WHERE <include refid="PageWhere"/>
+    </select>
+
+    <select id="selectById" resultType="com.erp.entity.PurchaseRequisition">
+        SELECT <include refid="BaseColumns"/>
+        FROM purchase_requisition
+        WHERE id = #{id} AND is_deleted = '0'
+    </select>
+
+    <select id="selectByIdForUpdate" resultType="com.erp.entity.PurchaseRequisition">
+        SELECT <include refid="BaseColumns"/>
+        FROM purchase_requisition
+        WHERE id = #{id} AND is_deleted = '0'
+        FOR UPDATE
+    </select>
+
+    <select id="selectByClientRequestId" resultType="com.erp.entity.PurchaseRequisition">
+        SELECT <include refid="BaseColumns"/>
+        FROM purchase_requisition
+        WHERE client_request_id = #{clientRequestId}
+        ORDER BY id
+        LIMIT 1
+    </select>
+
+    <insert id="insert" parameterType="com.erp.entity.PurchaseRequisition"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO purchase_requisition (
+            requisition_no, dept_name, apply_by, apply_name, biz_date, expect_date, status,
+            transfer_status, total_qty, total_amount, remark, client_request_id,
+            is_deleted, deleted_token, created_by, updated_by, create_time, update_time
+        ) VALUES (
+            #{requisitionNo}, #{deptName}, #{applyBy}, #{applyName}, #{bizDate}, #{expectDate}, #{status},
+            #{transferStatus}, #{totalQty}, #{totalAmount}, #{remark}, #{clientRequestId},
+            '0', '0', #{createdBy}, #{updatedBy}, #{createTime}, #{updateTime}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.erp.entity.PurchaseRequisition">
+        UPDATE purchase_requisition
+        SET dept_name = #{deptName},
+            apply_name = #{applyName},
+            biz_date = #{bizDate},
+            expect_date = #{expectDate},
+            total_qty = #{totalQty},
+            total_amount = #{totalAmount},
+            remark = #{remark},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0' AND status = '0'
+    </update>
+
+    <update id="audit">
+        UPDATE purchase_requisition
+        SET status = '1',
+            audit_by = #{auditBy},
+            audit_time = #{auditTime},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0' AND status = '0'
+    </update>
+
+    <update id="unaudit">
+        UPDATE purchase_requisition
+        SET status = '0',
+            audit_by = NULL,
+            audit_time = NULL,
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0' AND status = '1'
+    </update>
+
+    <update id="voidBill">
+        UPDATE purchase_requisition
+        SET status = '2',
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0' AND status = '0'
+    </update>
+
+    <update id="softDelete">
+        UPDATE purchase_requisition
+        SET is_deleted = '1',
+            deleted_token = #{deletedToken},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0' AND status IN ('0', '2')
+    </update>
+
+    <update id="updateTransferStatus">
+        UPDATE purchase_requisition
+        SET transfer_status = #{transferStatus},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0'
+    </update>
+</mapper>

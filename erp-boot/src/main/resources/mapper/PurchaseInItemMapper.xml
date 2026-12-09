@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.PurchaseInItemMapper">
+
+    <select id="selectByInId" resultType="com.erp.entity.PurchaseInItem">
+        SELECT id, in_id AS inId, line_no AS lineNo, product_id AS productId, sku_id AS skuId,
+               sku_code AS skuCode, bar_code AS barCode, product_name AS productName,
+               spec_text AS specText, unit_id AS unitId, unit_name AS unitName, ratio,
+               qty, base_qty AS baseQty, price, amount, tax_rate AS taxRate, include_tax AS includeTax,
+               tax_amount AS taxAmount, tax_total_amount AS taxTotalAmount,
+               cost_price AS costPrice, cost_amount AS costAmount,
+               order_item_id AS orderItemId, remark, create_time AS createTime
+        FROM purchase_in_item
+        WHERE in_id = #{inId}
+        ORDER BY line_no, id
+    </select>
+
+    <select id="selectById" resultType="com.erp.entity.PurchaseInItem">
+        SELECT id, in_id AS inId, line_no AS lineNo, product_id AS productId, sku_id AS skuId,
+               sku_code AS skuCode, bar_code AS barCode, product_name AS productName,
+               spec_text AS specText, unit_id AS unitId, unit_name AS unitName, ratio,
+               qty, base_qty AS baseQty, price, amount, tax_rate AS taxRate, include_tax AS includeTax,
+               tax_amount AS taxAmount, tax_total_amount AS taxTotalAmount,
+               cost_price AS costPrice, cost_amount AS costAmount,
+               order_item_id AS orderItemId, remark, create_time AS createTime
+        FROM purchase_in_item
+        WHERE id = #{id}
+    </select>
+
+    <insert id="batchInsert">
+        INSERT INTO purchase_in_item (
+            in_id, line_no, product_id, sku_id, sku_code, bar_code,
+            product_name, spec_text, unit_id, unit_name, ratio,
+            qty, base_qty, price, amount, tax_rate, include_tax,
+            tax_amount, tax_total_amount, cost_price, cost_amount, order_item_id, remark, create_time
+        ) VALUES
+        <foreach collection="items" item="it" separator=",">
+            (
+                #{it.inId}, #{it.lineNo}, #{it.productId}, #{it.skuId}, #{it.skuCode}, #{it.barCode},
+                #{it.productName}, #{it.specText}, #{it.unitId}, #{it.unitName}, #{it.ratio},
+                #{it.qty}, #{it.baseQty}, #{it.price}, #{it.amount}, #{it.taxRate}, #{it.includeTax},
+                #{it.taxAmount}, #{it.taxTotalAmount}, #{it.costPrice}, #{it.costAmount},
+                #{it.orderItemId}, #{it.remark}, #{it.createTime}
+            )
+        </foreach>
+    </insert>
+
+    <delete id="physicalDeleteByInId">
+        DELETE FROM purchase_in_item WHERE in_id = #{inId}
+    </delete>
+
+    <update id="updateCost">
+        UPDATE purchase_in_item
+        SET cost_price = #{costPrice},
+            cost_amount = #{costAmount}
+        WHERE id = #{id}
+    </update>
+</mapper>

@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.PurchaseOrderMapper">
+
+    <sql id="BaseColumns">
+        id, order_no, supplier_id, supplier_name, biz_date, expect_date, status, execute_status,
+        total_qty, total_amount, tax_amount, total_tax_amount, discount_amount, final_amount,
+        source_type, source_id, source_no, remark, client_request_id, audit_by, audit_time,
+        is_deleted AS deleteFlag, deleted_token, created_by, updated_by, create_time, update_time
+    </sql>
+
+    <sql id="PageWhere">
+        o.is_deleted = '0'
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (o.order_no LIKE CONCAT('%', #{query.keyword}, '%')
+                 OR o.supplier_name LIKE CONCAT('%', #{query.keyword}, '%')
+                 OR o.source_no LIKE CONCAT('%', #{query.keyword}, '%'))
+        </if>
+        <if test="query.status != null and query.status != ''">
+            AND o.status = #{query.status}
+        </if>
+        <if test="query.supplierId != null">
+            AND o.supplier_id = #{query.supplierId}
+        </if>
+        <if test="query.bizDateStart != null">
+            AND o.biz_date &gt;= #{query.bizDateStart}
+        </if>
+        <if test="query.bizDateEnd != null">
+            AND o.biz_date &lt; DATE_ADD(#{query.bizDateEnd}, INTERVAL 1 DAY)
+        </if>
+    </sql>
+
+    <select id="selectPage" resultType="com.erp.entity.PurchaseOrder">
+        SELECT o.id, o.order_no AS orderNo, o.supplier_id AS supplierId, o.supplier_name AS supplierName,
+               o.biz_date AS bizDate, o.expect_date AS expectDate, o.status, o.execute_status AS executeStatus,
+               o.total_qty AS totalQty, o.total_amount AS totalAmount, o.tax_amount AS taxAmount,
+               o.total_tax_amount AS totalTaxAmount, o.discount_amount AS discountAmount,
+               o.final_amount AS finalAmount, o.source_type AS sourceType, o.source_id AS sourceId,
+               o.source_no AS sourceNo, o.remark, o.audit_time AS auditTime, o.create_time AS createTime
+        FROM purchase_order o
+        WHERE <include refid="PageWhere"/>
+        ORDER BY o.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*)
+        FROM purchase_order o
+        WHERE <include refid="PageWhere"/>
+    </select>
+
+    <select id="selectById" resultType="com.erp.entity.PurchaseOrder">
+        SELECT <include refid="BaseColumns"/>
+        FROM purchase_order
+        WHERE id = #{id} AND is_deleted = '0'
+    </select>
+
+    <select id="selectByIdForUpdate" resultType="com.erp.entity.PurchaseOrder">
+        SELECT <include refid="BaseColumns"/>
+        FROM purchase_order
+        WHERE id = #{id} AND is_deleted = '0'
+        FOR UPDATE
+    </select>
+
+    <select id="selectByClientRequestId" resultType="com.erp.entity.PurchaseOrder">
+        SELECT <include refid="BaseColumns"/>
+        FROM purchase_order
+        WHERE client_request_id = #{clientRequestId}
+        ORDER BY id
+        LIMIT 1
+    </select>
+
+    <select id="selectOpen" resultType="com.erp.entity.PurchaseOrder">
+        SELECT <include refid="BaseColumns"/>
+        FROM purchase_order
+        WHERE is_deleted = '0'
+          AND status = '1'
+          AND execute_status &lt;&gt; '2'
+        <if test="supplierId != null">
+            AND supplier_id = #{supplierId}
+        </if>
+        ORDER BY biz_date DESC, id DESC
+        LIMIT 200
+    </select>
+
+    <insert id="insert" parameterType="com.erp.entity.PurchaseOrder"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO purchase_order (
+            order_no, supplier_id, supplier_name, biz_date, expect_date, status, execute_status,
+            total_qty, total_amount, tax_amount, total_tax_amount, discount_amount, final_amount,
+            source_type, source_id, source_no, remark, client_request_id,
+            is_deleted, deleted_token, created_by, updated_by, create_time, update_time
+        ) VALUES (
+            #{orderNo}, #{supplierId}, #{supplierName}, #{bizDate}, #{expectDate}, #{status}, #{executeStatus},
+            #{totalQty}, #{totalAmount}, #{taxAmount}, #{totalTaxAmount}, #{discountAmount}, #{finalAmount},
+            #{sourceType}, #{sourceId}, #{sourceNo}, #{remark}, #{clientRequestId},
+            '0', '0', #{createdBy}, #{updatedBy}, #{createTime}, #{updateTime}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.erp.entity.PurchaseOrder">
+        UPDATE purchase_order
+        SET supplier_id = #{supplierId},
+            supplier_name = #{supplierName},
+            biz_date = #{bizDate},
+            expect_date = #{expectDate},
+            total_qty = #{totalQty},
+            total_amount = #{totalAmount},
+            tax_amount = #{taxAmount},
+            total_tax_amount = #{totalTaxAmount},
+            discount_amount = #{discountAmount},
+            final_amount = #{finalAmount},
+            source_type = #{sourceType},
+            source_id = #{sourceId},
+            source_no = #{sourceNo},
+            remark = #{remark},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0' AND status = '0'
+    </update>
+
+    <update id="audit">
+        UPDATE purchase_order
+        SET status = '1',
+            audit_by = #{auditBy},
+            audit_time = #{auditTime},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0' AND status = '0'
+    </update>
+
+    <update id="unaudit">
+        UPDATE purchase_order
+        SET status = '0',
+            audit_by = NULL,
+            audit_time = NULL,
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0' AND status = '1'
+    </update>
+
+    <update id="voidBill">
+        UPDATE purchase_order
+        SET status = '2',
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0' AND status IN ('0', '1')
+    </update>
+
+    <update id="softDelete">
+        UPDATE purchase_order
+        SET is_deleted = '1',
+            deleted_token = #{deletedToken},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0' AND status IN ('0', '2')
+    </update>
+
+    <update id="updateExecuteStatus">
+        UPDATE purchase_order
+        SET execute_status = #{executeStatus},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0'
+    </update>
+</mapper>

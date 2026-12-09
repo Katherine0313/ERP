@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.PurchaseReturnMapper">
+
+    <sql id="BaseColumns">
+        id, return_no, supplier_id, supplier_name, in_id, in_no, biz_date, depot_id, status,
+        total_qty, total_amount, tax_amount, total_tax_amount, discount_amount, final_amount,
+        source_type, remark, client_request_id, audit_by, audit_time,
+        is_deleted AS deleteFlag, deleted_token, created_by, updated_by, create_time, update_time
+    </sql>
+
+    <sql id="PageWhere">
+        b.is_deleted = '0'
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (b.return_no LIKE CONCAT('%', #{query.keyword}, '%')
+                 OR b.supplier_name LIKE CONCAT('%', #{query.keyword}, '%')
+                 OR b.in_no LIKE CONCAT('%', #{query.keyword}, '%'))
+        </if>
+        <if test="query.status != null and query.status != ''">
+            AND b.status = #{query.status}
+        </if>
+        <if test="query.supplierId != null">
+            AND b.supplier_id = #{query.supplierId}
+        </if>
+        <if test="query.depotId != null">
+            AND b.depot_id = #{query.depotId}
+        </if>
+        <if test="query.bizDateStart != null">
+            AND b.biz_date &gt;= #{query.bizDateStart}
+        </if>
+        <if test="query.bizDateEnd != null">
+            AND b.biz_date &lt; DATE_ADD(#{query.bizDateEnd}, INTERVAL 1 DAY)
+        </if>
+    </sql>
+
+    <select id="selectPage" resultType="com.erp.entity.PurchaseReturn">
+        SELECT b.id, b.return_no AS returnNo, b.supplier_id AS supplierId, b.supplier_name AS supplierName,
+               b.in_id AS inId, b.in_no AS inNo, b.biz_date AS bizDate, b.depot_id AS depotId,
+               d.depot_name AS depotName, b.status, b.total_qty AS totalQty, b.total_amount AS totalAmount,
+               b.tax_amount AS taxAmount, b.total_tax_amount AS totalTaxAmount,
+               b.discount_amount AS discountAmount, b.final_amount AS finalAmount,
+               b.source_type AS sourceType, b.remark, b.audit_time AS auditTime, b.create_time AS createTime
+        FROM purchase_return b
+        LEFT JOIN basic_depot d ON d.id = b.depot_id
+        WHERE <include refid="PageWhere"/>
+        ORDER BY b.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*)
+        FROM purchase_return b
+        WHERE <include refid="PageWhere"/>
+    </select>
+
+    <select id="selectById" resultType="com.erp.entity.PurchaseReturn">
+        SELECT b.id, b.return_no AS returnNo, b.supplier_id AS supplierId, b.supplier_name AS supplierName,
+               b.in_id AS inId, b.in_no AS inNo, b.biz_date AS bizDate, b.depot_id AS depotId,
+               d.depot_name AS depotName, b.status, b.total_qty AS totalQty, b.total_amount AS totalAmount,
+               b.tax_amount AS taxAmount, b.total_tax_amount AS totalTaxAmount,
+               b.discount_amount AS discountAmount, b.final_amount AS finalAmount,
+               b.source_type AS sourceType, b.remark, b.client_request_id AS clientRequestId,
+               b.audit_by AS auditBy, b.audit_time AS auditTime, b.create_time AS createTime,
+               b.update_time AS updateTime
+        FROM purchase_return b
+        LEFT JOIN basic_depot d ON d.id = b.depot_id
+        WHERE b.id = #{id} AND b.is_deleted = '0'
+    </select>
+
+    <select id="selectByIdForUpdate" resultType="com.erp.entity.PurchaseReturn">
+        SELECT <include refid="BaseColumns"/>
+        FROM purchase_return
+        WHERE id = #{id} AND is_deleted = '0'
+        FOR UPDATE
+    </select>
+
+    <select id="selectByClientRequestId" resultType="com.erp.entity.PurchaseReturn">
+        SELECT <include refid="BaseColumns"/>
+        FROM purchase_return
+        WHERE client_request_id = #{clientRequestId}
+        ORDER BY id
+        LIMIT 1
+    </select>
+
+    <select id="countAuditedByIn" resultType="int">
+        SELECT COUNT(*)
+        FROM purchase_return
+        WHERE in_id = #{inId} AND status = '1' AND is_deleted = '0'
+    </select>
+
+    <insert id="insert" parameterType="com.erp.entity.PurchaseReturn"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO purchase_return (
+            return_no, supplier_id, supplier_name, in_id, in_no, biz_date, depot_id, status,
+            total_qty, total_amount, tax_amount, total_tax_amount, discount_amount, final_amount,
+            source_type, remark, client_request_id,
+            is_deleted, deleted_token, created_by, updated_by, create_time, update_time
+        ) VALUES (
+            #{returnNo}, #{supplierId}, #{supplierName}, #{inId}, #{inNo}, #{bizDate}, #{depotId}, #{status},
+            #{totalQty}, #{totalAmount}, #{taxAmount}, #{totalTaxAmount}, #{discountAmount}, #{finalAmount},
+            #{sourceType}, #{remark}, #{clientRequestId},
+            '0', '0', #{createdBy}, #{updatedBy}, #{createTime}, #{updateTime}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.erp.entity.PurchaseReturn">
+        UPDATE purchase_return
+        SET supplier_id = #{supplierId},
+            supplier_name = #{supplierName},
+            in_id = #{inId},
+            in_no = #{inNo},
+            biz_date = #{bizDate},
+            depot_id = #{depotId},
+            total_qty = #{totalQty},
+            total_amount = #{totalAmount},
+            tax_amount = #{taxAmount},
+            total_tax_amount = #{totalTaxAmount},
+            discount_amount = #{discountAmount},
+            final_amount = #{finalAmount},
+            source_type = #{sourceType},
+            remark = #{remark},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0' AND status = '0'
+    </update>
+
+    <update id="audit">
+        UPDATE purchase_return
+        SET status = '1',
+            audit_by = #{auditBy},
+            audit_time = #{auditTime},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0' AND status = '0'
+    </update>
+
+    <update id="unaudit">
+        UPDATE purchase_return
+        SET status = '0',
+            audit_by = NULL,
+            audit_time = NULL,
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0' AND status = '1'
+    </update>
+
+    <update id="voidBill">
+        UPDATE purchase_return
+        SET status = '2',
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0' AND status = '0'
+    </update>
+
+    <update id="softDelete">
+        UPDATE purchase_return
+        SET is_deleted = '1',
+            deleted_token = #{deletedToken},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0' AND status IN ('0', '2')
+    </update>
+</mapper>

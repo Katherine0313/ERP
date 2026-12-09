@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.PurchaseOrderItemMapper">
+
+    <select id="selectByOrderId" resultType="com.erp.entity.PurchaseOrderItem">
+        SELECT id, order_id AS orderId, line_no AS lineNo, product_id AS productId, sku_id AS skuId,
+               sku_code AS skuCode, bar_code AS barCode, product_name AS productName,
+               spec_text AS specText, unit_id AS unitId, unit_name AS unitName, ratio,
+               qty, base_qty AS baseQty, price, amount, tax_rate AS taxRate, include_tax AS includeTax,
+               tax_amount AS taxAmount, tax_total_amount AS taxTotalAmount, receive_qty AS receiveQty,
+               source_item_id AS sourceItemId, remark, create_time AS createTime
+        FROM purchase_order_item
+        WHERE order_id = #{orderId}
+        ORDER BY line_no, id
+    </select>
+
+    <insert id="batchInsert">
+        INSERT INTO purchase_order_item (
+            order_id, line_no, product_id, sku_id, sku_code, bar_code,
+            product_name, spec_text, unit_id, unit_name, ratio,
+            qty, base_qty, price, amount, tax_rate, include_tax,
+            tax_amount, tax_total_amount, receive_qty, source_item_id, remark, create_time
+        ) VALUES
+        <foreach collection="items" item="it" separator=",">
+            (
+                #{it.orderId}, #{it.lineNo}, #{it.productId}, #{it.skuId}, #{it.skuCode}, #{it.barCode},
+                #{it.productName}, #{it.specText}, #{it.unitId}, #{it.unitName}, #{it.ratio},
+                #{it.qty}, #{it.baseQty}, #{it.price}, #{it.amount}, #{it.taxRate}, #{it.includeTax},
+                #{it.taxAmount}, #{it.taxTotalAmount}, 0, #{it.sourceItemId}, #{it.remark}, #{it.createTime}
+            )
+        </foreach>
+    </insert>
+
+    <delete id="physicalDeleteByOrderId">
+        DELETE FROM purchase_order_item WHERE order_id = #{orderId}
+    </delete>
+
+    <update id="increaseReceiveQty">
+        UPDATE purchase_order_item
+        SET receive_qty = receive_qty + #{qty}
+        WHERE id = #{id} AND receive_qty + #{qty} &lt;= base_qty
+    </update>
+
+    <update id="decreaseReceiveQty">
+        UPDATE purchase_order_item
+        SET receive_qty = receive_qty - #{qty}
+        WHERE id = #{id} AND receive_qty &gt;= #{qty}
+    </update>
+
+    <select id="sumBaseQtyByOrder" resultType="java.lang.Long">
+        SELECT COALESCE(SUM(base_qty), 0) FROM purchase_order_item WHERE order_id = #{orderId}
+    </select>
+
+    <select id="sumReceiveQtyByOrder" resultType="java.lang.Long">
+        SELECT COALESCE(SUM(receive_qty), 0) FROM purchase_order_item WHERE order_id = #{orderId}
+    </select>
+</mapper>

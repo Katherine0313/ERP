@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.SupplierMapper">
+
+    <sql id="supplierColumns">
+        id, tenant_id, supplier_no, name, supplier_type, supplier_category,
+        contacts, mobile, phone, fax, email, tax_num, tax_rate,
+        bank_name, account_number, address, post_code, begin_need_pay, sort, enabled,
+        remark, is_deleted AS deleteFlag, deleted_token, created_by, updated_by, create_time, update_time
+    </sql>
+
+    <sql id="queryWhere">
+        WHERE s.tenant_id = #{tenantId}
+          AND s.is_deleted = '0'
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (s.name LIKE CONCAT('%', #{query.keyword}, '%')
+              OR s.supplier_no LIKE CONCAT('%', #{query.keyword}, '%')
+              OR s.contacts LIKE CONCAT('%', #{query.keyword}, '%')
+              OR s.mobile LIKE CONCAT('%', #{query.keyword}, '%'))
+        </if>
+        <if test="query.supplierType != null and query.supplierType != ''">
+            AND s.supplier_type = #{query.supplierType}
+        </if>
+        <if test="query.supplierCategory != null and query.supplierCategory != ''">
+            AND s.supplier_category = #{query.supplierCategory}
+        </if>
+        <if test="query.enabled != null">
+            AND s.enabled = #{query.enabled}
+        </if>
+    </sql>
+
+    <sql id="listColumns">
+        s.id, s.supplier_no AS supplierNo, s.name, s.supplier_type AS supplierType,
+        s.supplier_category AS supplierCategory, s.contacts, s.mobile, s.phone, s.email,
+        s.tax_rate AS taxRate, s.begin_need_pay AS beginNeedPay, s.sort, s.enabled,
+        s.create_time AS createTime
+    </sql>
+
+    <select id="selectPage" resultType="com.erp.vo.SupplierVO">
+        SELECT <include refid="listColumns"/>
+        FROM basic_supplier s
+        <include refid="queryWhere"/>
+        ORDER BY s.sort, s.id
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*)
+        FROM basic_supplier s
+        <include refid="queryWhere"/>
+    </select>
+
+    <select id="selectOptions" resultType="com.erp.vo.SupplierVO">
+        SELECT <include refid="listColumns"/>
+        FROM basic_supplier s
+        WHERE s.tenant_id = #{tenantId}
+          AND s.is_deleted = '0'
+          AND s.enabled = b'1'
+        <if test="keyword != null and keyword != ''">
+            AND (s.name LIKE CONCAT('%', #{keyword}, '%')
+              OR s.supplier_no LIKE CONCAT('%', #{keyword}, '%')
+              OR s.contacts LIKE CONCAT('%', #{keyword}, '%')
+              OR s.mobile LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        ORDER BY s.sort, s.id
+    </select>
+
+    <select id="selectById" resultType="com.erp.entity.Supplier">
+        SELECT <include refid="supplierColumns"/>
+        FROM basic_supplier
+        WHERE tenant_id = #{tenantId}
+          AND id = #{id}
+          AND is_deleted = '0'
+        LIMIT 1
+    </select>
+
+    <select id="countByName" resultType="int">
+        SELECT COUNT(*)
+        FROM basic_supplier
+        WHERE tenant_id = #{tenantId}
+          AND is_deleted = '0'
+          AND name = #{name}
+        <if test="excludeId != null">
+            AND id != #{excludeId}
+        </if>
+    </select>
+
+    <select id="countBySort" resultType="int">
+        SELECT COUNT(*)
+        FROM basic_supplier
+        WHERE tenant_id = #{tenantId}
+          AND is_deleted = '0'
+          AND sort = #{sort}
+        <if test="excludeId != null">
+            AND id != #{excludeId}
+        </if>
+    </select>
+
+    <select id="selectMaxSort" resultType="int">
+        SELECT COALESCE(MAX(sort), 0)
+        FROM basic_supplier
+        WHERE tenant_id = #{tenantId}
+          AND is_deleted = '0'
+    </select>
+
+    <select id="countReferenced" resultType="int">
+        SELECT (SELECT COUNT(*) FROM purchase_order WHERE supplier_id = #{supplierId} AND is_deleted = '0')
+             + (SELECT COUNT(*) FROM purchase_in WHERE supplier_id = #{supplierId} AND is_deleted = '0')
+             + (SELECT COUNT(*) FROM purchase_return WHERE supplier_id = #{supplierId} AND is_deleted = '0')
+    </select>
+
+    <insert id="insert" parameterType="com.erp.entity.Supplier"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO basic_supplier (
+            tenant_id, supplier_no, name, supplier_type, supplier_category,
+            contacts, mobile, phone, fax, email, tax_num, tax_rate,
+            bank_name, account_number, address, post_code, begin_need_pay, sort, enabled,
+            remark, is_deleted, deleted_token, created_by, updated_by, create_time, update_time
+        ) VALUES (
+            #{tenantId}, #{supplierNo}, #{name}, #{supplierType}, #{supplierCategory},
+            #{contacts}, #{mobile}, #{phone}, #{fax}, #{email}, #{taxNum}, #{taxRate},
+            #{bankName}, #{accountNumber}, #{address}, #{postCode}, #{beginNeedPay}, #{sort}, #{enabled},
+            #{remark}, '0', '0', #{createdBy}, #{updatedBy}, #{createTime}, #{updateTime}
+        )
+    </insert>
+
+    <update id="update" parameterType="com.erp.entity.Supplier">
+        UPDATE basic_supplier SET
+            name = #{name},
+            supplier_type = #{supplierType},
+            supplier_category = #{supplierCategory},
+            contacts = #{contacts},
+            mobile = #{mobile},
+            phone = #{phone},
+            fax = #{fax},
+            email = #{email},
+            tax_num = #{taxNum},
+            tax_rate = #{taxRate},
+            bank_name = #{bankName},
+            account_number = #{accountNumber},
+            address = #{address},
+            post_code = #{postCode},
+            sort = #{sort},
+            enabled = #{enabled},
+            remark = #{remark},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE tenant_id = #{tenantId}
+          AND id = #{id}
+          AND is_deleted = '0'
+    </update>
+
+    <update id="updateSupplierNo">
+        UPDATE basic_supplier SET supplier_no = #{supplierNo}
+        WHERE tenant_id = #{tenantId}
+          AND id = #{id}
+          AND is_deleted = '0'
+          AND supplier_no IS NULL
+    </update>
+
+    <update id="updateEnabled">
+        UPDATE basic_supplier SET
+            enabled = #{enabled},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE tenant_id = #{tenantId}
+          AND id = #{id}
+          AND is_deleted = '0'
+    </update>
+
+    <update id="softDelete">
+        UPDATE basic_supplier SET
+            is_deleted = '1',
+            deleted_token = #{deletedToken},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE tenant_id = #{tenantId}
+          AND id = #{id}
+          AND is_deleted = '0'
+    </update>
+</mapper>

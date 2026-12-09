@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.PurchaseReturnItemMapper">
+
+    <select id="selectByReturnId" resultType="com.erp.entity.PurchaseReturnItem">
+        SELECT id, return_id AS returnId, line_no AS lineNo, product_id AS productId, sku_id AS skuId,
+               sku_code AS skuCode, bar_code AS barCode, product_name AS productName,
+               spec_text AS specText, unit_id AS unitId, unit_name AS unitName, ratio,
+               qty, base_qty AS baseQty, price, amount, tax_rate AS taxRate, include_tax AS includeTax,
+               tax_amount AS taxAmount, tax_total_amount AS taxTotalAmount,
+               cost_price AS costPrice, cost_amount AS costAmount,
+               in_item_id AS inItemId, remark, create_time AS createTime
+        FROM purchase_return_item
+        WHERE return_id = #{returnId}
+        ORDER BY line_no, id
+    </select>
+
+    <insert id="batchInsert">
+        INSERT INTO purchase_return_item (
+            return_id, line_no, product_id, sku_id, sku_code, bar_code,
+            product_name, spec_text, unit_id, unit_name, ratio,
+            qty, base_qty, price, amount, tax_rate, include_tax,
+            tax_amount, tax_total_amount, cost_price, cost_amount, in_item_id, remark, create_time
+        ) VALUES
+        <foreach collection="items" item="it" separator=",">
+            (
+                #{it.returnId}, #{it.lineNo}, #{it.productId}, #{it.skuId}, #{it.skuCode}, #{it.barCode},
+                #{it.productName}, #{it.specText}, #{it.unitId}, #{it.unitName}, #{it.ratio},
+                #{it.qty}, #{it.baseQty}, #{it.price}, #{it.amount}, #{it.taxRate}, #{it.includeTax},
+                #{it.taxAmount}, #{it.taxTotalAmount}, #{it.costPrice}, #{it.costAmount},
+                #{it.inItemId}, #{it.remark}, #{it.createTime}
+            )
+        </foreach>
+    </insert>
+
+    <delete id="physicalDeleteByReturnId">
+        DELETE FROM purchase_return_item WHERE return_id = #{returnId}
+    </delete>
+
+    <update id="updateCost">
+        UPDATE purchase_return_item
+        SET cost_price = #{costPrice},
+            cost_amount = #{costAmount}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectReturnedQtyByInItem" resultType="java.lang.Long">
+        SELECT COALESCE(SUM(i.base_qty), 0)
+        FROM purchase_return_item i
+        INNER JOIN purchase_return r ON r.id = i.return_id
+        WHERE i.in_item_id = #{inItemId}
+          AND r.status = '1'
+          AND r.is_deleted = '0'
+    </select>
+</mapper>
