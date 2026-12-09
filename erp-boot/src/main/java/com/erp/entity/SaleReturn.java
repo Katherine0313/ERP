@@ -26,7 +26,7 @@ public class SaleReturn {
     private LocalDateTime bizDate;
     /** 0草稿 1已审核 2已作废 */
     private String status;
-    private BigDecimal totalQty;
+    private Long totalQty;
     private BigDecimal totalAmount;
     private BigDecimal taxAmount;
     private BigDecimal totalTaxAmount;

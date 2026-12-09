@@ -20,11 +20,11 @@ public class RetailOrderItem {
     private String specText;
     private Long unitId;
     private String unitName;
-    private BigDecimal ratio;
+    private Integer ratio;
     /** 录入单位数量 */
-    private BigDecimal qty;
+    private Long qty;
     /** 基本单位数量 */
-    private BigDecimal baseQty;
+    private Long baseQty;
     private BigDecimal price;
     private BigDecimal amount;
     private BigDecimal discountAmount;

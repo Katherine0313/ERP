@@ -73,7 +73,7 @@
                       :options="basicOptions.map(item => ({ value: item.id, label: item.name }))" />
           </a-form-item>
           <a-form-item label="换算比例" name="ratio">
-            <a-input-number v-model:value="form.ratio" :min="0" placeholder="1 副单位 = ? 基础单位" style="width: 100%" />
+            <a-input-number v-model:value="form.ratio" :min="1" :precision="0" placeholder="1 副单位 = ? 基础单位" style="width: 100%" />
           </a-form-item>
         </template>
         <a-form-item label="排序" name="sort">

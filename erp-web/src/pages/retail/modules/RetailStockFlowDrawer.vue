@@ -86,7 +86,7 @@ const onTableChange = (pagination) => {
 }
 
 const fmtAmt = (v) => (v == null ? '0.00' : Number(v).toFixed(2))
-const fmtQty = (v) => (v == null ? '0' : Number(v).toFixed(4))
+const fmtQty = (v) => (v == null ? '0' : String(Math.round(Number(v))))
 const bizText = (v) => RETAIL_STOCK_BIZ_TYPE[v] || v || '-'
 
 watch(() => props.visible, (v) => {

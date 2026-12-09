@@ -26,10 +26,10 @@ public interface StockBillItemMapper {
 
     /** 盘点审核后回填实际差异与成本。 */
     int updateCheckResult(@Param("id") Long id,
-                          @Param("diffQty") BigDecimal diffQty,
+                          @Param("diffQty") Long diffQty,
                           @Param("costPrice") BigDecimal costPrice,
                           @Param("costAmount") BigDecimal costAmount);
 
     /** 汇总某销售订单已审核销售出库单的实出数量（基本单位）。 */
-    BigDecimal sumOutQtyBySource(@Param("sourceId") Long sourceId);
+    Long sumOutQtyBySource(@Param("sourceId") Long sourceId);
 }

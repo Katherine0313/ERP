@@ -10,7 +10,7 @@ public class RetailStockVO {
 
     private Long depotId;
     private Long skuId;
-    private BigDecimal qty;
+    private Long qty;
     private BigDecimal amount;
     private BigDecimal avgCost;
 }

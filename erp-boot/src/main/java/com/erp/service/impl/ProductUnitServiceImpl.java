@@ -12,7 +12,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -59,7 +58,7 @@ public class ProductUnitServiceImpl implements ProductUnitService {
 
         boolean basic = Boolean.TRUE.equals(dto.getIsBasic());
         Long groupId = 0L;
-        BigDecimal ratio = BigDecimal.ONE;
+        Integer ratio = 1;
         String isBasic = "0";
 
         if (basic) {
@@ -74,7 +73,7 @@ public class ProductUnitServiceImpl implements ProductUnitService {
             }
             groupId = dto.getGroupId();
             ratio = dto.getRatio();
-            if (ratio == null || ratio.compareTo(BigDecimal.ZERO) <= 0) {
+            if (ratio == null || ratio <= 0) {
                 throw new BusinessException(HttpStatus.BAD_REQUEST, "换算比例必须大于0");
             }
         }
@@ -109,10 +108,10 @@ public class ProductUnitServiceImpl implements ProductUnitService {
         }
 
         // 类型（is_basic / group_id）不允许修改，只更新名称/比例/排序/状态
-        BigDecimal ratio = existing.getRatio();
+        Integer ratio = existing.getRatio();
         if (!"1".equals(existing.getIsBasic())) {
             ratio = dto.getRatio();
-            if (ratio == null || ratio.compareTo(BigDecimal.ZERO) <= 0) {
+            if (ratio == null || ratio <= 0) {
                 throw new BusinessException(HttpStatus.BAD_REQUEST, "换算比例必须大于0");
             }
         }

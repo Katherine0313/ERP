@@ -25,7 +25,7 @@ public class RetailReturnDetailVO {
     private String refundNo;
     private BigDecimal refundAmount;
     private LocalDateTime refundTime;
-    private BigDecimal totalQty;
+    private Long totalQty;
     private BigDecimal totalAmount;
     private BigDecimal discountAmount;
     private BigDecimal costAmount;

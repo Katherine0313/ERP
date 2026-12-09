@@ -13,9 +13,9 @@ public class RetailReportBySalerVO {
     private BigDecimal retailsAmount;
     private BigDecimal refundsAmount;
     private BigDecimal netAmount;
-    private BigDecimal retailsQty;
-    private BigDecimal refundsQty;
-    private BigDecimal netQty;
+    private Long retailsQty;
+    private Long refundsQty;
+    private Long netQty;
     private Long ordersCount;
     private Long returnsCount;
 }

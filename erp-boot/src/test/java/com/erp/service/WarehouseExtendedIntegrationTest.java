@@ -194,11 +194,11 @@ class WarehouseExtendedIntegrationTest {
         WarehouseStockPolicyDTO policy = new WarehouseStockPolicyDTO();
         policy.setDepotId(depotId);
         policy.setSkuId(skuId);
-        policy.setLowQty(new BigDecimal("10"));
-        policy.setHighQty(new BigDecimal("100"));
+        policy.setLowQty(10L);
+        policy.setHighQty(100L);
         warehouseStockService.setPolicy(policy);
         RetailStock stock = stockMapper.selectByDepotAndSku(depotId, skuId);
-        assertEquals(0, stock.getLowQty().compareTo(new BigDecimal("10")));
+        assertEquals(10L, stock.getLowQty().longValue());
         assertTrue(warehouseStockService.warning().stream()
                 .anyMatch(row -> skuId.equals(row.getSkuId())));
     }
@@ -210,7 +210,7 @@ class WarehouseExtendedIntegrationTest {
         StockBillItemDTO item = new StockBillItemDTO();
         item.setSkuId(skuId);
         item.setUnitId(unitId);
-        item.setQty(new BigDecimal(qty));
+        item.setQty(Long.valueOf(qty));
         item.setPrice(BigDecimal.ZERO);
         dto.setItems(List.of(item));
         return dto;
@@ -223,7 +223,7 @@ class WarehouseExtendedIntegrationTest {
         StockBillItemDTO item = new StockBillItemDTO();
         item.setSkuId(skuId);
         item.setUnitId(unitId);
-        item.setActualQty(new BigDecimal(actualQty));
+        item.setActualQty(Long.valueOf(actualQty));
         dto.setItems(List.of(item));
         return dto;
     }
@@ -233,7 +233,7 @@ class WarehouseExtendedIntegrationTest {
         cmd.setDepotId(depotId);
         cmd.setProductId(productId);
         cmd.setSkuId(skuId);
-        cmd.setTargetQty(new BigDecimal(qty));
+        cmd.setTargetQty((long) qty);
         cmd.setTargetAmount(new BigDecimal(amount));
         cmd.setBizType("ADJUST");
         cmd.setBizId(0L);
@@ -243,7 +243,7 @@ class WarehouseExtendedIntegrationTest {
 
     private BigDecimal qty(Long depotId) {
         RetailStock stock = stockMapper.selectByDepotAndSku(depotId, skuId);
-        return stock == null ? BigDecimal.ZERO : stock.getQty();
+        return stock == null ? BigDecimal.ZERO : BigDecimal.valueOf(stock.getQty());
     }
 
     private String orderStatus(Long orderId) {

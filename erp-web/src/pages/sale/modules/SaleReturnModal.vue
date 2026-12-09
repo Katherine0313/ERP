@@ -67,9 +67,9 @@
             <template v-else-if="column.key === 'qty'">
               <a-input-number
                   v-model:value="record.qty"
-                  :min="0"
+                  :min="1"
                   :max="Number(record.availableQty || 0)"
-                  :precision="4"
+                  :precision="0"
                   style="width: 100%"
               />
             </template>

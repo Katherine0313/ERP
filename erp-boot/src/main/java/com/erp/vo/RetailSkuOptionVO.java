@@ -19,11 +19,11 @@ public class RetailSkuOptionVO {
     /** 默认单位 */
     private Long unitId;
     private String unitName;
-    private BigDecimal ratio;
+    private Integer ratio;
     /** 基础单位零售价，前端按 ratio 换算副单位价格 */
     private BigDecimal retailPrice;
     /** 当前可用库存（基本单位） */
-    private BigDecimal availableQty;
+    private Long availableQty;
     /** 该 SKU 的可售单位 */
     private List<ProductSkuUnitVO> units;
 }

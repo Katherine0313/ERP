@@ -13,12 +13,12 @@ public class RetailStock {
     private Long depotId;
     private Long productId;
     private Long skuId;
-    private BigDecimal qty;
+    private Long qty;
     private BigDecimal amount;
     /** 移动加权成本价 */
     private BigDecimal avgCost;
-    private BigDecimal lowQty;
-    private BigDecimal highQty;
+    private Long lowQty;
+    private Long highQty;
     private Integer version;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;

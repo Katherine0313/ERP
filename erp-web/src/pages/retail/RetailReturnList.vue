@@ -281,7 +281,7 @@ const columns = [
 
 // 格式化函数
 const fmtAmt = (v) => (v == null ? '-' : Number(v).toFixed(2))
-const fmtNum = (v) => (v == null ? '-' : Number(v).toFixed(4))
+const fmtNum = (v) => (v == null ? '-' : String(Math.round(Number(v))))
 const fmtDT = (v) => (v ? dayjs(v).format('YYYY-MM-DD HH:mm:ss') : '-')
 const tagOf = (dict, v) => (dict[v] ? dict[v] : { text: v, color: 'default' })
 const refundLabel = (v) => RETAIL_REFUND_METHOD[v] || v || '-'

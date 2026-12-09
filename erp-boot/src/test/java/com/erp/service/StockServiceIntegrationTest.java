@@ -61,7 +61,7 @@ class StockServiceIntegrationTest {
         stockService.adjustTo(adjust(10, 100));
         StockChangeResult result = stockService.increase(increase(5, new BigDecimal("20")));
 
-        assertEquals(0, result.getQtyAfter().compareTo(new BigDecimal("15")));
+        assertEquals(15L, result.getQtyAfter().longValue());
         assertEquals(0, result.getAmountAfter().compareTo(new BigDecimal("200")));
         assertEquals(0, result.getAvgCost().compareTo(new BigDecimal("13.3333")));
         assertEquals(0, result.getCostAmount().compareTo(new BigDecimal("100")));
@@ -72,7 +72,7 @@ class StockServiceIntegrationTest {
         stockService.adjustTo(adjust(10, 100));
         StockChangeResult result = stockService.decrease(decrease(4, null));
 
-        assertEquals(0, result.getQtyAfter().compareTo(new BigDecimal("6")));
+        assertEquals(6L, result.getQtyAfter().longValue());
         assertEquals(0, result.getAmountAfter().compareTo(new BigDecimal("60")));
         assertEquals(0, result.getCostPrice().compareTo(new BigDecimal("10")));
         assertEquals(0, result.getCostAmount().compareTo(new BigDecimal("40")));
@@ -84,7 +84,7 @@ class StockServiceIntegrationTest {
         stockService.decrease(decrease(3, null));
 
         RetailStock stock = stockMapper.selectByDepotAndSku(depotId, skuId);
-        assertEquals(0, stock.getQty().signum());
+        assertEquals(0L, stock.getQty().longValue());
         assertEquals(0, stock.getAmount().signum());
         assertEquals(0, stock.getAvgCost().signum());
     }
@@ -97,7 +97,7 @@ class StockServiceIntegrationTest {
         assertTrue(error.getMessage().contains("库存不足"));
 
         RetailStock stock = stockMapper.selectByDepotAndSku(depotId, skuId);
-        assertEquals(0, stock.getQty().compareTo(new BigDecimal("2")));
+        assertEquals(2L, stock.getQty().longValue());
     }
 
     @Test
@@ -112,7 +112,7 @@ class StockServiceIntegrationTest {
     @Test
     void adjustShouldKeepAverageFromAmountAndQty() {
         StockChangeResult result = stockService.adjustTo(adjust(4, 10));
-        assertEquals(0, result.getQtyAfter().compareTo(new BigDecimal("4")));
+        assertEquals(4L, result.getQtyAfter().longValue());
         assertEquals(0, result.getAvgCost().compareTo(new BigDecimal("2.5")));
     }
 
@@ -122,7 +122,7 @@ class StockServiceIntegrationTest {
         cmd.setProductId(productId);
         cmd.setSkuId(skuId);
         cmd.setProductName(productName);
-        cmd.setTargetQty(new BigDecimal(qty));
+        cmd.setTargetQty((long) qty);
         cmd.setTargetAmount(new BigDecimal(amount));
         cmd.setBizType("ADJUST");
         cmd.setBizId(0L);
@@ -136,7 +136,7 @@ class StockServiceIntegrationTest {
         cmd.setProductId(productId);
         cmd.setSkuId(skuId);
         cmd.setProductName(productName);
-        cmd.setBaseQty(new BigDecimal(qty));
+        cmd.setBaseQty((long) qty);
         cmd.setUnitPrice(unitPrice);
         cmd.setBizType("OTHER_IN");
         cmd.setBizId(0L);
@@ -150,7 +150,7 @@ class StockServiceIntegrationTest {
         cmd.setProductId(productId);
         cmd.setSkuId(skuId);
         cmd.setProductName(productName);
-        cmd.setBaseQty(new BigDecimal(qty));
+        cmd.setBaseQty((long) qty);
         cmd.setCostAmount(costAmount);
         cmd.setBizType("OTHER_OUT");
         cmd.setBizId(0L);

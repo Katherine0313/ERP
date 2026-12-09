@@ -27,7 +27,7 @@ public class RetailOrder {
     private String payMethod;
     private String transactionNo;
     /** 商品总数量（基本单位） */
-    private BigDecimal totalQty;
+    private Long totalQty;
     private BigDecimal totalAmount;
     private BigDecimal discountAmount;
     private BigDecimal receivableAmount;

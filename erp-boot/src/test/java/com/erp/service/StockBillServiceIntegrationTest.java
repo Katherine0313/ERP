@@ -192,7 +192,7 @@ class StockBillServiceIntegrationTest {
         StockBillItemDTO item = new StockBillItemDTO();
         item.setSkuId(skuId);
         item.setUnitId(unitId);
-        item.setQty(new BigDecimal(qty));
+        item.setQty(Long.valueOf(qty));
         item.setPrice(new BigDecimal(price));
         dto.setItems(List.of(item));
         return dto;
@@ -203,7 +203,7 @@ class StockBillServiceIntegrationTest {
         cmd.setDepotId(depotId);
         cmd.setProductId(productId);
         cmd.setSkuId(skuId);
-        cmd.setTargetQty(new BigDecimal(qty));
+        cmd.setTargetQty((long) qty);
         cmd.setTargetAmount(new BigDecimal(amount));
         cmd.setBizType("ADJUST");
         cmd.setBizId(0L);
@@ -217,7 +217,7 @@ class StockBillServiceIntegrationTest {
 
     private BigDecimal stockQty() {
         RetailStock stock = stockMapper.selectByDepotAndSku(depotId, skuId);
-        return stock == null ? BigDecimal.ZERO : stock.getQty();
+        return stock == null ? BigDecimal.ZERO : BigDecimal.valueOf(stock.getQty());
     }
 
     private BigDecimal stockAmount() {

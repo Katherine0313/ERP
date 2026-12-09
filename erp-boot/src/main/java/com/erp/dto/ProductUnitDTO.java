@@ -5,7 +5,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
-import java.math.BigDecimal;
 
 /**
  * 计量单位新增/修改入参。
@@ -28,7 +27,7 @@ public class ProductUnitDTO {
     private Long groupId;
 
     /** 换算成基础单位的比例，基础单位固定 1 */
-    private BigDecimal ratio;
+    private Integer ratio;
 
     /** 是否基础单位 */
     private Boolean isBasic;

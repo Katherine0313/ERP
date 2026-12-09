@@ -17,8 +17,8 @@ public class SaleOrderItemVO {
     private String unitName;
     private String productName;
     private String specText;
-    private BigDecimal qty;
-    private BigDecimal baseQty;
+    private Long qty;
+    private Long baseQty;
     private BigDecimal price;
     private BigDecimal amount;
     private BigDecimal taxRate;
@@ -26,6 +26,6 @@ public class SaleOrderItemVO {
     private BigDecimal taxAmount;
     private BigDecimal taxTotalAmount;
     /** 已审核销售出库单累计出库数量（基本单位） */
-    private BigDecimal outBaseQty;
+    private Long outBaseQty;
     private String remark;
 }

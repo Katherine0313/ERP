@@ -12,9 +12,9 @@ public class WarehouseInOutReportVO {
     private String skuCode;
     private String productName;
     /** 期间入库量 */
-    private BigDecimal inQty;
+    private Long inQty;
     /** 期间出库量 */
-    private BigDecimal outQty;
+    private Long outQty;
     /** 期末结存（实时 qty） */
-    private BigDecimal endQty;
+    private Long endQty;
 }

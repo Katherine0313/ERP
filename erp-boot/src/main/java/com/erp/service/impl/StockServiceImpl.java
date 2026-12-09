@@ -58,11 +58,12 @@ public class StockServiceImpl implements StockService {
     public StockChangeResult increase(StockChangeCmd cmd) {
         validate(cmd);
         LocalDateTime now = now(cmd);
-        BigDecimal baseQty = zeroIfNull(cmd.getBaseQty());
+        BigDecimal baseQty = toBigDecimal(cmd.getBaseQty());
         BigDecimal costAmount = resolveInCost(cmd, baseQty);
 
         stockMapper.ensureRow(cmd.getDepotId(), cmd.getSkuId(), now);
-        int rows = stockMapper.increase(cmd.getDepotId(), cmd.getSkuId(), baseQty, costAmount, now);
+        int rows = stockMapper.increase(cmd.getDepotId(), cmd.getSkuId(),
+                baseQty.longValueExact(), costAmount, now);
         if (rows == 0) {
             throw new BusinessException(HttpStatus.CONFLICT, name(cmd) + " 库存记录不存在，无法入库");
         }
@@ -81,7 +82,7 @@ public class StockServiceImpl implements StockService {
     public StockChangeResult decrease(StockChangeCmd cmd) {
         validate(cmd);
         LocalDateTime now = now(cmd);
-        BigDecimal baseQty = zeroIfNull(cmd.getBaseQty());
+        BigDecimal baseQty = toBigDecimal(cmd.getBaseQty());
 
         RetailStock before = selectStock(cmd);
         BigDecimal avgCost = before == null ? ZERO : zeroIfNull(before.getAvgCost());
@@ -90,7 +91,8 @@ public class StockServiceImpl implements StockService {
         BigDecimal costPrice = cmd.getCostPrice() != null
                 ? scale4(cmd.getCostPrice()) : scale4(avgCost);
 
-        int rows = stockMapper.decrease(cmd.getDepotId(), cmd.getSkuId(), baseQty, costAmount, now);
+        int rows = stockMapper.decrease(cmd.getDepotId(), cmd.getSkuId(),
+                baseQty.longValueExact(), costAmount, now);
         if (rows == 0) {
             String shortage = cmd.getShortageMessage() == null
                     ? DEFAULT_SHORTAGE_MESSAGE : cmd.getShortageMessage();
@@ -113,7 +115,7 @@ public class StockServiceImpl implements StockService {
     public StockChangeResult adjustTo(StockChangeCmd cmd) {
         validate(cmd);
         LocalDateTime now = now(cmd);
-        BigDecimal targetQty = scale4(cmd.getTargetQty());
+        BigDecimal targetQty = toBigDecimal(cmd.getTargetQty());
         if (targetQty.signum() < 0) {
             throw badRequest("调整后数量不能为负");
         }
@@ -121,10 +123,11 @@ public class StockServiceImpl implements StockService {
 
         stockMapper.ensureRow(cmd.getDepotId(), cmd.getSkuId(), now);
         RetailStock before = selectStock(cmd);
-        BigDecimal beforeQty = before == null ? ZERO : zeroIfNull(before.getQty());
+        BigDecimal beforeQty = before == null ? ZERO : toBigDecimal(before.getQty());
         BigDecimal beforeAmount = before == null ? ZERO : zeroIfNull(before.getAmount());
 
-        int rows = stockMapper.adjust(cmd.getDepotId(), cmd.getSkuId(), targetQty, targetAmount, now);
+        int rows = stockMapper.adjust(cmd.getDepotId(), cmd.getSkuId(),
+                targetQty.longValueExact(), targetAmount, now);
         if (rows == 0) {
             throw badRequest("库存行不存在，无法调整");
         }
@@ -165,7 +168,7 @@ public class StockServiceImpl implements StockService {
 
     private StockChangeResult buildResult(RetailStock stock, BigDecimal baseQty, BigDecimal costAmount) {
         StockChangeResult result = new StockChangeResult();
-        result.setQtyAfter(stock == null ? ZERO : zeroIfNull(stock.getQty()));
+        result.setQtyAfter(stock == null ? 0L : zeroIfNull(stock.getQty()));
         result.setAmountAfter(stock == null ? ZERO : zeroIfNull(stock.getAmount()));
         result.setAvgCost(stock == null ? ZERO : zeroIfNull(stock.getAvgCost()));
         result.setCostAmount(costAmount);
@@ -186,7 +189,7 @@ public class StockServiceImpl implements StockService {
         flow.setDepotId(cmd.getDepotId());
         flow.setProductId(cmd.getProductId());
         flow.setSkuId(cmd.getSkuId());
-        flow.setQty(qty);
+        flow.setQty(qty.longValueExact());
         flow.setPrice(flowPrice);
         flow.setAmount(flowAmount);
         flow.setCostPrice(costPrice);
@@ -214,12 +217,12 @@ public class StockServiceImpl implements StockService {
             throw badRequest("不支持的库存流水类型：" + cmd.getBizType());
         }
         if (cmd.getTargetQty() != null) {
-            if (cmd.getTargetQty().signum() < 0) {
+            if (cmd.getTargetQty() < 0) {
                 throw badRequest("调整后数量不能为负");
             }
             return;
         }
-        if (cmd.getBaseQty() == null || cmd.getBaseQty().signum() <= 0) {
+        if (cmd.getBaseQty() == null || cmd.getBaseQty() <= 0) {
             throw badRequest("变动数量必须大于 0");
         }
     }
@@ -249,6 +252,14 @@ public class StockServiceImpl implements StockService {
 
     private BigDecimal zeroIfNull(BigDecimal value) {
         return value == null ? ZERO : value;
+    }
+
+    private Long zeroIfNull(Long value) {
+        return value == null ? 0L : value;
+    }
+
+    private BigDecimal toBigDecimal(Long value) {
+        return value == null ? ZERO : BigDecimal.valueOf(value);
     }
 
     private BusinessException badRequest(String message) {

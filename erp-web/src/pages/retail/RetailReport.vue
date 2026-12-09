@@ -125,7 +125,7 @@ const loadFilterOptions = () => {
 
 // 格式化函数
 const fmt = (v) => (v == null ? '0.00' : Number(v).toFixed(2))
-const fmtQty = (v) => (v == null ? '0' : Number(v).toFixed(4))
+const fmtQty = (v) => (v == null ? '0' : String(Math.round(Number(v))))
 const fmtDate = (d) => (d ? dayjs(d).format('YYYY-MM-DD') : '-')
 
 // 组装查询参数：日期区间补成当天的起止时间

@@ -21,11 +21,11 @@ public class RetailReturnItem {
     private String specText;
     private Long unitId;
     private String unitName;
-    private BigDecimal ratio;
+    private Integer ratio;
     /** 录入单位退货数量 */
-    private BigDecimal qty;
+    private Long qty;
     /** 基本单位退货数量 */
-    private BigDecimal baseQty;
+    private Long baseQty;
     /** 原成交单价 */
     private BigDecimal price;
     /** 行应退金额 */

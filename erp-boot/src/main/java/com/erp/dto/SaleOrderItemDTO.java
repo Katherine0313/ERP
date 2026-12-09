@@ -24,7 +24,7 @@ public class SaleOrderItemDTO {
 
     @NotNull(message = "数量不能为空")
     @DecimalMin(value = "0", inclusive = false, message = "数量必须大于0")
-    private BigDecimal qty;
+    private Long qty;
 
     /** 不含税单价；不传则后端取价 */
     private BigDecimal price;

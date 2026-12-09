@@ -19,7 +19,7 @@ public class StockBillListVO {
     private String toDepotName;
     private String sourceNo;
     private String partnerName;
-    private BigDecimal totalQty;
+    private Long totalQty;
     private BigDecimal totalAmount;
     private BigDecimal totalCostAmount;
     private String status;

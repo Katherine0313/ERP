@@ -159,8 +159,8 @@ public class SaleOrderServiceImpl implements SaleOrderService {
         vo.setStatus(order.getStatus());
         vo.setExecuteStatus(order.getExecuteStatus());
         vo.setOutStatus(order.getOutStatus());
-        BigDecimal outQty = stockBillItemMapper.sumOutQtyBySource(id);
-        vo.setOutQty(outQty == null ? BigDecimal.ZERO : outQty);
+        Long outQty = stockBillItemMapper.sumOutQtyBySource(id);
+        vo.setOutQty(outQty == null ? 0L : outQty);
         vo.setTotalQty(order.getTotalQty());
         vo.setTotalAmount(order.getTotalAmount());
         vo.setTaxAmount(order.getTaxAmount());
@@ -180,9 +180,9 @@ public class SaleOrderServiceImpl implements SaleOrderService {
         vo.setItems(saleOrderItemMapper.selectByOrderId(id));
         vo.setFees(saleOrderFeeMapper.selectByOrderId(id));
         vo.setReturns(saleReturnMapper.selectBySourceOrderId(id));
-        BigDecimal returnedQty = saleReturnMapper.selectAuditedTotalQty(id);
+        Long returnedQty = saleReturnMapper.selectAuditedTotalQty(id);
         BigDecimal returnedAmount = saleReturnMapper.selectAuditedTotalAmount(id);
-        vo.setReturnedQty(returnedQty == null ? BigDecimal.ZERO : returnedQty);
+        vo.setReturnedQty(returnedQty == null ? 0L : returnedQty);
         vo.setReturnedAmount(returnedAmount == null ? BigDecimal.ZERO : returnedAmount);
         vo.setUnreturnedAmount(order.getFinalAmount() == null
                 ? BigDecimal.ZERO : order.getFinalAmount().subtract(vo.getReturnedAmount()));
@@ -356,7 +356,7 @@ public class SaleOrderServiceImpl implements SaleOrderService {
                     throw badRequest("单位不属于该商品：" + product.getName());
                 }
             }
-            BigDecimal ratio = unit.getRatio();
+            BigDecimal ratio = toBigDecimal(unit.getRatio());
             if (ratio == null || ratio.compareTo(BigDecimal.ZERO) <= 0) {
                 if (unit.getId().equals(product.getUnitId())) {
                     ratio = BigDecimal.ONE;
@@ -367,7 +367,7 @@ public class SaleOrderServiceImpl implements SaleOrderService {
 
             SalePriceVO price = priceService.resolvePrice(
                     customer.getId(), sku.getId(), unit.getId(), dto.getPrice(), dto.getTaxRate());
-            BigDecimal qty = dto.getQty().setScale(4, RoundingMode.HALF_UP);
+            BigDecimal qty = BigDecimal.valueOf(dto.getQty());
             BigDecimal baseQty = qty.multiply(ratio).setScale(4, RoundingMode.HALF_UP);
             BigDecimal amount = price.getPrice().multiply(qty).setScale(6, RoundingMode.HALF_UP);
             BigDecimal taxRate = price.getTaxRate() == null ? BigDecimal.ZERO : price.getTaxRate();
@@ -384,8 +384,8 @@ public class SaleOrderServiceImpl implements SaleOrderService {
             item.setUnitName(unit.getName());
             item.setProductName(product.getName());
             item.setSpecText(buildSpecText(sku.getId()));
-            item.setQty(qty);
-            item.setBaseQty(baseQty);
+            item.setQty(qty.longValueExact());
+            item.setBaseQty(baseQty.longValueExact());
             item.setPrice(price.getPrice().setScale(6, RoundingMode.HALF_UP));
             item.setAmount(amount);
             item.setTaxRate(taxRate.setScale(4, RoundingMode.HALF_UP));
@@ -476,17 +476,16 @@ public class SaleOrderServiceImpl implements SaleOrderService {
     }
 
     private void applyTotals(SaleOrder order, SaleOrderSaveDTO dto, List<SaleOrderItem> items) {
-        BigDecimal totalQty = BigDecimal.ZERO;
+        long totalQty = 0L;
         BigDecimal totalAmount = BigDecimal.ZERO;
         BigDecimal taxAmount = BigDecimal.ZERO;
         BigDecimal totalTaxAmount = BigDecimal.ZERO;
         for (SaleOrderItem item : items) {
-            totalQty = totalQty.add(item.getQty());
+            totalQty += item.getQty() == null ? 0L : item.getQty();
             totalAmount = totalAmount.add(item.getAmount());
             taxAmount = taxAmount.add(item.getTaxAmount());
             totalTaxAmount = totalTaxAmount.add(item.getTaxTotalAmount());
         }
-        totalQty = totalQty.setScale(4, RoundingMode.HALF_UP);
         totalAmount = totalAmount.setScale(6, RoundingMode.HALF_UP);
         taxAmount = taxAmount.setScale(6, RoundingMode.HALF_UP);
         totalTaxAmount = totalTaxAmount.setScale(6, RoundingMode.HALF_UP);
@@ -614,5 +613,9 @@ public class SaleOrderServiceImpl implements SaleOrderService {
 
     private BusinessException notFound() {
         return new BusinessException(HttpStatus.NOT_FOUND, "销售订单不存在");
+    }
+
+    private BigDecimal toBigDecimal(Integer value) {
+        return value == null ? BigDecimal.ONE : BigDecimal.valueOf(value);
     }
 }

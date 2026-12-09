@@ -19,15 +19,15 @@ public class StockBillItemVO {
     private String specText;
     private Long unitId;
     private String unitName;
-    private BigDecimal ratio;
-    private BigDecimal qty;
-    private BigDecimal baseQty;
+    private Integer ratio;
+    private Long qty;
+    private Long baseQty;
     private BigDecimal price;
     private BigDecimal amount;
     private BigDecimal costPrice;
     private BigDecimal costAmount;
-    private BigDecimal bookQty;
-    private BigDecimal actualQty;
-    private BigDecimal diffQty;
+    private Long bookQty;
+    private Long actualQty;
+    private Long diffQty;
     private String remark;
 }

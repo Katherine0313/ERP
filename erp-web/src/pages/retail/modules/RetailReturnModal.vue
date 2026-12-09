@@ -96,7 +96,7 @@
           <template #bodyCell="{ column, record }">
             <template v-if="column.dataIndex === 'qty'">
               <a-input-number v-model:value="record.qty" :min="0" :max="Number(record.returnableQty || 0)"
-                               :precision="4" :step="1" @change="onQtyChange(record)"
+                               :precision="0" :step="1" @change="onQtyChange(record)"
                                :status="record.qty && Number(record.qty) > Number(record.returnableQty) ? 'error' : ''"/>
             </template>
             <template v-else-if="['soldQty','returnedBaseQty','returnableQty','netPrice','amount'].includes(column.dataIndex)">
@@ -124,7 +124,7 @@
         ]" :data-source="noSourceRows" row-key="skuId" size="small" :pagination="false" bordered>
           <template #bodyCell="{ column, record }">
             <template v-if="column.dataIndex === 'qty'">
-              <a-input-number v-model:value="record.qty" :min="0" :precision="4" :step="1"
+              <a-input-number v-model:value="record.qty" :min="0" :precision="0" :step="1"
                               @change="recalcNoSource"/>
             </template>
             <template v-else-if="column.dataIndex === 'unitPrice'">{{ Number(record.unitPrice || 0).toFixed(2) }}</template>
@@ -140,7 +140,7 @@
       <!-- 结算 -->
       <a-card size="small" title="结算" class="mb-3">
         <a-descriptions :column="6" bordered size="small">
-          <a-descriptions-item label="退货件数">{{ (isNoSource ? noSourceRows : rows).reduce((s, r) => s + (Number(r.qty) || 0), 0).toFixed(4) }}</a-descriptions-item>
+          <a-descriptions-item label="退货件数">{{ Math.round((isNoSource ? noSourceRows : rows).reduce((s, r) => s + (Number(r.qty) || 0), 0)) }}</a-descriptions-item>
           <a-descriptions-item label="商品应退合计">{{ Number(form.totalAmount || 0).toFixed(2) }}</a-descriptions-item>
           <a-descriptions-item label="优惠冲减">{{ Number(form.discountAmount || 0).toFixed(2) }}</a-descriptions-item>
           <a-descriptions-item label="应退金额" :span="2">

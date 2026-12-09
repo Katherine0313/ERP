@@ -402,13 +402,13 @@ public class StockBillServiceImpl implements StockBillService {
                 continue;
             }
             RetailStock current = stockMapper.selectByDepotAndSku(depotId, item.getSkuId());
-            BigDecimal currentQty = current == null ? ZERO : zeroIfNull(current.getQty());
+            long currentQty = current == null ? 0L : zeroIfNull(current.getQty());
             BigDecimal avgCost = current == null ? ZERO : zeroIfNull(current.getAvgCost());
-            BigDecimal diff = scale4(item.getBaseQty().subtract(currentQty));
+            long diff = zeroIfNull(item.getBaseQty()) - currentQty;
             BigDecimal costPrice = scale4(avgCost);
             BigDecimal signedCost = ZERO;
 
-            if (diff.signum() > 0) {
+            if (diff > 0) {
                 if (avgCost.signum() == 0) {
                     Product product = productMapper.selectById(item.getProductId());
                     costPrice = scale4(product == null || product.getCostPrice() == null
@@ -422,10 +422,10 @@ public class StockBillServiceImpl implements StockBillService {
                 }
                 StockChangeResult result = stockService.increase(cmd);
                 signedCost = scale6(result.getCostAmount());
-            } else if (diff.signum() < 0) {
+            } else if (diff < 0) {
                 StockChangeCmd cmd = buildChangeCmd(bill, item, depotId, "CHECK", now);
-                cmd.setBaseQty(diff.abs());
-                cmd.setCostAmount(scale6(diff.abs().multiply(avgCost)));
+                cmd.setBaseQty(-diff);
+                cmd.setCostAmount(scale6(BigDecimal.valueOf(-diff).multiply(avgCost)));
                 cmd.setShortageMessage("库存不足，无法审核");
                 StockChangeResult result = stockService.decrease(cmd);
                 signedCost = scale6(result.getCostAmount()).negate();
@@ -520,21 +520,21 @@ public class StockBillServiceImpl implements StockBillService {
     private void unauditCheck(StockBill bill, List<StockBillItem> items,
                               Long depotId, LocalDateTime now) {
         for (StockBillItem item : items) {
-            if (item.getDiffQty() == null || item.getDiffQty().signum() == 0) {
+            if (item.getDiffQty() == null || item.getDiffQty() == 0) {
                 continue;
             }
             StockChangeCmd cmd = buildChangeCmd(bill, item, depotId, "CHECK_REVERSE", now);
             BigDecimal costAmount = item.getCostAmount() == null
                     ? ZERO : item.getCostAmount().abs();
             cmd.setCostAmount(scale6(costAmount));
-            if (item.getDiffQty().signum() > 0) {
+            if (item.getDiffQty() > 0) {
                 // 原盘盈：冲回多出的数量
                 cmd.setBaseQty(item.getDiffQty());
                 cmd.setShortageMessage("库存不足，无法反审核");
                 stockService.decrease(cmd);
             } else {
                 // 原盘亏：补回盘亏的数量
-                cmd.setBaseQty(item.getDiffQty().abs());
+                cmd.setBaseQty(-item.getDiffQty());
                 stockService.increase(cmd);
             }
         }
@@ -608,20 +608,18 @@ public class StockBillServiceImpl implements StockBillService {
             }
             UnitInfo unit = resolveUnit(product, sku, dto.getUnitId());
 
-            BigDecimal qty = dto.getQty() == null ? ZERO : dto.getQty();
+            BigDecimal qty = toBigDecimal(dto.getQty());
             if (check) {
                 if (dto.getActualQty() == null) {
                     // 盘点到商品允许不录入实盘数量，审核时跳过该行
                     continue;
                 }
-                if (dto.getActualQty().signum() < 0) {
+                if (dto.getActualQty() < 0) {
                     throw badRequest(product.getName() + " 实盘数量不能为负");
                 }
-                qty = scale4(dto.getActualQty());
+                qty = BigDecimal.valueOf(dto.getActualQty());
             } else if (qty.signum() <= 0) {
                 throw badRequest(product.getName() + " 数量必须大于 0");
-            } else {
-                qty = scale4(qty);
             }
 
             BigDecimal price = check ? ZERO : (dto.getPrice() == null ? ZERO : dto.getPrice());
@@ -640,18 +638,18 @@ public class StockBillServiceImpl implements StockBillService {
             item.setSpecText(buildSpecText(sku.getId()));
             item.setUnitId(dto.getUnitId());
             item.setUnitName(unit.name);
-            item.setRatio(scale4(unit.ratio));
-            item.setQty(qty);
-            item.setBaseQty(scale4(qty.multiply(unit.ratio)));
+            item.setRatio(unit.ratio.intValueExact());
+            item.setQty(qty.longValueExact());
+            item.setBaseQty(qty.multiply(unit.ratio).longValueExact());
             item.setPrice(price);
             item.setAmount(scale6(qty.multiply(price)));
             item.setCostAmount(ZERO);
             if (check) {
                 RetailStock stock = stockMapper.selectByDepotAndSku(depotId, sku.getId());
-                BigDecimal bookQty = stock == null ? ZERO : zeroIfNull(stock.getQty());
-                item.setBookQty(bookQty);
-                item.setActualQty(qty);
-                item.setDiffQty(scale4(item.getBaseQty().subtract(bookQty)));
+                BigDecimal bookQty = stock == null ? ZERO : toBigDecimal(stock.getQty());
+                item.setBookQty(bookQty.longValueExact());
+                item.setActualQty(qty.longValueExact());
+                item.setDiffQty(item.getBaseQty() - bookQty.longValueExact());
             }
             item.setRemark(trimToNull(dto.getRemark()));
             item.setCreateTime(now);
@@ -667,7 +665,7 @@ public class StockBillServiceImpl implements StockBillService {
         List<ProductSkuUnitVO> units = productSkuUnitMapper.selectBySkuId(sku.getId());
         for (ProductSkuUnitVO unit : units) {
             if (Objects.equals(unit.getUnitId(), unitId)) {
-                BigDecimal ratio = unit.getRatio() == null ? BigDecimal.ONE : unit.getRatio();
+                BigDecimal ratio = toRatio(unit.getRatio());
                 if (ratio.signum() <= 0) {
                     throw badRequest("单位换算比例无效：" + unit.getUnitName());
                 }
@@ -679,7 +677,7 @@ public class StockBillServiceImpl implements StockBillService {
             if (unit == null) {
                 throw badRequest("单位不存在或已删除");
             }
-            BigDecimal ratio = unit.getRatio() == null ? BigDecimal.ONE : unit.getRatio();
+            BigDecimal ratio = toRatio(unit.getRatio());
             if (ratio.signum() <= 0) {
                 throw badRequest("单位换算比例无效：" + unit.getName());
             }
@@ -758,10 +756,10 @@ public class StockBillServiceImpl implements StockBillService {
         if (order == null) {
             return;
         }
-        BigDecimal outQty = zeroIfNull(stockBillItemMapper.sumOutQtyBySource(sourceId));
-        BigDecimal totalQty = zeroIfNull(order.getTotalQty());
-        String outStatus = totalQty.signum() == 0 || outQty.compareTo(totalQty) < 0 ? "3" : "2";
-        if (outQty.signum() == 0) {
+        Long outQty = zeroIfNull(stockBillItemMapper.sumOutQtyBySource(sourceId));
+        Long totalQty = zeroIfNull(order.getTotalQty());
+        String outStatus = totalQty == 0 || outQty < totalQty ? "3" : "2";
+        if (outQty == 0) {
             outStatus = "0";
         }
         saleOrderMapper.updateOutStatus(sourceId, outStatus);
@@ -769,6 +767,18 @@ public class StockBillServiceImpl implements StockBillService {
 
     private BigDecimal zeroIfNull(BigDecimal value) {
         return value == null ? ZERO : value;
+    }
+
+    private Long zeroIfNull(Long value) {
+        return value == null ? 0L : value;
+    }
+
+    private BigDecimal toBigDecimal(Long value) {
+        return value == null ? ZERO : BigDecimal.valueOf(value);
+    }
+
+    private BigDecimal toRatio(Integer value) {
+        return value == null ? BigDecimal.ONE : BigDecimal.valueOf(value);
     }
 
     private String depotNameOrNull(Long depotId) {
@@ -784,12 +794,12 @@ public class StockBillServiceImpl implements StockBillService {
         }
     }
 
-    private BigDecimal sumBaseQty(List<StockBillItem> items) {
-        BigDecimal total = ZERO;
+    private Long sumBaseQty(List<StockBillItem> items) {
+        long total = 0L;
         for (StockBillItem item : items) {
-            total = total.add(item.getBaseQty());
+            total += zeroIfNull(item.getBaseQty());
         }
-        return scale4(total);
+        return total;
     }
 
     private BigDecimal sumAmount(List<StockBillItem> items) {

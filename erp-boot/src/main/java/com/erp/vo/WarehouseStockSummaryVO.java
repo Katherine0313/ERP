@@ -10,7 +10,7 @@ public class WarehouseStockSummaryVO {
 
     private Long productId;
     private String productName;
-    private BigDecimal qty;
+    private Long qty;
     private BigDecimal amount;
     private BigDecimal avgCost;
 }

@@ -150,7 +150,7 @@ public class RetailOrderExportService {
         cell.setCellStyle(style);
     }
 
-    private void setNumber(org.apache.poi.ss.usermodel.Row row, int index, BigDecimal value,
+    private void setNumber(org.apache.poi.ss.usermodel.Row row, int index, Number value,
                            CellStyle style) {
         var cell = row.createCell(index);
         if (value == null) { cell.setBlank(); }

@@ -91,7 +91,7 @@ const columns = [
 ]
 
 const fAmt = (v) => (v == null ? '-' : Number(v).toFixed(2))
-const fQty = (v) => (v == null ? '-' : Number(v).toFixed(4))
+const fQty = (v) => (v == null ? '-' : String(Math.round(Number(v))))
 const fDT = (v) => (v ? dayjs(v).format('YYYY-MM-DD HH:mm:ss') : '-')
 const tagOf = (dict, v) => dict[v] || { text: v, color: 'default' }
 

@@ -19,12 +19,12 @@ public class WarehouseStockFlowVO {
     private Long skuId;
     private String skuCode;
     private String productName;
-    private BigDecimal qty;
+    private Long qty;
     private BigDecimal price;
     private BigDecimal amount;
     private BigDecimal costPrice;
     private BigDecimal costAmount;
-    private BigDecimal stockQtyAfter;
+    private Long stockQtyAfter;
     private BigDecimal stockAmountAfter;
     private LocalDateTime bizTime;
     private String remark;

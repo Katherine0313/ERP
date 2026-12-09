@@ -35,15 +35,15 @@ public class RetailReportServiceImpl implements RetailReportService {
         Map<String, Object> fe = retailReportMapper.selectRefundExpect(query);
 
         vo.setRetailsAmount(toBigDecimal(r.get("retailsAmount")));
-        vo.setRetailsQty(toBigDecimal(r.get("retailsQty")));
+        vo.setRetailsQty(toLong(r.get("retailsQty")));
         vo.setOrdersCount(toLong(r.get("ordersCount")));
 
         vo.setRefundsAmount(toBigDecimal(rf.get("refundsAmount")));
-        vo.setRefundsQty(toBigDecimal(rf.get("refundsQty")));
+        vo.setRefundsQty(toLong(rf.get("refundsQty")));
         vo.setReturnsCount(toLong(rf.get("returnsCount")));
 
         vo.setNetAmount(vo.getRetailsAmount().subtract(vo.getRefundsAmount()));
-        vo.setNetQty(vo.getRetailsQty().subtract(vo.getRefundsQty()));
+        vo.setNetQty(zeroIfNull(vo.getRetailsQty()) - zeroIfNull(vo.getRefundsQty()));
 
         if (vo.getOrdersCount() != null && vo.getOrdersCount() > 0
                 && vo.getNetAmount().signum() >= 0) {
@@ -68,9 +68,9 @@ public class RetailReportServiceImpl implements RetailReportService {
             vo.setRetailsAmount(r.getRetailsAmount());
             vo.setRetailsQty(r.getRetailsQty());
             vo.setRefundsAmount(BigDecimal.ZERO);
-            vo.setRefundsQty(BigDecimal.ZERO);
+            vo.setRefundsQty(0L);
             vo.setNetAmount(r.getRetailsAmount() == null ? BigDecimal.ZERO : r.getRetailsAmount());
-            vo.setNetQty(r.getRetailsQty() == null ? BigDecimal.ZERO : r.getRetailsQty());
+            vo.setNetQty(zeroIfNull(r.getRetailsQty()));
             merged.put(r.getDate(), vo);
         }
         for (RetailReportTrendVO r : retailReportMapper.selectRefundTrend(query)) {
@@ -79,13 +79,13 @@ public class RetailReportServiceImpl implements RetailReportService {
                 vo = new RetailReportTrendVO();
                 vo.setDate(r.getDate());
                 vo.setRetailsAmount(BigDecimal.ZERO);
-                vo.setRetailsQty(BigDecimal.ZERO);
+                vo.setRetailsQty(0L);
                 merged.put(r.getDate(), vo);
             }
             vo.setRefundsAmount(r.getRefundsAmount() == null ? BigDecimal.ZERO : r.getRefundsAmount());
-            vo.setRefundsQty(r.getRefundsQty() == null ? BigDecimal.ZERO : r.getRefundsQty());
+            vo.setRefundsQty(zeroIfNull(r.getRefundsQty()));
             vo.setNetAmount(vo.getRetailsAmount().subtract(vo.getRefundsAmount()));
-            vo.setNetQty(vo.getRetailsQty().subtract(vo.getRefundsQty()));
+            vo.setNetQty(zeroIfNull(vo.getRetailsQty()) - zeroIfNull(vo.getRefundsQty()));
         }
         return new ArrayList<>(merged.values());
     }
@@ -98,9 +98,9 @@ public class RetailReportServiceImpl implements RetailReportService {
             vo.setSalerId(r.getSalerId());
             vo.setSalerName(r.getSalerName());
             vo.setRetailsAmount(r.getRetailsAmount() == null ? BigDecimal.ZERO : r.getRetailsAmount());
-            vo.setRetailsQty(r.getRetailsQty() == null ? BigDecimal.ZERO : r.getRetailsQty());
+            vo.setRetailsQty(zeroIfNull(r.getRetailsQty()));
             vo.setRefundsAmount(BigDecimal.ZERO);
-            vo.setRefundsQty(BigDecimal.ZERO);
+            vo.setRefundsQty(0L);
             vo.setNetAmount(vo.getRetailsAmount());
             vo.setNetQty(vo.getRetailsQty());
             vo.setOrdersCount(r.getOrdersCount() == null ? 0L : r.getOrdersCount());
@@ -114,15 +114,15 @@ public class RetailReportServiceImpl implements RetailReportService {
                 vo.setSalerId(r.getSalerId());
                 vo.setSalerName(r.getSalerName());
                 vo.setRetailsAmount(BigDecimal.ZERO);
-                vo.setRetailsQty(BigDecimal.ZERO);
+                vo.setRetailsQty(0L);
                 vo.setOrdersCount(0L);
                 merged.put(r.getSalerId(), vo);
             }
             vo.setRefundsAmount(r.getRefundsAmount() == null ? BigDecimal.ZERO : r.getRefundsAmount());
-            vo.setRefundsQty(r.getRefundsQty() == null ? BigDecimal.ZERO : r.getRefundsQty());
+            vo.setRefundsQty(zeroIfNull(r.getRefundsQty()));
             vo.setReturnsCount(r.getReturnsCount() == null ? 0L : r.getReturnsCount());
             vo.setNetAmount(vo.getRetailsAmount().subtract(vo.getRefundsAmount()));
-            vo.setNetQty(vo.getRetailsQty().subtract(vo.getRefundsQty()));
+            vo.setNetQty(zeroIfNull(vo.getRetailsQty()) - zeroIfNull(vo.getRefundsQty()));
         }
         return new ArrayList<>(merged.values());
     }
@@ -140,6 +140,10 @@ public class RetailReportServiceImpl implements RetailReportService {
         if (o instanceof BigDecimal b) return b;
         if (o instanceof Number n) return BigDecimal.valueOf(n.doubleValue());
         return new BigDecimal(o.toString());
+    }
+
+    private Long zeroIfNull(Long value) {
+        return value == null ? 0L : value;
     }
 
     private Long toLong(Object o) {

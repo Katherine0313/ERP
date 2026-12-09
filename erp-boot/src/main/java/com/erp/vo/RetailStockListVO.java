@@ -13,7 +13,7 @@ public class RetailStockListVO {
     private String barCode;
     private String productName;
     private String specText;
-    private BigDecimal qty;
+    private Long qty;
     private BigDecimal amount;
     private BigDecimal avgCost;
 }

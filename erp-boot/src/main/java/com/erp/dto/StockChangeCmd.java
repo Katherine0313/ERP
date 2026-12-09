@@ -21,7 +21,7 @@ public class StockChangeCmd {
     private String productName;
 
     /** 变动数量（基本单位，正数）；adjustTo 使用 targetQty */
-    private BigDecimal baseQty;
+    private Long baseQty;
 
     /** 业务单价，写流水 price；为空时按 amount / baseQty 反算 */
     private BigDecimal unitPrice;
@@ -36,7 +36,7 @@ public class StockChangeCmd {
     private String shortageMessage;
 
     /** adjustTo 专用：目标数量与目标金额 */
-    private BigDecimal targetQty;
+    private Long targetQty;
     private BigDecimal targetAmount;
 
     private String bizType;

@@ -125,9 +125,9 @@ public class SaleReturnServiceImpl implements SaleReturnService {
             BigDecimal already = returned.getOrDefault(item.getId(), BigDecimal.ZERO);
             SaleReturnAvailableItemVO vo = new SaleReturnAvailableItemVO();
             BeanUtils.copyProperties(item, vo);
-            vo.setReturnedQty(already.setScale(4, RoundingMode.HALF_UP));
-            vo.setAvailableQty(item.getQty().subtract(already).max(BigDecimal.ZERO)
-                    .setScale(4, RoundingMode.HALF_UP));
+            vo.setReturnedQty(already.longValueExact());
+            vo.setAvailableQty(toBigDecimal(item.getQty()).subtract(already).max(BigDecimal.ZERO)
+                    .longValueExact());
             result.add(vo);
         }
         return result;
@@ -305,7 +305,7 @@ public class SaleReturnServiceImpl implements SaleReturnService {
             if (!sourceMap.containsKey(itemDto.getSourceItemId())) {
                 throw badRequest("源订单明细不存在：" + itemDto.getSourceItemId());
             }
-            BigDecimal qty = itemDto.getQty();
+            BigDecimal qty = toBigDecimal(itemDto.getQty());
             if (qty == null || qty.compareTo(BigDecimal.ZERO) <= 0) {
                 throw badRequest("退货数量必须大于0");
             }
@@ -328,18 +328,18 @@ public class SaleReturnServiceImpl implements SaleReturnService {
         for (SaleOrderItemVO src : sourceItems) {
             BigDecimal req = requested.getOrDefault(src.getId(), BigDecimal.ZERO);
             BigDecimal already = returned.getOrDefault(src.getId(), BigDecimal.ZERO);
-            BigDecimal available = src.getQty().subtract(already);
+            BigDecimal available = toBigDecimal(src.getQty()).subtract(already);
             if (req.compareTo(available) > 0) {
                 throw badRequest("商品「" + safe(src.getProductName()) + "」可退数量不足，可退 "
                         + available.stripTrailingZeros().toPlainString());
             }
-            if (already.add(req).compareTo(src.getQty()) < 0) {
+            if (already.add(req).compareTo(toBigDecimal(src.getQty())) < 0) {
                 fullReturn = false;
             }
         }
 
         List<SaleReturnItem> items = new ArrayList<>(requested.size());
-        BigDecimal totalQty = BigDecimal.ZERO;
+        long totalQty = 0L;
         BigDecimal totalAmount = BigDecimal.ZERO;
         BigDecimal taxAmountTotal = BigDecimal.ZERO;
         BigDecimal totalTaxAmount = BigDecimal.ZERO;
@@ -363,8 +363,8 @@ public class SaleReturnServiceImpl implements SaleReturnService {
             item.setUnitName(src.getUnitName());
             item.setProductName(src.getProductName());
             item.setSpecText(src.getSpecText());
-            item.setQty(qty);
-            item.setBaseQty(baseQty);
+            item.setQty(qty.longValueExact());
+            item.setBaseQty(baseQty.longValueExact());
             item.setPrice(price.setScale(6, RoundingMode.HALF_UP));
             item.setAmount(amount);
             item.setTaxRate(rate.setScale(4, RoundingMode.HALF_UP));
@@ -384,12 +384,11 @@ public class SaleReturnServiceImpl implements SaleReturnService {
             item.setUpdateTime(now);
             items.add(item);
 
-            totalQty = totalQty.add(qty);
+            totalQty += qty.longValueExact();
             totalAmount = totalAmount.add(amount);
             taxAmountTotal = taxAmountTotal.add(tax);
             totalTaxAmount = totalTaxAmount.add(taxTotal);
         }
-        totalQty = totalQty.setScale(4, RoundingMode.HALF_UP);
         totalAmount = totalAmount.setScale(6, RoundingMode.HALF_UP);
         taxAmountTotal = taxAmountTotal.setScale(6, RoundingMode.HALF_UP);
         totalTaxAmount = totalTaxAmount.setScale(6, RoundingMode.HALF_UP);
@@ -407,7 +406,7 @@ public class SaleReturnServiceImpl implements SaleReturnService {
         List<SaleReturnFee> fees = new ArrayList<>();
         BigDecimal feeTotal = BigDecimal.ZERO;
         if (!TYPE_ECOMMERCE.equals(sourceType)) {
-            FeePlan plan = resolveFees(dto, source, totalQty, fullReturn, now);
+            FeePlan plan = resolveFees(dto, source, BigDecimal.valueOf(totalQty), fullReturn, now);
             fees = plan.fees;
             feeTotal = plan.total;
         }
@@ -502,9 +501,9 @@ public class SaleReturnServiceImpl implements SaleReturnService {
             }
         } else {
             BigDecimal insurance = sourceFees.getOrDefault("INSURANCE", BigDecimal.ZERO);
-            BigDecimal sourceQty = source.getTotalQty();
+            BigDecimal sourceQty = toBigDecimal(source.getTotalQty());
             if (insurance.compareTo(BigDecimal.ZERO) > 0
-                    && sourceQty != null && sourceQty.compareTo(BigDecimal.ZERO) > 0) {
+                    && sourceQty.compareTo(BigDecimal.ZERO) > 0) {
                 BigDecimal amount = insurance.multiply(returnQty)
                         .divide(sourceQty, 6, RoundingMode.HALF_UP);
                 if (amount.compareTo(BigDecimal.ZERO) > 0) {
@@ -572,7 +571,7 @@ public class SaleReturnServiceImpl implements SaleReturnService {
                 throw badRequest("退货明细缺少源订单明细");
             }
             ids.add(item.getSourceItemId());
-            requested.merge(item.getSourceItemId(), item.getQty(), BigDecimal::add);
+            requested.merge(item.getSourceItemId(), toBigDecimal(item.getQty()), BigDecimal::add);
         }
         Map<Long, SaleOrderItemVO> sourceMap = new HashMap<>();
         for (SaleOrderItemVO item : saleOrderItemMapper.selectByOrderId(source.getId())) {
@@ -583,12 +582,12 @@ public class SaleReturnServiceImpl implements SaleReturnService {
         for (SaleOrderItemVO src : sourceMap.values()) {
             BigDecimal req = requested.getOrDefault(src.getId(), BigDecimal.ZERO);
             BigDecimal already = returned.getOrDefault(src.getId(), BigDecimal.ZERO);
-            BigDecimal available = src.getQty().subtract(already);
+            BigDecimal available = toBigDecimal(src.getQty()).subtract(already);
             if (req.compareTo(available) > 0) {
                 throw badRequest("商品「" + safe(src.getProductName()) + "」可退数量不足，可退 "
                         + available.stripTrailingZeros().toPlainString());
             }
-            if (already.add(req).compareTo(src.getQty()) < 0) {
+            if (already.add(req).compareTo(toBigDecimal(src.getQty())) < 0) {
                 fullReturn = false;
             }
         }
@@ -611,20 +610,19 @@ public class SaleReturnServiceImpl implements SaleReturnService {
         }
         for (SaleReturnSourceQtyVO row : rows) {
             if (row.getSourceItemId() != null) {
-                result.put(row.getSourceItemId(),
-                        row.getQty() == null ? BigDecimal.ZERO : row.getQty());
+                result.put(row.getSourceItemId(), toBigDecimal(row.getQty()));
             }
         }
         return result;
     }
 
     private BigDecimal calcBaseQty(SaleOrderItemVO src, BigDecimal qty) {
-        if (src.getQty() == null || src.getQty().compareTo(BigDecimal.ZERO) <= 0
-                || src.getBaseQty() == null) {
+        BigDecimal srcQty = toBigDecimal(src.getQty());
+        if (srcQty.compareTo(BigDecimal.ZERO) <= 0 || src.getBaseQty() == null) {
             return qty.setScale(4, RoundingMode.HALF_UP);
         }
-        return src.getBaseQty().multiply(qty)
-                .divide(src.getQty(), 4, RoundingMode.HALF_UP);
+        return BigDecimal.valueOf(src.getBaseQty()).multiply(qty)
+                .divide(srcQty, 4, RoundingMode.HALF_UP);
     }
 
     private SaleOrder lockSourceOrder(Long sourceOrderId) {
@@ -688,6 +686,10 @@ public class SaleReturnServiceImpl implements SaleReturnService {
 
     private BusinessException notFound() {
         return new BusinessException(HttpStatus.NOT_FOUND, "销售退货单不存在");
+    }
+
+    private BigDecimal toBigDecimal(Long value) {
+        return value == null ? BigDecimal.ZERO : BigDecimal.valueOf(value);
     }
 
     private static class Prepared {

@@ -20,9 +20,9 @@ public class RetailReturnItemVO {
     private String specText;
     private Long unitId;
     private String unitName;
-    private BigDecimal ratio;
-    private BigDecimal qty;
-    private BigDecimal baseQty;
+    private Integer ratio;
+    private Long qty;
+    private Long baseQty;
     /** 原成交单价 */
     private BigDecimal price;
     private BigDecimal amount;

@@ -330,7 +330,7 @@ public class RetailOrderServiceImpl implements RetailOrderService {
         }
         option.setUnitId(unit.getId());
         option.setUnitName(unit.getName());
-        option.setRatio(unit.getRatio() == null ? BigDecimal.ONE : unit.getRatio());
+        option.setRatio(unit.getRatio() == null ? 1 : unit.getRatio());
     }
 
     private List<RetailOrderItem> buildItems(List<RetailOrderItemDTO> dtos, LocalDateTime now,
@@ -363,7 +363,7 @@ public class RetailOrderServiceImpl implements RetailOrderService {
             }
             UnitInfo unit = resolveUnit(product, sku, dto.getUnitId());
 
-            BigDecimal qty = dto.getQty() == null ? BigDecimal.ZERO : dto.getQty();
+            BigDecimal qty = toBigDecimal(dto.getQty());
             if (qty.compareTo(BigDecimal.ZERO) <= 0) {
                 throw badRequest(product.getName() + " 数量必须大于 0");
             }
@@ -415,9 +415,9 @@ public class RetailOrderServiceImpl implements RetailOrderService {
             item.setSpecText(buildSpecText(sku.getId()));
             item.setUnitId(dto.getUnitId());
             item.setUnitName(unit.name);
-            item.setRatio(unit.ratio.setScale(4, RoundingMode.HALF_UP));
-            item.setQty(qty);
-            item.setBaseQty(baseQty);
+            item.setRatio(unit.ratio.intValueExact());
+            item.setQty(qty.longValueExact());
+            item.setBaseQty(baseQty.longValueExact());
             item.setPrice(price);
             item.setAmount(amount);
             item.setDiscountAmount(discount);
@@ -466,13 +466,12 @@ public class RetailOrderServiceImpl implements RetailOrderService {
 
     private void applyTotals(RetailOrder order, RetailOrderSaveDTO dto,
                              List<RetailOrderItem> items) {
-        BigDecimal totalQty = BigDecimal.ZERO;
+        long totalQty = 0L;
         BigDecimal totalAmount = BigDecimal.ZERO;
         for (RetailOrderItem item : items) {
-            totalQty = totalQty.add(item.getBaseQty());
+            totalQty += zeroIfNull(item.getBaseQty());
             totalAmount = totalAmount.add(item.getAmount());
         }
-        totalQty = totalQty.setScale(4, RoundingMode.HALF_UP);
         totalAmount = totalAmount.setScale(6, RoundingMode.HALF_UP);
 
         BigDecimal discount = dto.getDiscountAmount() == null
@@ -536,7 +535,7 @@ public class RetailOrderServiceImpl implements RetailOrderService {
         List<ProductSkuUnitVO> units = productSkuUnitMapper.selectBySkuId(sku.getId());
         for (ProductSkuUnitVO unit : units) {
             if (Objects.equals(unit.getUnitId(), unitId)) {
-                BigDecimal ratio = unit.getRatio() == null ? BigDecimal.ONE : unit.getRatio();
+                BigDecimal ratio = toRatio(unit.getRatio());
                 if (ratio.compareTo(BigDecimal.ZERO) <= 0) {
                     throw badRequest("单位换算比例无效：" + unit.getUnitName());
                 }
@@ -548,7 +547,7 @@ public class RetailOrderServiceImpl implements RetailOrderService {
             if (unit == null) {
                 throw badRequest("单位不存在或已删除");
             }
-            BigDecimal ratio = unit.getRatio() == null ? BigDecimal.ONE : unit.getRatio();
+            BigDecimal ratio = toRatio(unit.getRatio());
             if (ratio.compareTo(BigDecimal.ZERO) <= 0) {
                 throw badRequest("单位换算比例无效：" + unit.getName());
             }
@@ -661,6 +660,18 @@ public class RetailOrderServiceImpl implements RetailOrderService {
 
     private BusinessException notFound() {
         return new BusinessException(HttpStatus.NOT_FOUND, "零售单不存在");
+    }
+
+    private static Long zeroIfNull(Long value) {
+        return value == null ? 0L : value;
+    }
+
+    private static BigDecimal toBigDecimal(Long value) {
+        return value == null ? BigDecimal.ZERO : BigDecimal.valueOf(value);
+    }
+
+    private static BigDecimal toRatio(Integer value) {
+        return value == null ? BigDecimal.ONE : BigDecimal.valueOf(value);
     }
 
     private static class UnitInfo {

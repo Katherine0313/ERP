@@ -29,7 +29,7 @@ public class ExcelStyles {
     /** 金额类数字格式：千分位 + 两位小数 */
     private static final String FORMAT_AMOUNT = "#,##0.00";
     /** 数量类数字格式：千分位 + 四位小数（与系统数量精度一致） */
-    private static final String FORMAT_QUANTITY = "#,##0.####";
+    private static final String FORMAT_QUANTITY = "#,##0";
 
     private final Workbook workbook;
     private CellStyle headerStyle;

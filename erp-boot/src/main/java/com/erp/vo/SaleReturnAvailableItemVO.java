@@ -17,8 +17,8 @@ public class SaleReturnAvailableItemVO {
     private String unitName;
     private String productName;
     private String specText;
-    private BigDecimal qty;
-    private BigDecimal baseQty;
+    private Long qty;
+    private Long baseQty;
     private BigDecimal price;
     private BigDecimal amount;
     private BigDecimal taxRate;
@@ -26,7 +26,7 @@ public class SaleReturnAvailableItemVO {
     private BigDecimal taxAmount;
     private BigDecimal taxTotalAmount;
     /** 已审核退货累计数量 */
-    private BigDecimal returnedQty;
+    private Long returnedQty;
     /** 可退数量 */
-    private BigDecimal availableQty;
+    private Long availableQty;
 }

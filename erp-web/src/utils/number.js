@@ -2,13 +2,13 @@
  * 数值格式化工具。
  *
  * 精度口径与后端一致（见 doc/product 设计原则）：
- *   数量 / 换算比例  decimal(24,4)
+ *   数量 / 换算比例  bigint（整件商品，不支持小数）
  *   金额 / 单价      decimal(24,6)
  *   税率             decimal(10,4)
  */
 
 /** 数量输入框精度 */
-export const QUANTITY_PRECISION = 4
+export const QUANTITY_PRECISION = 0
 
 /** 金额输入框精度 */
 export const AMOUNT_PRECISION = 6
@@ -31,7 +31,7 @@ export function formatAmount(value) {
 }
 
 /**
- * 数量格式化：最多保留 4 位小数，整数不带小数点。
+ * 数量格式化：数量为整数，不带小数。
  */
 export function formatQuantity(value) {
     if (value === null || value === undefined || value === '') {
@@ -41,10 +41,7 @@ export function formatQuantity(value) {
     if (Number.isNaN(num)) {
         return '-'
     }
-    if (Number.isInteger(num)) {
-        return String(num)
-    }
-    return String(Number(num.toFixed(QUANTITY_PRECISION)))
+    return String(Math.round(num))
 }
 
 /**

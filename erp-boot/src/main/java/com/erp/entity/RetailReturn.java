@@ -31,7 +31,7 @@ public class RetailReturn {
     private BigDecimal refundAmount;
     private LocalDateTime refundTime;
     /** 退货总数量（基本单位） */
-    private BigDecimal totalQty;
+    private Long totalQty;
     /** 商品应退金额 */
     private BigDecimal totalAmount;
     /** 优惠冲减金额 */

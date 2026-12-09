@@ -19,7 +19,7 @@ public class RetailOrderItemDTO {
 
     @NotNull(message = "数量不能为空")
     @DecimalMin(value = "0", inclusive = false, message = "数量必须大于0")
-    private BigDecimal qty;
+    private Long qty;
 
     /** 成交单价；不传则取零售价 */
     private BigDecimal price;

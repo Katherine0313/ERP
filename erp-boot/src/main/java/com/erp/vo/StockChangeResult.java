@@ -9,7 +9,7 @@ import java.math.BigDecimal;
 public class StockChangeResult {
 
     /** 变更后结存数量 */
-    private BigDecimal qtyAfter;
+    private Long qtyAfter;
     /** 变更后结存金额 */
     private BigDecimal amountAfter;
     /** 变更后移动加权成本价 */

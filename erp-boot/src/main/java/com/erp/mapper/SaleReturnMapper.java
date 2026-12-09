@@ -57,7 +57,7 @@ public interface SaleReturnMapper {
 
     BigDecimal selectAuditedTotalAmount(@Param("sourceOrderId") Long sourceOrderId);
 
-    BigDecimal selectAuditedTotalQty(@Param("sourceOrderId") Long sourceOrderId);
+    Long selectAuditedTotalQty(@Param("sourceOrderId") Long sourceOrderId);
 
     List<SaleReturnListVO> selectExportList(@Param("query") SaleReturnQueryDTO query);
 

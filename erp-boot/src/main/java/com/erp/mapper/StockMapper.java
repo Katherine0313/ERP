@@ -19,21 +19,21 @@ public interface StockMapper {
     /** 入库：加数量、加金额并重算移动加权均价。 */
     int increase(@Param("depotId") Long depotId,
                  @Param("skuId") Long skuId,
-                 @Param("baseQty") BigDecimal baseQty,
+                 @Param("baseQty") Long baseQty,
                  @Param("costAmount") BigDecimal costAmount,
                  @Param("updateTime") LocalDateTime updateTime);
 
     /** 出库：条件更新防超卖；costAmount 为空时按当前均价结转。返回 0 表示库存不足。 */
     int decrease(@Param("depotId") Long depotId,
                  @Param("skuId") Long skuId,
-                 @Param("baseQty") BigDecimal baseQty,
+                 @Param("baseQty") Long baseQty,
                  @Param("costAmount") BigDecimal costAmount,
                  @Param("updateTime") LocalDateTime updateTime);
 
     /** 期初/调整：直接设定目标数量与目标金额。返回 0 表示库存行不存在。 */
     int adjust(@Param("depotId") Long depotId,
                @Param("skuId") Long skuId,
-               @Param("targetQty") BigDecimal targetQty,
+               @Param("targetQty") Long targetQty,
                @Param("targetAmount") BigDecimal targetAmount,
                @Param("updateTime") LocalDateTime updateTime);
 

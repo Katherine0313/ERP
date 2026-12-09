@@ -104,16 +104,16 @@ public class RetailStockAdminServiceImpl implements RetailStockAdminService {
             stockService.ensureRow(depotId, it.getSkuId(), now);
             RetailStock before = retailStockMapper.selectByDepotAndSku(depotId, it.getSkuId());
 
-            BigDecimal targetQty = it.getTargetQty() == null ? BigDecimal.ZERO : it.getTargetQty();
+            BigDecimal targetQty = toBigDecimal(it.getTargetQty());
             BigDecimal targetAmount = it.getTargetAmount();
 
             if (delta) {
-                BigDecimal beforeQty = before == null ? BigDecimal.ZERO : zeroIfNull(before.getQty());
+                BigDecimal beforeQty = before == null ? BigDecimal.ZERO : toBigDecimal(before.getQty());
                 BigDecimal beforeAmount = before == null ? BigDecimal.ZERO : zeroIfNull(before.getAmount());
                 BigDecimal avgCost = before == null ? BigDecimal.ZERO : zeroIfNull(before.getAvgCost());
                 targetQty = beforeQty.add(targetQty);
                 targetAmount = targetAmount == null
-                        ? beforeAmount.add(it.getTargetQty().multiply(avgCost))
+                        ? beforeAmount.add(toBigDecimal(it.getTargetQty()).multiply(avgCost))
                         : beforeAmount.add(targetAmount);
             } else if (targetAmount == null) {
                 // 期初：没给金额就 0；调整：按当前均价 * targetQty
@@ -131,7 +131,7 @@ public class RetailStockAdminServiceImpl implements RetailStockAdminService {
 
             // 调整模式下目标值与现值一致则跳过，避免留 0 变动流水；期初必须落流水以锁定「已期初」
             if (!BIZ_OPENING.equals(bizType) && before != null
-                    && sameValue(before.getQty(), targetQty)
+                    && sameValue(toBigDecimal(before.getQty()), targetQty)
                     && sameValue(before.getAmount(), targetAmount)) {
                 continue;
             }
@@ -140,7 +140,7 @@ public class RetailStockAdminServiceImpl implements RetailStockAdminService {
             cmd.setDepotId(depotId);
             cmd.setProductId(before == null ? null : before.getProductId());
             cmd.setSkuId(it.getSkuId());
-            cmd.setTargetQty(targetQty);
+            cmd.setTargetQty(targetQty.longValueExact());
             cmd.setTargetAmount(targetAmount);
             cmd.setBizType(bizType);
             cmd.setBizId(0L);
@@ -160,6 +160,10 @@ public class RetailStockAdminServiceImpl implements RetailStockAdminService {
 
     private static BigDecimal zeroIfNull(BigDecimal v) {
         return v == null ? BigDecimal.ZERO : v;
+    }
+
+    private static BigDecimal toBigDecimal(Long v) {
+        return v == null ? BigDecimal.ZERO : BigDecimal.valueOf(v);
     }
 
     private BusinessException badRequest(String msg) {

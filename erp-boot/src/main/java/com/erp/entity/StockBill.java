@@ -21,7 +21,7 @@ public class StockBill {
     private Long toDepotId;
     /** 对方名称快照 */
     private String partnerName;
-    private BigDecimal totalQty;
+    private Long totalQty;
     private BigDecimal totalAmount;
     private BigDecimal totalCostAmount;
     /** 0草稿 1已审核 2已作废 */

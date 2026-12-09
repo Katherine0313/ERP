@@ -168,7 +168,7 @@ const close = () => emit('update:visible', false)
 const doPrint = () => window.print()
 
 const fAmt = (v) => (v == null ? '0.00' : Number(v).toFixed(2))
-const fQty = (v) => (v == null ? '0' : Number(v).toFixed(4))
+const fQty = (v) => (v == null ? '0' : String(Math.round(Number(v))))
 const fDate = (v, withTime = false) => {
     if (!v) return '-'
     return withTime ? dayjs(v).format('YYYY-MM-DD HH:mm:ss') : dayjs(v).format('YYYY-MM-DD')

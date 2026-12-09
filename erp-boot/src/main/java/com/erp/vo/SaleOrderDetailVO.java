@@ -24,7 +24,7 @@ public class SaleOrderDetailVO extends SaleOrderListVO {
     /** 退货记录 */
     private List<SaleReturnListVO> returns;
     /** 已审核退货数量合计 */
-    private BigDecimal returnedQty;
+    private Long returnedQty;
     /** 已审核退货金额合计 */
     private BigDecimal returnedAmount;
     /** 未退金额 = 订单应收 − 已退金额 */

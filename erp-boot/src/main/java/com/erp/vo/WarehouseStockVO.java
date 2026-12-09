@@ -17,9 +17,9 @@ public class WarehouseStockVO {
     private String productName;
     private String specText;
     private String unitName;
-    private BigDecimal qty;
+    private Long qty;
     private BigDecimal amount;
     private BigDecimal avgCost;
-    private BigDecimal lowQty;
-    private BigDecimal highQty;
+    private Long lowQty;
+    private Long highQty;
 }

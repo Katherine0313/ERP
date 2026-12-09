@@ -16,8 +16,8 @@ public class WarehouseStockPolicyDTO {
     private Long skuId;
 
     @DecimalMin(value = "0", message = "下限不能为负")
-    private BigDecimal lowQty;
+    private Long lowQty;
 
     @DecimalMin(value = "0", message = "上限不能为负")
-    private BigDecimal highQty;
+    private Long highQty;
 }

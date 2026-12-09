@@ -16,7 +16,7 @@ public class SaleReturnItemDTO {
 
     @NotNull(message = "退货数量不能为空")
     @DecimalMin(value = "0", inclusive = false, message = "退货数量必须大于0")
-    private BigDecimal qty;
+    private Long qty;
 
     @Size(max = 500, message = "备注不能超过500个字符")
     private String remark;

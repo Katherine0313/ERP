@@ -17,7 +17,7 @@ public class WarehouseStockAdjustDTO {
 
     @NotNull(message = "调整后数量不能为空")
     @DecimalMin(value = "0", message = "调整后数量不能为负")
-    private BigDecimal targetQty;
+    private Long targetQty;
 
     /** 调整原因，写入流水备注 */
     private String reason;

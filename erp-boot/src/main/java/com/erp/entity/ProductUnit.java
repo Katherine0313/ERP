@@ -2,7 +2,6 @@ package com.erp.entity;
 
 import lombok.Data;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -24,7 +23,7 @@ public class ProductUnit {
     private Long groupId;
 
     /** 换算成基础单位的比例 */
-    private BigDecimal ratio;
+    private Integer ratio;
 
     /** 是否基础单位：1是 0否 */
     private String isBasic;

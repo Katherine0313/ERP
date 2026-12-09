@@ -14,7 +14,7 @@ public class RetailReportTrendVO {
     private BigDecimal refundsAmount;
     /** 净额 = 零售 − 退货 */
     private BigDecimal netAmount;
-    private BigDecimal retailsQty;
-    private BigDecimal refundsQty;
-    private BigDecimal netQty;
+    private Long retailsQty;
+    private Long refundsQty;
+    private Long netQty;
 }

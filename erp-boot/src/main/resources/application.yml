@@ -67,6 +67,9 @@ spring:
       repositories:
         enabled: false
   jackson:
+    # 数量字段统一为整数，禁止前端把 1.5 静默截断成 1
+    deserialization:
+      accept-float-as-int: false
     # java.util.Date 按此格式序列化；LocalDateTime 不受此项影响（Boot 4 用 Jackson 3，
     # java.time 支持已内置），要统一格式请用 @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     date-format: yyyy-MM-dd HH:mm:ss

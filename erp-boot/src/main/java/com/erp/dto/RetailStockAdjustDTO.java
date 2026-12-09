@@ -33,7 +33,7 @@ public class RetailStockAdjustDTO {
 
         /** 调整后数量；adjustMode=DELTA 时表示增减量（可为负） */
         @NotNull(message = "调整后数量不能为空")
-        private BigDecimal targetQty;
+        private Long targetQty;
 
         /** 调整后金额；可空则按 targetQty * 当前 avg_cost 推算（调整时）或 0（期初时） */
         private BigDecimal targetAmount;

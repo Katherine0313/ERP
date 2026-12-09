@@ -18,10 +18,10 @@ public class RetailStockFlowVO {
     private Long skuId;
     private String skuCode;
     private String productName;
-    private BigDecimal qty;
+    private Long qty;
     private BigDecimal price;
     private BigDecimal amount;
-    private BigDecimal stockQtyAfter;
+    private Long stockQtyAfter;
     private BigDecimal stockAmountAfter;
     private LocalDateTime bizTime;
     private String remark;

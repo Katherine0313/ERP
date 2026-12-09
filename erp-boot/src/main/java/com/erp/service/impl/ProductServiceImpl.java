@@ -189,7 +189,7 @@ public class ProductServiceImpl implements ProductService {
                 setAmountCell(row, 7, vo.getRetailPrice(), styles.amount());
                 setAmountCell(row, 8, vo.getSalePrice(), styles.amount());
                 setAmountCell(row, 9, vo.getLowPrice(), styles.amount());
-                setAmountCell(row, 10, vo.getStockQuantity(), styles.quantity());
+                setNumberCell(row, 10, vo.getStockQuantity() == null ? 0L : vo.getStockQuantity(), styles.quantity());
                 setAmountCell(row, 11, vo.getCostPrice(), styles.amount());
                 setTextCell(row, 12, statusLabel(vo.getStatus()), styles.center());
                 setTextCell(row, 13, "1".equals(vo.getEnableSerialNumber()) ? "是" : "否", styles.center());
@@ -214,7 +214,7 @@ public class ProductServiceImpl implements ProductService {
     }
 
     /** 写入整数单元格 */
-    private void setNumberCell(XSSFRow row, int index, int value, CellStyle style) {
+    private void setNumberCell(XSSFRow row, int index, long value, CellStyle style) {
         XSSFCell cell = row.createCell(index);
         cell.setCellStyle(style);
         cell.setCellValue(value);
@@ -715,7 +715,7 @@ public class ProductServiceImpl implements ProductService {
         product.setUnitId(dto.getUnitId());
         product.setExpiryNum(dto.getExpiryNum());
         product.setWeight(dto.getWeight());
-        product.setStockQuantity(dto.getStockQuantity() == null ? BigDecimal.ZERO : dto.getStockQuantity());
+        product.setStockQuantity(dto.getStockQuantity() == null ? 0L : dto.getStockQuantity());
         product.setCostPrice(dto.getCostPrice());
         product.setImgName(dto.getImgName());
         product.setRemark(dto.getRemark());

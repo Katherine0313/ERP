@@ -98,14 +98,14 @@ public class RetailStockServiceImpl implements RetailStockService {
                         item.getProductName() + " 库存记录不存在，无法退货");
             }
             BigDecimal avgCost = zeroIfNull(stock.getAvgCost());
-            BigDecimal baseQty = zeroIfNull(item.getBaseQty());
+            BigDecimal baseQty = toBigDecimal(item.getBaseQty());
             BigDecimal costPrice = avgCost.setScale(4, RoundingMode.HALF_UP);
             BigDecimal costAmount = baseQty.multiply(avgCost).setScale(6, RoundingMode.HALF_UP);
 
             StockChangeCmd cmd = cmd(returns.getDepotId(), item.getProductId(), item.getSkuId(),
-                    item.getProductName(), baseQty, now);
+                    item.getProductName(), item.getBaseQty(), now);
             cmd.setAmount(zeroIfNull(item.getAmount()));
-            cmd.setUnitPrice(unitPrice(zeroIfNull(item.getAmount()), baseQty));
+            cmd.setUnitPrice(unitPrice(zeroIfNull(item.getAmount()), item.getBaseQty()));
             cmd.setCostPrice(costPrice);
             cmd.setCostAmount(costAmount);
             cmd.setBizType(BIZ_RETURN);
@@ -139,11 +139,11 @@ public class RetailStockServiceImpl implements RetailStockService {
     @Override
     public void returnReverse(RetailReturn returns, List<RetailReturnItem> items, LocalDateTime now) {
         for (RetailReturnItem item : items) {
-            BigDecimal baseQty = zeroIfNull(item.getBaseQty());
+            BigDecimal baseQty = toBigDecimal(item.getBaseQty());
             StockChangeCmd cmd = cmd(returns.getDepotId(), item.getProductId(), item.getSkuId(),
-                    item.getProductName(), baseQty, now);
+                    item.getProductName(), item.getBaseQty(), now);
             cmd.setAmount(zeroIfNull(item.getAmount()));
-            cmd.setUnitPrice(unitPrice(zeroIfNull(item.getAmount()), baseQty));
+            cmd.setUnitPrice(unitPrice(zeroIfNull(item.getAmount()), item.getBaseQty()));
             cmd.setCostPrice(zeroIfNull(item.getCostPrice()));
             cmd.setCostAmount(zeroIfNull(item.getCostAmount()));
             // 条件更新：当前库存必须够，防止已再次售出无法反审核
@@ -163,7 +163,7 @@ public class RetailStockServiceImpl implements RetailStockService {
         vo.setDepotId(depotId);
         vo.setSkuId(skuId);
         RetailStock stock = retailStockMapper.selectByDepotAndSku(depotId, skuId);
-        vo.setQty(stock == null ? BigDecimal.ZERO : zeroIfNull(stock.getQty()));
+        vo.setQty(stock == null ? 0L : zeroIfNull(stock.getQty()));
         vo.setAmount(stock == null ? BigDecimal.ZERO : zeroIfNull(stock.getAmount()));
         vo.setAvgCost(stock == null ? BigDecimal.ZERO : zeroIfNull(stock.getAvgCost()));
         return vo;
@@ -175,7 +175,7 @@ public class RetailStockServiceImpl implements RetailStockService {
     }
 
     private StockChangeCmd cmd(Long depotId, Long productId, Long skuId, String productName,
-                               BigDecimal baseQty, LocalDateTime now) {
+                               Long baseQty, LocalDateTime now) {
         StockChangeCmd cmd = new StockChangeCmd();
         cmd.setDepotId(depotId);
         cmd.setProductId(productId);
@@ -186,14 +186,22 @@ public class RetailStockServiceImpl implements RetailStockService {
         return cmd;
     }
 
-    private BigDecimal unitPrice(BigDecimal amount, BigDecimal baseQty) {
-        if (amount == null || baseQty == null || baseQty.signum() == 0) {
+    private BigDecimal unitPrice(BigDecimal amount, Long qty) {
+        if (amount == null || qty == null || qty == 0L) {
             return BigDecimal.ZERO;
         }
-        return amount.divide(baseQty, 6, RoundingMode.HALF_UP);
+        return amount.divide(BigDecimal.valueOf(qty), 6, RoundingMode.HALF_UP);
     }
 
     private BigDecimal zeroIfNull(BigDecimal value) {
         return value == null ? BigDecimal.ZERO : value;
+    }
+
+    private Long zeroIfNull(Long value) {
+        return value == null ? 0L : value;
+    }
+
+    private BigDecimal toBigDecimal(Long value) {
+        return value == null ? BigDecimal.ZERO : BigDecimal.valueOf(value);
     }
 }

@@ -29,6 +29,6 @@ public interface WarehouseStockMapper {
 
     int upsertPolicy(@Param("depotId") Long depotId,
                      @Param("skuId") Long skuId,
-                     @Param("lowQty") BigDecimal lowQty,
-                     @Param("highQty") BigDecimal highQty);
+                     @Param("lowQty") Long lowQty,
+                     @Param("highQty") Long highQty);
 }

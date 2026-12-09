@@ -219,7 +219,7 @@ const openingTip = computed(() => openingDone.value
     : '库存表为空时才能期初，调整每行可单独点右侧按钮')
 // 格式化函数
 const fmtAmt = (v) => (v == null ? '0.00' : Number(v).toFixed(2))
-const fmtQty = (v) => (v == null ? '0' : Number(v).toFixed(4))
+const fmtQty = (v) => (v == null ? '0' : String(Math.round(Number(v))))
 
 // 搜索重置
 const handleSearch = () => {

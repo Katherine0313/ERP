@@ -22,7 +22,7 @@ public class SaleReturnListVO {
     private String salerName;
     private LocalDateTime bizDate;
     private String status;
-    private BigDecimal totalQty;
+    private Long totalQty;
     private BigDecimal totalAmount;
     private BigDecimal taxAmount;
     private BigDecimal totalTaxAmount;

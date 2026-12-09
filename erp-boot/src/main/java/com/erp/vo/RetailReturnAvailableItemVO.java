@@ -18,21 +18,21 @@ public class RetailReturnAvailableItemVO {
     /** 原销售单位 */
     private Long unitId;
     private String unitName;
-    private BigDecimal ratio;
+    private Integer ratio;
     /** 原销售数量（录入单位） */
-    private BigDecimal soldQty;
+    private Long soldQty;
     /** 原销售基本数量 */
-    private BigDecimal soldBaseQty;
+    private Long soldBaseQty;
     /** 行实付单价（= amount/baseQty） */
     private BigDecimal netPrice;
     /** 行原实付金额（已扣行优惠） */
     private BigDecimal sourceAmount;
     /** 其它已审核退货基本数量（本次编辑时不含本单） */
-    private BigDecimal returnedBaseQty;
+    private Long returnedBaseQty;
     /** 可退基本数量 = soldBaseQty - returnedBaseQty */
-    private BigDecimal returnableBaseQty;
+    private Long returnableBaseQty;
     /** 可退数量（录入单位） */
-    private BigDecimal returnableQty;
+    private Long returnableQty;
     /** 已退实退金额合计 */
     private BigDecimal returnedRefundAmount;
 }

@@ -132,7 +132,7 @@ public class WarehouseStockServiceImpl implements WarehouseStockService {
         if (dto == null || dto.getSkuId() == null || dto.getTargetQty() == null) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "调整参数不完整");
         }
-        if (dto.getTargetQty().signum() < 0) {
+        if (dto.getTargetQty() < 0) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "调整后数量不能为负");
         }
         Long depotId = depotService.resolveDepotId(dto.getDepotId());
@@ -141,7 +141,7 @@ public class WarehouseStockServiceImpl implements WarehouseStockService {
         RetailStock before = stockMapper.selectByDepotAndSku(depotId, dto.getSkuId());
         BigDecimal avgCost = before == null || before.getAvgCost() == null
                 ? BigDecimal.ZERO : before.getAvgCost();
-        BigDecimal targetQty = dto.getTargetQty().setScale(4, RoundingMode.HALF_UP);
+        BigDecimal targetQty = BigDecimal.valueOf(dto.getTargetQty());
         BigDecimal targetAmount = targetQty.multiply(avgCost).setScale(6, RoundingMode.HALF_UP);
 
         StockChangeCmd cmd = new StockChangeCmd();
@@ -150,7 +150,7 @@ public class WarehouseStockServiceImpl implements WarehouseStockService {
         cmd.setBizType(BIZ_ADJUST);
         cmd.setBizNo("调整-" + now.format(BIZ_NO_FORMATTER));
         cmd.setBizTime(now);
-        cmd.setTargetQty(targetQty);
+        cmd.setTargetQty(targetQty.longValueExact());
         cmd.setTargetAmount(targetAmount);
         cmd.setRemark(dto.getReason());
         cmd.setNow(now);

@@ -37,7 +37,7 @@ public class ProductListVO {
     private Integer skuCount;
 
     /** 库存数量（手动修正） */
-    private BigDecimal stockQuantity;
+    private Long stockQuantity;
 
     /** 成本价（手动修正） */
     private BigDecimal costPrice;

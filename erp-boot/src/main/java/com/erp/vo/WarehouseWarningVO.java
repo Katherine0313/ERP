@@ -13,9 +13,9 @@ public class WarehouseWarningVO {
     private Long skuId;
     private String skuCode;
     private String productName;
-    private BigDecimal qty;
-    private BigDecimal lowQty;
-    private BigDecimal highQty;
+    private Long qty;
+    private Long lowQty;
+    private Long highQty;
     /** LOW 低于下限 / HIGH 高于上限 */
     private String level;
 }

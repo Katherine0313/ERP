@@ -50,7 +50,7 @@ public class Product {
     private BigDecimal weight;
 
     /** 库存数量（手动修正；库存模块建成后改为聚合） */
-    private BigDecimal stockQuantity;
+    private Long stockQuantity;
 
     /** 成本价（手动修正） */
     private BigDecimal costPrice;

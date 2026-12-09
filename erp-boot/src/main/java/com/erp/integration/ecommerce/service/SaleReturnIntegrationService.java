@@ -152,9 +152,12 @@ public class SaleReturnIntegrationService {
             if (item.getQuantity() == null || item.getQuantity().compareTo(BigDecimal.ZERO) <= 0) {
                 throw new BusinessException(HttpStatus.BAD_REQUEST, "售后明细退货数量必须大于0");
             }
+            if (item.getQuantity().stripTrailingZeros().scale() > 0) {
+                throw new BusinessException(HttpStatus.BAD_REQUEST, "售后明细退货数量必须为整数");
+            }
             SaleReturnItemDTO dto = new SaleReturnItemDTO();
             dto.setSourceItemId(sourceItemId);
-            dto.setQty(item.getQuantity());
+            dto.setQty(item.getQuantity().longValueExact());
             dto.setRefundAmount(item.getRefundAmount() == null
                     ? BigDecimal.ZERO : item.getRefundAmount());
             items.add(dto);

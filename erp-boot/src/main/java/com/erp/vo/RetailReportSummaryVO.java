@@ -11,21 +11,21 @@ public class RetailReportSummaryVO {
     /** 零售额（实收 paid_amount 合计） */
     private BigDecimal retailsAmount;
     /** 零售件数 */
-    private BigDecimal retailsQty;
+    private Long retailsQty;
     /** 零售单数 */
     private Long ordersCount;
 
     /** 退货额（实退 refund_amount 合计） */
     private BigDecimal refundsAmount;
     /** 退货件数 */
-    private BigDecimal refundsQty;
+    private Long refundsQty;
     /** 退货单数 */
     private Long returnsCount;
 
     /** 净额 = 零售额 − 退货额 */
     private BigDecimal netAmount;
     /** 净件数 = 销售件数 − 退货件数 */
-    private BigDecimal netQty;
+    private Long netQty;
 
     /** 客单价 = 净额 / 零售单数 */
     private BigDecimal avgOrderAmount;

@@ -15,5 +15,5 @@ public class RetailReportByPayVO {
     /** 对应单数 */
     private Long count;
     /** 对应件数 */
-    private BigDecimal qty;
+    private Long qty;
 }

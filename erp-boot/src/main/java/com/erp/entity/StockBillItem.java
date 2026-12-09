@@ -20,11 +20,11 @@ public class StockBillItem {
     private String specText;
     private Long unitId;
     private String unitName;
-    private BigDecimal ratio;
+    private Integer ratio;
     /** 录入单位数量 */
-    private BigDecimal qty;
+    private Long qty;
     /** 基本单位数量 */
-    private BigDecimal baseQty;
+    private Long baseQty;
     /** 入库价 / 出库价（业务价） */
     private BigDecimal price;
     /** 行金额 = qty × price */
@@ -34,11 +34,11 @@ public class StockBillItem {
     /** 成本金额，审核后回填 */
     private BigDecimal costAmount;
     /** 账面数量，仅盘点单 */
-    private BigDecimal bookQty;
+    private Long bookQty;
     /** 实盘数量，仅盘点单 */
-    private BigDecimal actualQty;
+    private Long actualQty;
     /** 盈亏数量，仅盘点单 */
-    private BigDecimal diffQty;
+    private Long diffQty;
     private String remark;
     private LocalDateTime createTime;
 }

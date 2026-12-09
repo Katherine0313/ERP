@@ -20,8 +20,8 @@ public class SaleOrderItem {
     private String unitName;
     private String productName;
     private String specText;
-    private BigDecimal qty;
-    private BigDecimal baseQty;
+    private Long qty;
+    private Long baseQty;
     private BigDecimal price;
     private BigDecimal amount;
     private BigDecimal taxRate;

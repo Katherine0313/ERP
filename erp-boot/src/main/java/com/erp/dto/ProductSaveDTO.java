@@ -31,7 +31,7 @@ public class ProductSaveDTO {
     private String mnemonic;
     private Integer expiryNum;
     private BigDecimal weight;
-    private BigDecimal stockQuantity;
+    private Long stockQuantity;
     private BigDecimal costPrice;
     private String imgName;
     private String remark;

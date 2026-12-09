@@ -206,7 +206,7 @@ public class RetailReturnServiceImpl implements RetailReturnService {
         for (RetailOrderItem it : sourceItems) sourceItemIds.add(it.getId());
         List<RetailReturnSourceQtyVO> returnedList = retailReturnMapper.selectAuditedQtyBySourceItemIds(
                 orderId, sourceItemIds, excludeReturnId);
-        Map<Long, BigDecimal> returnedQtyMap = new HashMap<>();
+        Map<Long, Long> returnedQtyMap = new HashMap<>();
         for (RetailReturnSourceQtyVO r : returnedList) {
             returnedQtyMap.put(r.getSourceItemId(), zeroIfNull(r.getQty()));
         }
@@ -214,12 +214,11 @@ public class RetailReturnServiceImpl implements RetailReturnService {
         List<RetailReturnAvailableItemVO> result = new ArrayList<>(sourceItems.size());
         BigDecimal totalSourceAmount = BigDecimal.ZERO;
         for (RetailOrderItem si : sourceItems) {
-            BigDecimal soldBaseQty = zeroIfNull(si.getBaseQty());
-            BigDecimal returnedBaseQty = returnedQtyMap.getOrDefault(si.getId(), BigDecimal.ZERO);
+            BigDecimal soldBaseQty = toBigDecimal(si.getBaseQty());
+            BigDecimal returnedBaseQty = toBigDecimal(returnedQtyMap.getOrDefault(si.getId(), 0L));
             BigDecimal returnableBaseQty = soldBaseQty.subtract(returnedBaseQty)
                     .setScale(4, RoundingMode.HALF_UP);
-            BigDecimal ratio = si.getRatio() == null || si.getRatio().compareTo(BigDecimal.ZERO) <= 0
-                    ? BigDecimal.ONE : si.getRatio();
+            BigDecimal ratio = toRatio(si.getRatio());
             BigDecimal returnableQty = returnableBaseQty.divide(ratio, 4, RoundingMode.HALF_UP);
             BigDecimal netPrice = soldBaseQty.signum() == 0
                     ? BigDecimal.ZERO
@@ -235,14 +234,14 @@ public class RetailReturnServiceImpl implements RetailReturnService {
             vo.setSpecText(si.getSpecText());
             vo.setUnitId(si.getUnitId());
             vo.setUnitName(si.getUnitName());
-            vo.setRatio(ratio);
+            vo.setRatio(ratio.intValueExact());
             vo.setSoldQty(si.getQty());
-            vo.setSoldBaseQty(soldBaseQty);
+            vo.setSoldBaseQty(soldBaseQty.longValueExact());
             vo.setNetPrice(netPrice);
             vo.setSourceAmount(si.getAmount());
-            vo.setReturnedBaseQty(returnedBaseQty);
-            vo.setReturnableBaseQty(returnableBaseQty);
-            vo.setReturnableQty(returnableQty);
+            vo.setReturnedBaseQty(returnedBaseQty.longValueExact());
+            vo.setReturnableBaseQty(returnableBaseQty.longValueExact());
+            vo.setReturnableQty(returnableQty.longValueExact());
             result.add(vo);
             totalSourceAmount = totalSourceAmount.add(zeroIfNull(si.getAmount()));
         }
@@ -375,14 +374,14 @@ public class RetailReturnServiceImpl implements RetailReturnService {
         if (!noSource) {
             // 校验每行可退数量
             List<Long> sourceItemIds = new ArrayList<>();
-            Map<Long, BigDecimal> thisQtyMap = new HashMap<>();
+            Map<Long, Long> thisQtyMap = new HashMap<>();
             for (RetailReturnItem it : items) {
                 sourceItemIds.add(it.getSourceItemId());
-                thisQtyMap.merge(it.getSourceItemId(), zeroIfNull(it.getBaseQty()), BigDecimal::add);
+                thisQtyMap.merge(it.getSourceItemId(), zeroIfNull(it.getBaseQty()), Long::sum);
             }
             List<RetailReturnSourceQtyVO> otherReturned = retailReturnMapper.selectAuditedQtyBySourceItemIds(
                     order.getId(), sourceItemIds, id);
-            Map<Long, BigDecimal> otherReturnedMap = new HashMap<>();
+            Map<Long, Long> otherReturnedMap = new HashMap<>();
             for (RetailReturnSourceQtyVO r : otherReturned) {
                 otherReturnedMap.put(r.getSourceItemId(), zeroIfNull(r.getQty()));
             }
@@ -390,9 +389,9 @@ public class RetailReturnServiceImpl implements RetailReturnService {
             Map<Long, RetailOrderItem> orderItemMap = new HashMap<>();
             for (RetailOrderItem oi : orderItems) orderItemMap.put(oi.getId(), oi);
             for (Long srcId : sourceItemIds) {
-                BigDecimal orderBaseQty = zeroIfNull(orderItemMap.get(srcId).getBaseQty());
-                BigDecimal otherReturnedQty = otherReturnedMap.getOrDefault(srcId, BigDecimal.ZERO);
-                BigDecimal thisQty = thisQtyMap.getOrDefault(srcId, BigDecimal.ZERO);
+                BigDecimal orderBaseQty = toBigDecimal(orderItemMap.get(srcId).getBaseQty());
+                BigDecimal otherReturnedQty = toBigDecimal(otherReturnedMap.getOrDefault(srcId, 0L));
+                BigDecimal thisQty = toBigDecimal(thisQtyMap.getOrDefault(srcId, 0L));
                 if (thisQty.add(otherReturnedQty).compareTo(orderBaseQty) > 0) {
                     throw badRequest("明细超退：sourceItemId=" + srcId + " 可退 "
                             + orderBaseQty.subtract(otherReturnedQty).setScale(4, RoundingMode.HALF_UP));
@@ -520,7 +519,7 @@ public class RetailReturnServiceImpl implements RetailReturnService {
         List<RetailOrderItem> sourceItems = retailOrderItemMapper.selectEntitiesByOrderId(order.getId());
         Map<Long, RetailOrderItem> sourceMap = new HashMap<>();
         for (RetailOrderItem si : sourceItems) sourceMap.put(si.getId(), si);
-        BigDecimal totalBaseQty = zeroIfNull(order.getTotalQty());
+        BigDecimal totalBaseQty = toBigDecimal(order.getTotalQty());
         BigDecimal orderDiscount = zeroIfNull(order.getDiscountAmount());
         BigDecimal sourceTotalQty = totalBaseQty.signum() == 0
                 ? BigDecimal.ONE : totalBaseQty;
@@ -532,13 +531,12 @@ public class RetailReturnServiceImpl implements RetailReturnService {
             if (src == null) {
                 throw badRequest("原零售单明细不存在：" + dto.getSourceItemId());
             }
-            BigDecimal ratio = src.getRatio() == null || src.getRatio().compareTo(BigDecimal.ZERO) <= 0
-                    ? BigDecimal.ONE : src.getRatio();
-            BigDecimal qty = dto.getQty().setScale(4, RoundingMode.HALF_UP);
+            BigDecimal ratio = toRatio(src.getRatio());
+            BigDecimal qty = toBigDecimal(dto.getQty()).setScale(4, RoundingMode.HALF_UP);
             BigDecimal baseQty = qty.multiply(ratio).setScale(4, RoundingMode.HALF_UP);
 
             // 原行实付单价（已扣行优惠）
-            BigDecimal srcBaseQty = zeroIfNull(src.getBaseQty());
+            BigDecimal srcBaseQty = toBigDecimal(src.getBaseQty());
             BigDecimal netPrice = srcBaseQty.signum() == 0
                     ? BigDecimal.ZERO
                     : zeroIfNull(src.getAmount()).divide(srcBaseQty, 6, RoundingMode.HALF_UP);
@@ -563,9 +561,9 @@ public class RetailReturnServiceImpl implements RetailReturnService {
             it.setSpecText(src.getSpecText());
             it.setUnitId(src.getUnitId());
             it.setUnitName(src.getUnitName());
-            it.setRatio(ratio.setScale(4, RoundingMode.HALF_UP));
-            it.setQty(qty);
-            it.setBaseQty(baseQty);
+            it.setRatio(ratio.intValueExact());
+            it.setQty(qty.longValueExact());
+            it.setBaseQty(baseQty.longValueExact());
             it.setPrice(price);
             it.setAmount(amount);
             it.setDiscountAmount(discountAmount);
@@ -586,15 +584,14 @@ public class RetailReturnServiceImpl implements RetailReturnService {
 
     private RetailReturn buildReturn(RetailReturnSaveDTO dto,
                                      BasicSaler saler, List<RetailReturnItem> items, LocalDateTime now) {
-        BigDecimal totalQty = BigDecimal.ZERO;
+        long totalQty = 0L;
         BigDecimal totalAmount = BigDecimal.ZERO;
         BigDecimal discountAmount = BigDecimal.ZERO;
         for (RetailReturnItem it : items) {
-            totalQty = totalQty.add(it.getBaseQty());
+            totalQty += zeroIfNull(it.getBaseQty());
             totalAmount = totalAmount.add(it.getAmount());
             discountAmount = discountAmount.add(it.getDiscountAmount());
         }
-        totalQty = totalQty.setScale(4, RoundingMode.HALF_UP);
         totalAmount = totalAmount.setScale(6, RoundingMode.HALF_UP);
         discountAmount = discountAmount.setScale(6, RoundingMode.HALF_UP);
 
@@ -671,7 +668,7 @@ public class RetailReturnServiceImpl implements RetailReturnService {
             }
             InternalUnit unit = resolveUnit(product, sku, dto.getUnitId());
 
-            BigDecimal qty = dto.getQty() == null ? BigDecimal.ZERO : dto.getQty();
+            BigDecimal qty = toBigDecimal(dto.getQty());
             if (qty.compareTo(BigDecimal.ZERO) <= 0) {
                 throw badRequest(product.getName() + " 数量必须大于 0");
             }
@@ -696,9 +693,9 @@ public class RetailReturnServiceImpl implements RetailReturnService {
             it.setSpecText(buildSpecText(sku.getId()));
             it.setUnitId(dto.getUnitId());
             it.setUnitName(unit.name);
-            it.setRatio(unit.ratio.setScale(4, RoundingMode.HALF_UP));
-            it.setQty(qty);
-            it.setBaseQty(baseQty);
+            it.setRatio(unit.ratio.intValueExact());
+            it.setQty(qty.longValueExact());
+            it.setBaseQty(baseQty.longValueExact());
             it.setPrice(price);
             it.setAmount(amount);
             it.setDiscountAmount(BigDecimal.ZERO);
@@ -735,7 +732,7 @@ public class RetailReturnServiceImpl implements RetailReturnService {
         List<ProductSkuUnitVO> units = productSkuUnitMapper.selectBySkuId(sku.getId());
         for (ProductSkuUnitVO unit : units) {
             if (Objects.equals(unit.getUnitId(), unitId)) {
-                BigDecimal ratio = unit.getRatio() == null ? BigDecimal.ONE : unit.getRatio();
+                BigDecimal ratio = toRatio(unit.getRatio());
                 if (ratio.compareTo(BigDecimal.ZERO) <= 0) {
                     throw badRequest("单位换算比例无效：" + unit.getUnitName());
                 }
@@ -747,7 +744,7 @@ public class RetailReturnServiceImpl implements RetailReturnService {
             if (unit == null) {
                 throw badRequest("单位不存在或已删除");
             }
-            BigDecimal ratio = unit.getRatio() == null ? BigDecimal.ONE : unit.getRatio();
+            BigDecimal ratio = toRatio(unit.getRatio());
             if (ratio.compareTo(BigDecimal.ZERO) <= 0) {
                 throw badRequest("单位换算比例无效：" + unit.getName());
             }
@@ -806,6 +803,18 @@ public class RetailReturnServiceImpl implements RetailReturnService {
 
     private static BigDecimal zeroIfNull(BigDecimal v) {
         return v == null ? BigDecimal.ZERO : v;
+    }
+
+    private static Long zeroIfNull(Long v) {
+        return v == null ? 0L : v;
+    }
+
+    private static BigDecimal toBigDecimal(Long v) {
+        return v == null ? BigDecimal.ZERO : BigDecimal.valueOf(v);
+    }
+
+    private static BigDecimal toRatio(Integer v) {
+        return v == null ? BigDecimal.ONE : BigDecimal.valueOf(v);
     }
 
     private Long currentUserId() { return AdminContext.getAdminId(); }

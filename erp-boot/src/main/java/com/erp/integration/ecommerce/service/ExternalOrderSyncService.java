@@ -384,7 +384,7 @@ public class ExternalOrderSyncService {
         dto.setSkuId(skuId);
         dto.setExternalItemId(sourceItem.getId());
         dto.setUnitId(product.getUnitId());
-        dto.setQty(sourceItem.getQuantity());
+        dto.setQty(sourceItem.getQuantity().longValueExact());
         dto.setTaxRate(taxRate);
         dto.setPrice(EcommerceOrderAmounts.toUntaxedPrice(effectiveOriginalPrice(sourceItem), taxRate));
         return dto;
@@ -418,6 +418,9 @@ public class ExternalOrderSyncService {
             }
             requirePositive(effectiveOriginalPrice(item), "商品原价(或成交价)");
             requirePositive(item.getQuantity(), "商品数量");
+            if (item.getQuantity().stripTrailingZeros().scale() > 0) {
+                throw ExternalOrderBusinessException.manual("商品数量必须为整数");
+            }
             BigDecimal insuranceFee = item.getInsuranceFee();
             if (insuranceFee != null && insuranceFee.compareTo(BigDecimal.ZERO) < 0) {
                 throw ExternalOrderBusinessException.manual("商品保险费不能为负数");

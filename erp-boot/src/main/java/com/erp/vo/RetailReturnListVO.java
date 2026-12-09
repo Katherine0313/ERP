@@ -16,7 +16,7 @@ public class RetailReturnListVO {
     private Long salerId;
     private String salerName;
     private String refundMethod;
-    private BigDecimal totalQty;
+    private Long totalQty;
     private BigDecimal totalAmount;
     private BigDecimal discountAmount;
     private BigDecimal refundAmount;

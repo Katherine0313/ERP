@@ -2,7 +2,6 @@ package com.erp.vo;
 
 import lombok.Data;
 
-import java.math.BigDecimal;
 
 /**
  * 计量单位列表行，联表带出所属基础单位名。
@@ -22,7 +21,7 @@ public class ProductUnitVO {
     private String groupName;
 
     /** 换算成基础单位的比例 */
-    private BigDecimal ratio;
+    private Integer ratio;
 
     /** 是否基础单位：1是 0否 */
     private String isBasic;
