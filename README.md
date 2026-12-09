@@ -89,9 +89,4 @@ npm run dev
 
 <table>
 <tr><th align="left" width="150">文档</th><th align="left">内容</th></tr>
-<tr><td><a href="erp-boot/deploy/README.md">部署手册</a></td><td>Docker、Nginx、数据库初始化、发布与回滚</td></tr>
-<tr><td><a href="erp-boot/doc/findings.md">架构发现与决策</a></td><td>业务域、系统分层、数据模型与核心业务规则</td></tr>
-<tr><td><a href="erp-boot/doc/warehouse-phase3/spec.md">仓储模块设计</a></td><td>库存单据、库存变动与仓储业务设计</td></tr>
-<tr><td><a href="erp-boot/doc/retail/phase2-spec.md">零售模块设计</a></td><td>零售开单、退货、库存与统计设计</td></tr>
-<tr><td><a href="erp-boot/doc/sales-return/spec.md">销售退货设计</a></td><td>销售退货流程、业务规则与接口设计</td></tr>
 </table>
