@@ -84,6 +84,7 @@ import {
 } from '@/api/finance/account.js'
 import { FINANCE_ACCOUNT_TYPE, colorOf, labelOf } from '@/utils/dict.js'
 import { formatAmount } from '@/utils/number.js'
+import { createPagination } from '@/utils/pagination.js'
 import AccountModal from './modules/AccountModal.vue'
 
 const router = useRouter()
@@ -92,13 +93,7 @@ const loading = ref(false)
 const keyword = ref('')
 const accountType = ref(undefined)
 const status = ref(undefined)
-const pagination = ref({
-  current: 1,
-  pageSize: 20,
-  total: 0,
-  showSizeChanger: true,
-  showTotal: total => `共 ${total} 条`,
-})
+const pagination = createPagination()
 
 const accountTypeOptions = FINANCE_ACCOUNT_TYPE.map(item => ({ value: item.value, label: item.label }))
 const statusOptions = [

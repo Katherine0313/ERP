@@ -2,43 +2,11 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.erp.mapper.SaleReturnMapper">
 
-    <resultMap id="SaleReturnMap" type="com.erp.entity.SaleReturn">
-        <id column="id" property="id"/>
-        <result column="return_no" property="returnNo"/>
-        <result column="source_order_id" property="sourceOrderId"/>
-        <result column="source_order_no" property="sourceOrderNo"/>
-        <result column="source_type" property="sourceType"/>
-        <result column="source_refund_no" property="sourceRefundNo"/>
-        <result column="source_refund_trade_no" property="sourceRefundTradeNo"/>
-        <result column="customer_id" property="customerId"/>
-        <result column="customer_name" property="customerName"/>
-        <result column="saler_id" property="salerId"/>
-        <result column="saler_name" property="salerName"/>
-        <result column="biz_date" property="bizDate"/>
-        <result column="status" property="status"/>
-        <result column="total_qty" property="totalQty"/>
-        <result column="total_amount" property="totalAmount"/>
-        <result column="tax_amount" property="taxAmount"/>
-        <result column="total_tax_amount" property="totalTaxAmount"/>
-        <result column="discount_amount" property="discountAmount"/>
-        <result column="fee_amount" property="feeAmount"/>
-        <result column="final_amount" property="finalAmount"/>
-        <result column="remark" property="remark"/>
-        <result column="audit_by" property="auditBy"/>
-        <result column="audit_time" property="auditTime"/>
-        <result column="is_deleted" property="deleteFlag"/>
-        <result column="deleted_token" property="deletedToken"/>
-        <result column="created_by" property="createdBy"/>
-        <result column="updated_by" property="updatedBy"/>
-        <result column="create_time" property="createTime"/>
-        <result column="update_time" property="updateTime"/>
-    </resultMap>
-
     <sql id="BaseColumns">
         id, return_no, source_order_id, source_order_no, source_type, source_refund_no,
         source_refund_trade_no, customer_id, customer_name, saler_id, saler_name, biz_date,
         status, total_qty, total_amount, tax_amount, total_tax_amount, discount_amount,
-        fee_amount, final_amount, remark, audit_by, audit_time, is_deleted, deleted_token,
+        fee_amount, final_amount, remark, audit_by, audit_time, is_deleted AS deleteFlag, deleted_token,
         created_by, updated_by, create_time, update_time
     </sql>
 
@@ -103,13 +71,13 @@
         <include refid="PageWhere"/>
     </select>
 
-    <select id="selectById" resultMap="SaleReturnMap">
+    <select id="selectById" resultType="com.erp.entity.SaleReturn">
         SELECT <include refid="BaseColumns"/>
         FROM sales_return
         WHERE id = #{id} AND is_deleted = '0'
     </select>
 
-    <select id="selectBySourceRefundNo" resultMap="SaleReturnMap">
+    <select id="selectBySourceRefundNo" resultType="com.erp.entity.SaleReturn">
         SELECT <include refid="BaseColumns"/>
         FROM sales_return
         WHERE source_type = #{sourceType}

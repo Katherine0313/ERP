@@ -65,18 +65,13 @@ import dayjs from 'dayjs'
 // 导入消息组件
 import { message, Modal } from 'ant-design-vue'
 import { deleteSaler, pageSaler, updateSalerStatus } from '@/api/basic/saler.js'
+import { createPagination } from '@/utils/pagination.js'
 import SalerModal from './modules/SalerModal.vue'
 
 const data = ref([])
 const loading = ref(false)
 // 分页状态（后端真分页：每次只请求当前页）
-const pagination = ref({
-  current: 1,
-  pageSize: 20,
-  total: 0,
-  showSizeChanger: true,
-  showTotal: (total) => `共 ${total} 条`,
-})
+const pagination = createPagination()
 // 查询条件
 const keyword = ref('')
 const enabled = ref(undefined)

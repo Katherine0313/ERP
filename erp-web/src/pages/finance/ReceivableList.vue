@@ -129,6 +129,7 @@ import {
 } from '@/api/finance/receivable.js'
 import { listCustomer } from '@/api/basic/customer.js'
 import { formatAmount } from '@/utils/number.js'
+import { createPagination } from '@/utils/pagination.js'
 
 const RECEIVABLE_STATUS = {
   ACTIVE: { text: '有效', color: 'green' },
@@ -144,13 +145,7 @@ const query = reactive({
   sourceNo: '',
   receivableStatus: undefined,
 })
-const pagination = ref({
-  current: 1,
-  pageSize: 20,
-  total: 0,
-  showSizeChanger: true,
-  showTotal: total => `共 ${total} 条`,
-})
+const pagination = createPagination()
 
 const customerOptions = computed(() => customers.value.map(item => ({
   value: item.id,

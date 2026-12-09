@@ -61,13 +61,13 @@ import { pageWarehouseStockFlow } from '@/api/warehouse/stock.js'
 import { listDepotOptions } from '@/api/warehouse/bill.js'
 import { WAREHOUSE_STOCK_BIZ_TYPE } from '@/utils/dict.js'
 import { formatAmount, formatQuantity } from '@/utils/number.js'
+import { createPagination } from '@/utils/pagination.js'
 
 const data = ref([])
 const loading = ref(false)
 const depotOptions = ref([])
 const dateRange = ref(undefined)
-const pagination = ref({ current: 1, pageSize: 20, total: 0, showSizeChanger: true,
-  showTotal: total => `共 ${total} 条` })
+const pagination = createPagination()
 const query = reactive({ depotId: undefined, bizType: undefined, keyword: '' })
 
 const bizTypeOptions = Object.keys(WAREHOUSE_STOCK_BIZ_TYPE).map(value => ({

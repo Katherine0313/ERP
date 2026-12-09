@@ -181,8 +181,9 @@ export const WAREHOUSE_STOCK_BIZ_TYPE = {
 
 /** 库存预警级别 */
 export const STOCK_WARNING_LEVEL = {
-    LOW: { text: '低于下限', color: 'red' },
-    HIGH: { text: '高于上限', color: 'orange' },
+    LOW: { text: '低库存', color: 'red' },
+    HIGH: { text: '高库存', color: 'orange' },
+    NORMAL: { text: '库存正常', color: 'green' },
 }
 
 /** 零售库存流水业务类型，与 retail_stock_flow.biz_type 一致 */
@@ -194,12 +195,13 @@ export const RETAIL_STOCK_BIZ_TYPE = {
     ADJUST: '调整',
 }
 
-/** 财务账户类型 */
+/** 财务账户类型，需与后端 FinanceAccountType 枚举保持一致 */
 export const FINANCE_ACCOUNT_TYPE = [
     { value: 'CASH', label: '现金', color: 'gold' },
     { value: 'BANK', label: '银行', color: 'blue' },
     { value: 'WECHAT', label: '微信', color: 'green' },
     { value: 'ALIPAY', label: '支付宝', color: 'geekblue' },
+    { value: 'PLATFORM', label: '平台清算', color: 'purple' },
     { value: 'OTHER', label: '其他', color: 'default' },
 ]
 

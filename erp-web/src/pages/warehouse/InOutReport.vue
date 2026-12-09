@@ -18,10 +18,10 @@
         </a-form-item>
       </a-form>
     </div>
-    <a-table :dataSource="data" :columns="columns" :loading="loading" :pagination="false"
-             :scroll="{ x: 1000 }" row-key="skuId" size="middle" bordered>
+    <a-table :dataSource="data" :columns="columns" :loading="loading" :pagination="pagination"
+             :scroll="{ x: 1000 }" row-key="skuId" size="middle" bordered @change="onTableChange">
       <template #bodyCell="{ column, record, index }">
-        <template v-if="column.key === 'index'">{{ index + 1 }}</template>
+        <template v-if="column.key === 'index'">{{ (pagination.current - 1) * pagination.pageSize + index + 1 }}</template>
         <template v-if="column.key === 'inQty'">{{ formatQuantity(record.inQty) }}</template>
         <template v-if="column.key === 'outQty'">{{ formatQuantity(record.outQty) }}</template>
         <template v-if="column.key === 'endQty'">{{ formatQuantity(record.endQty) }}</template>
@@ -36,6 +36,7 @@ import { SearchOutlined } from '@ant-design/icons-vue'
 import { warehouseInOutReport } from '@/api/warehouse/stock.js'
 import { listDepotOptions } from '@/api/warehouse/bill.js'
 import { formatQuantity } from '@/utils/number.js'
+import { createPagination } from '@/utils/pagination.js'
 
 const data = ref([])
 const loading = ref(false)
@@ -43,6 +44,8 @@ const depotId = ref(undefined)
 const keyword = ref('')
 const dateRange = ref(undefined)
 const depotOptions = ref([])
+// 后端一次性返回全量数据，表格做前端分页
+const pagination = createPagination()
 
 const columns = [
   { title: '序号', key: 'index', width: 60 },
@@ -53,6 +56,12 @@ const columns = [
   { title: '期末结存', dataIndex: 'endQty', key: 'endQty', width: 130 },
 ]
 
+// 翻页 / 切换每页条数
+const onTableChange = (pag) => {
+  pagination.value.current = pag.current
+  pagination.value.pageSize = pag.pageSize
+}
+
 const loadData = () => {
   loading.value = true
   const params = { depotId: depotId.value, keyword: keyword.value }
@@ -62,6 +71,7 @@ const loadData = () => {
   }
   warehouseInOutReport(params).then(res => {
     data.value = res.data.data || []
+    pagination.value.total = data.value.length
   }).catch(err => {
     console.log('出入库汇总加载失败', err)
   }).finally(() => {

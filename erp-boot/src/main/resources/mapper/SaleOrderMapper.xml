@@ -2,44 +2,11 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.erp.mapper.SaleOrderMapper">
 
-    <resultMap id="SaleOrderMap" type="com.erp.entity.SaleOrder">
-        <id column="id" property="id"/>
-        <result column="order_no" property="orderNo"/>
-        <result column="customer_id" property="customerId"/>
-        <result column="customer_name" property="customerName"/>
-        <result column="channel" property="channel"/>
-        <result column="channel_order_no" property="channelOrderNo"/>
-        <result column="saler_id" property="salerId"/>
-        <result column="saler_name" property="salerName"/>
-        <result column="biz_date" property="bizDate"/>
-        <result column="status" property="status"/>
-        <result column="execute_status" property="executeStatus"/>
-        <result column="out_status" property="outStatus"/>
-        <result column="total_qty" property="totalQty"/>
-        <result column="total_amount" property="totalAmount"/>
-        <result column="discount_rate" property="discountRate"/>
-        <result column="discount_amount" property="discountAmount"/>
-        <result column="tax_amount" property="taxAmount"/>
-        <result column="total_tax_amount" property="totalTaxAmount"/>
-        <result column="final_amount" property="finalAmount"/>
-        <result column="received_amount" property="receivedAmount"/>
-        <result column="deposit_amount" property="depositAmount"/>
-        <result column="debt_amount" property="debtAmount"/>
-        <result column="pay_type" property="payType"/>
-        <result column="remark" property="remark"/>
-        <result column="is_deleted" property="deleteFlag"/>
-        <result column="deleted_token" property="deletedToken"/>
-        <result column="created_by" property="createdBy"/>
-        <result column="updated_by" property="updatedBy"/>
-        <result column="create_time" property="createTime"/>
-        <result column="update_time" property="updateTime"/>
-    </resultMap>
-
     <sql id="BaseColumns">
         id, order_no, customer_id, customer_name, channel, channel_order_no, saler_id, saler_name, biz_date,
         status, execute_status, out_status, total_qty, total_amount, discount_rate, discount_amount,
         tax_amount, total_tax_amount, final_amount, received_amount, deposit_amount,
-        debt_amount, pay_type, remark, is_deleted, deleted_token,
+        debt_amount, pay_type, remark, is_deleted AS deleteFlag, deleted_token,
         created_by, updated_by, create_time, update_time
     </sql>
 
@@ -112,13 +79,13 @@
         <include refid="PageWhere"/>
     </select>
 
-    <select id="selectById" resultMap="SaleOrderMap">
+    <select id="selectById" resultType="com.erp.entity.SaleOrder">
         SELECT <include refid="BaseColumns"/>
         FROM sales_order
         WHERE id = #{id} AND is_deleted = '0'
     </select>
 
-    <select id="selectByIdForUpdate" resultMap="SaleOrderMap">
+    <select id="selectByIdForUpdate" resultType="com.erp.entity.SaleOrder">
         SELECT <include refid="BaseColumns"/>
         FROM sales_order
         WHERE id = #{id} AND is_deleted = '0'

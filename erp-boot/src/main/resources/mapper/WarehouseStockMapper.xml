@@ -82,14 +82,16 @@
                s.low_qty AS lowQty,
                s.high_qty AS highQty,
                CASE WHEN s.low_qty IS NOT NULL AND s.qty &lt; s.low_qty THEN 'LOW'
-                    ELSE 'HIGH' END AS level
+                    WHEN s.high_qty IS NOT NULL AND s.qty &gt; s.high_qty THEN 'HIGH'
+                    ELSE 'NORMAL' END AS level
         FROM stock s
         JOIN product_sku sk ON sk.id = s.sku_id
         JOIN product p ON p.id = sk.product_id
         LEFT JOIN basic_depot d ON d.id = s.depot_id
-        WHERE (s.low_qty IS NOT NULL AND s.qty &lt; s.low_qty)
-           OR (s.high_qty IS NOT NULL AND s.qty &gt; s.high_qty)
-        ORDER BY s.depot_id, p.name, sk.sku_code
+        ORDER BY CASE WHEN s.low_qty IS NOT NULL AND s.qty &lt; s.low_qty THEN 0
+                      WHEN s.high_qty IS NOT NULL AND s.qty &gt; s.high_qty THEN 1
+                      ELSE 2 END,
+                 s.depot_id, p.name, sk.sku_code
     </select>
 
     <select id="selectSnapshot" resultType="com.erp.vo.WarehouseStockVO">

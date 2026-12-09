@@ -171,6 +171,10 @@ const loadCustomers = () => {
   listCustomer()
       .then(res => {
         customers.value = res.data.data || []
+        if (customers.value.length > 0) {
+          customerId.value = customers.value[0].id
+          handleSearch()
+        }
       })
       .catch(err => {
         console.log('客户下拉加载失败', err)

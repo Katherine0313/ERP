@@ -2,44 +2,11 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.erp.mapper.CustomerMapper">
 
-    <resultMap id="customerResultMap" type="com.erp.entity.Customer">
-        <id column="id" property="id"/>
-        <result column="tenant_id" property="tenantId"/>
-        <result column="customer_no" property="customerNo"/>
-        <result column="customer_type" property="customerType"/>
-        <result column="customer_category" property="customerCategory"/>
-        <result column="name" property="name"/>
-        <result column="company_name" property="companyName"/>
-        <result column="legal_person" property="legalPerson"/>
-        <result column="contacts" property="contacts"/>
-        <result column="mobile" property="mobile"/>
-        <result column="phone" property="phone"/>
-        <result column="fax" property="fax"/>
-        <result column="email" property="email"/>
-        <result column="tax_num" property="taxNum"/>
-        <result column="tax_rate" property="taxRate"/>
-        <result column="customer_level" property="customerLevel"/>
-        <result column="bank_name" property="bankName"/>
-        <result column="account_number" property="accountNumber"/>
-        <result column="address" property="address"/>
-        <result column="post_code" property="postCode"/>
-        <result column="begin_need_get" property="beginNeedGet"/>
-        <result column="sort" property="sort"/>
-        <result column="enabled" property="enabled"/>
-        <result column="remark" property="remark"/>
-        <result column="is_deleted" property="deleteFlag"/>
-        <result column="deleted_token" property="deletedToken"/>
-        <result column="created_by" property="createdBy"/>
-        <result column="updated_by" property="updatedBy"/>
-        <result column="create_time" property="createTime"/>
-        <result column="update_time" property="updateTime"/>
-    </resultMap>
-
     <sql id="customerColumns">
         id, tenant_id, customer_no, customer_type, customer_category, name, company_name, legal_person,
         contacts, mobile, phone, fax, email, tax_num, tax_rate, customer_level,
         bank_name, account_number, address, post_code, begin_need_get, sort, enabled,
-        remark, is_deleted, deleted_token, created_by, updated_by, create_time, update_time
+        remark, is_deleted AS deleteFlag, deleted_token, created_by, updated_by, create_time, update_time
     </sql>
 
     <sql id="queryWhere">
@@ -88,7 +55,7 @@
         <include refid="queryWhere"/>
     </select>
 
-    <select id="selectForExport" resultMap="customerResultMap">
+    <select id="selectForExport" resultType="com.erp.entity.Customer">
         SELECT <include refid="customerColumns"/>
         FROM basic_customer c
         <include refid="queryWhere"/>
@@ -112,7 +79,7 @@
         ORDER BY c.sort, c.id
     </select>
 
-    <select id="selectById" resultMap="customerResultMap">
+    <select id="selectById" resultType="com.erp.entity.Customer">
         SELECT <include refid="customerColumns"/>
         FROM basic_customer
         WHERE tenant_id = #{tenantId}

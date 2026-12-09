@@ -118,6 +118,7 @@ import {
 import { listSaler } from '@/api/basic/saler.js'
 import { RETAIL_ORDER_STATUS, RETAIL_PAY_METHOD } from '@/utils/dict.js'
 import { formatAmount, formatQuantity } from '@/utils/number.js'
+import { createPagination } from '@/utils/pagination.js'
 import RetailOrderModal from './modules/RetailOrderModal.vue'
 import RetailOrderDetailModal from './modules/RetailOrderDetailModal.vue'
 import RetailOrderPrintModal from './modules/RetailOrderPrintModal.vue'
@@ -125,13 +126,7 @@ import RetailOrderPrintModal from './modules/RetailOrderPrintModal.vue'
 const data = ref([])
 const loading = ref(false)
 // 分页状态（后端真分页：每次只请求当前页）
-const pagination = ref({
-  current: 1,
-  pageSize: 20,
-  total: 0,
-  showSizeChanger: true,
-  showTotal: (total) => `共 ${total} 条`,
-})
+const pagination = createPagination()
 // 查询条件
 const keyword = ref('')
 const status = ref(undefined)

@@ -1,6 +1,7 @@
 package com.erp.service.impl;
 
 import com.erp.common.context.AdminContext;
+import com.erp.common.enums.FinanceAccountType;
 import com.erp.common.exception.BusinessException;
 import com.erp.common.result.PageResult;
 import com.erp.dto.FinanceAccountQueryDTO;
@@ -17,14 +18,11 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Set;
+import java.util.Locale;
 import java.util.UUID;
 
 @Service
 public class FinanceAccountServiceImpl implements FinanceAccountService {
-
-    private static final Set<String> ACCOUNT_TYPES =
-            Set.of("CASH", "BANK", "WECHAT", "ALIPAY", "PLATFORM", "OTHER");
 
     @Resource
     private FinanceAccountMapper financeAccountMapper;
@@ -36,6 +34,8 @@ public class FinanceAccountServiceImpl implements FinanceAccountService {
         }
         if (query.getPageSize() == null || query.getPageSize() < 1) {
             query.setPageSize(20);
+        } else if (query.getPageSize() > 100) {
+            query.setPageSize(100);
         }
         int offset = (query.getPageNum() - 1) * query.getPageSize();
         long total = financeAccountMapper.countPage(query);
@@ -143,9 +143,14 @@ public class FinanceAccountServiceImpl implements FinanceAccountService {
     }
 
     private void validate(FinanceAccountSaveDTO dto) {
-        if (!ACCOUNT_TYPES.contains(dto.getAccountType())) {
+        if (blank(dto.getAccountType())) {
+            throw new BusinessException(HttpStatus.BAD_REQUEST, "账户类型不能为空");
+        }
+        String accountType = dto.getAccountType().trim().toUpperCase(Locale.ROOT);
+        if (!FinanceAccountType.isValid(accountType)) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "账户类型不合法");
         }
+        dto.setAccountType(accountType);
         if (amount(dto.getOpeningAmount()).compareTo(BigDecimal.ZERO) < 0) {
             throw new BusinessException(HttpStatus.BAD_REQUEST, "期初余额不能小于0");
         }

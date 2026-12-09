@@ -3,30 +3,9 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.erp.mapper.DepotMapper">
 
-    <resultMap id="DepotMap" type="com.erp.entity.Depot">
-        <id property="id" column="id"/>
-        <result property="tenantId" column="tenant_id"/>
-        <result property="depotCode" column="depot_code"/>
-        <result property="depotName" column="depot_name"/>
-        <result property="depotType" column="depot_type"/>
-        <result property="address" column="address"/>
-        <result property="principal" column="principal"/>
-        <result property="phone" column="phone"/>
-        <result property="isDefault" column="is_default"/>
-        <result property="enabled" column="enabled"/>
-        <result property="sort" column="sort"/>
-        <result property="remark" column="remark"/>
-        <result property="deleteFlag" column="is_deleted"/>
-        <result property="deletedToken" column="deleted_token"/>
-        <result property="createdBy" column="created_by"/>
-        <result property="updatedBy" column="updated_by"/>
-        <result property="createTime" column="create_time"/>
-        <result property="updateTime" column="update_time"/>
-    </resultMap>
-
     <sql id="BaseColumns">
         id, tenant_id, depot_code, depot_name, depot_type, address, principal, phone,
-        is_default, enabled, sort, remark, is_deleted, deleted_token,
+        is_default, enabled, sort, remark, is_deleted AS deleteFlag, deleted_token,
         created_by, updated_by, create_time, update_time
     </sql>
 
@@ -94,7 +73,7 @@
         ORDER BY is_default DESC, sort, id
     </select>
 
-    <select id="selectById" resultMap="DepotMap">
+    <select id="selectById" resultType="com.erp.entity.Depot">
         SELECT <include refid="BaseColumns"/>
         FROM basic_depot
         WHERE id = #{id}
@@ -103,7 +82,7 @@
         LIMIT 1
     </select>
 
-    <select id="selectDefault" resultMap="DepotMap">
+    <select id="selectDefault" resultType="com.erp.entity.Depot">
         SELECT <include refid="BaseColumns"/>
         FROM basic_depot
         WHERE tenant_id = 0

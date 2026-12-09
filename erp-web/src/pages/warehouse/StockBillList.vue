@@ -107,6 +107,7 @@ import {
 } from '@/api/warehouse/bill.js'
 import { STOCK_BILL_STATUS } from '@/utils/dict.js'
 import { formatAmount, formatQuantity } from '@/utils/number.js'
+import { createPagination } from '@/utils/pagination.js'
 import StockBillModal from './modules/StockBillModal.vue'
 import StockBillDetailModal from './modules/StockBillDetailModal.vue'
 
@@ -124,13 +125,7 @@ const props = defineProps({
 
 const data = ref([])
 const loading = ref(false)
-const pagination = ref({
-  current: 1,
-  pageSize: 20,
-  total: 0,
-  showSizeChanger: true,
-  showTotal: (total) => `共 ${total} 条`,
-})
+const pagination = createPagination()
 
 const queryType = ref(props.billType)
 const keyword = ref('')

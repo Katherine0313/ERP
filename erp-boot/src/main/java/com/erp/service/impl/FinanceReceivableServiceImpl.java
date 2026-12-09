@@ -134,6 +134,8 @@ public class FinanceReceivableServiceImpl implements FinanceReceivableService {
         }
         if (query.getPageSize() == null || query.getPageSize() < 1) {
             query.setPageSize(20);
+        } else if (query.getPageSize() > 100) {
+            query.setPageSize(100);
         }
         int offset = (query.getPageNum() - 1) * query.getPageSize();
         long total = financeReceivableMapper.countPage(query);

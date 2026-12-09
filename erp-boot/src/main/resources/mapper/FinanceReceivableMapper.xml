@@ -2,42 +2,6 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.erp.mapper.FinanceReceivableMapper">
 
-    <resultMap id="ReceivableResultMap" type="com.erp.entity.FinanceReceivable">
-        <id property="id" column="id"/>
-        <result property="customerId" column="customer_id"/>
-        <result property="sourceType" column="source_type"/>
-        <result property="sourceId" column="source_id"/>
-        <result property="sourceNo" column="source_no"/>
-        <result property="dataOrigin" column="data_origin"/>
-        <result property="orderAmount" column="order_amount"/>
-        <result property="returnAmount" column="return_amount"/>
-        <result property="receivedAmount" column="received_amount"/>
-        <result property="refundAmount" column="refund_amount"/>
-        <result property="receivableStatus" column="receivable_status"/>
-        <result property="version" column="version"/>
-        <result property="createdBy" column="created_by"/>
-        <result property="createTime" column="create_time"/>
-        <result property="updatedBy" column="updated_by"/>
-        <result property="updateTime" column="update_time"/>
-    </resultMap>
-
-    <resultMap id="ReceivableVOMap" type="com.erp.vo.FinanceReceivableVO">
-        <id property="id" column="id"/>
-        <result property="customerId" column="customer_id"/>
-        <result property="customerName" column="customer_name"/>
-        <result property="sourceType" column="source_type"/>
-        <result property="sourceId" column="source_id"/>
-        <result property="sourceNo" column="source_no"/>
-        <result property="dataOrigin" column="data_origin"/>
-        <result property="receivableStatus" column="receivable_status"/>
-        <result property="orderAmount" column="order_amount"/>
-        <result property="returnAmount" column="return_amount"/>
-        <result property="receivedAmount" column="received_amount"/>
-        <result property="refundAmount" column="refund_amount"/>
-        <result property="balance" column="balance"/>
-        <result property="bizDate" column="biz_date"/>
-    </resultMap>
-
     <sql id="balanceExpression">
         r.order_amount - r.return_amount - r.received_amount + r.refund_amount
     </sql>
@@ -62,7 +26,7 @@
         </where>
     </sql>
 
-    <select id="selectPage" resultMap="ReceivableVOMap">
+    <select id="selectPage" resultType="com.erp.vo.FinanceReceivableVO">
         SELECT r.id, r.customer_id, c.name AS customer_name, r.source_type, r.source_id, r.source_no,
                r.data_origin, r.receivable_status, r.order_amount, r.return_amount,
                r.received_amount, r.refund_amount,
@@ -80,26 +44,26 @@
         <include refid="queryWhere"/>
     </select>
 
-    <select id="selectBySource" resultMap="ReceivableResultMap">
+    <select id="selectBySource" resultType="com.erp.entity.FinanceReceivable">
         SELECT * FROM finance_receivable WHERE source_type = #{sourceType} AND source_id = #{sourceId}
     </select>
 
-    <select id="selectBySourceIds" resultMap="ReceivableResultMap">
+    <select id="selectBySourceIds" resultType="com.erp.entity.FinanceReceivable">
         SELECT * FROM finance_receivable
         WHERE source_type = #{sourceType}
           AND source_id IN
           <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
     </select>
 
-    <select id="selectBySourceForUpdate" resultMap="ReceivableResultMap">
+    <select id="selectBySourceForUpdate" resultType="com.erp.entity.FinanceReceivable">
         SELECT * FROM finance_receivable WHERE source_type = #{sourceType} AND source_id = #{sourceId} FOR UPDATE
     </select>
 
-    <select id="selectById" resultMap="ReceivableResultMap">
+    <select id="selectById" resultType="com.erp.entity.FinanceReceivable">
         SELECT * FROM finance_receivable WHERE id = #{id}
     </select>
 
-    <select id="selectByIdForUpdate" resultMap="ReceivableResultMap">
+    <select id="selectByIdForUpdate" resultType="com.erp.entity.FinanceReceivable">
         SELECT * FROM finance_receivable WHERE id = #{id} FOR UPDATE
     </select>
 
@@ -188,7 +152,7 @@
           )
     </select>
 
-    <select id="selectOpenByCustomer" resultMap="ReceivableVOMap">
+    <select id="selectOpenByCustomer" resultType="com.erp.vo.FinanceReceivableVO">
         SELECT r.id, r.customer_id, c.name AS customer_name, r.source_type, r.source_id, r.source_no,
                r.data_origin, r.receivable_status, r.order_amount, r.return_amount,
                r.received_amount, r.refund_amount,

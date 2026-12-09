@@ -2,21 +2,6 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.erp.mapper.StockMapper">
 
-    <resultMap id="StockMap" type="com.erp.entity.RetailStock">
-        <id column="id" property="id"/>
-        <result column="depot_id" property="depotId"/>
-        <result column="product_id" property="productId"/>
-        <result column="sku_id" property="skuId"/>
-        <result column="qty" property="qty"/>
-        <result column="amount" property="amount"/>
-        <result column="avg_cost" property="avgCost"/>
-        <result column="low_qty" property="lowQty"/>
-        <result column="high_qty" property="highQty"/>
-        <result column="version" property="version"/>
-        <result column="create_time" property="createTime"/>
-        <result column="update_time" property="updateTime"/>
-    </resultMap>
-
     <sql id="BaseColumns">
         id, depot_id, product_id, sku_id, qty, amount, avg_cost, low_qty, high_qty, version, create_time, update_time
     </sql>
@@ -86,7 +71,7 @@
           AND sku_id = #{skuId}
     </update>
 
-    <select id="selectByDepotAndSku" resultMap="StockMap">
+    <select id="selectByDepotAndSku" resultType="com.erp.entity.RetailStock">
         SELECT <include refid="BaseColumns"/>
         FROM stock
         WHERE depot_id = #{depotId}

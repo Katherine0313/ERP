@@ -104,6 +104,7 @@ import { computed, onMounted, ref } from 'vue'
 import { SearchOutlined } from '@ant-design/icons-vue'
 import { message } from 'ant-design-vue'
 import { adjustRetailStock, listRetailStock } from '@/api/retail/stock.js'
+import { createPagination } from '@/utils/pagination.js'
 import RetailStockFlowDrawer from './modules/RetailStockFlowDrawer.vue'
 
 const loading = ref(false)
@@ -111,23 +112,12 @@ const keyword = ref('')
 const stocks = ref([])
 const allSkus = ref([])   // 全部 SKU（供期初批量录入）
 const openingDone = ref(false)
-const pageNum = ref(1)
-const pageSize = ref(20)
-const total = ref(0)
-
-const pagination = computed(() => ({
-  current: pageNum.value,
-  pageSize: pageSize.value,
-  total: total.value,
-  showSizeChanger: true,
-  showQuickJumper: true,
-  pageSizeOptions: ['10', '20', '50', '100'],
-  showTotal: (t) => `共 ${t} 条`,
-}))
+// 分页状态（后端真分页：每次只请求当前页）
+const pagination = createPagination({ showQuickJumper: true })
 
 const onTableChange = (pag) => {
-  pageNum.value = pag.current
-  pageSize.value = pag.pageSize
+  pagination.value.current = pag.current
+  pagination.value.pageSize = pag.pageSize
   load()
 }
 
@@ -137,13 +127,13 @@ const load = () => {
   listRetailStock({
     depotId: 0,
     skuKeyword: keyword.value || undefined,
-    pageNum: pageNum.value,
-    pageSize: pageSize.value,
+    pageNum: pagination.value.current,
+    pageSize: pagination.value.pageSize,
   })
       .then(res => {
         const data = res.data.data || {}
         stocks.value = data.rows || []
-        total.value = Number(data.total || 0)
+        pagination.value.total = Number(data.total || 0)
         openingDone.value = !!data.openingDone
       })
       .catch(err => {
@@ -223,12 +213,12 @@ const fmtQty = (v) => (v == null ? '0' : String(Math.round(Number(v))))
 
 // 搜索重置
 const handleSearch = () => {
-  pageNum.value = 1
+  pagination.value.current = 1
   load()
 }
 const handleReset = () => {
   keyword.value = ''
-  pageNum.value = 1
+  pagination.value.current = 1
   load()
 }
 

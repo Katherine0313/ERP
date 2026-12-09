@@ -76,6 +76,7 @@ import { listFinanceAccount } from '@/api/finance/account.js'
 import { pageFinanceFlow } from '@/api/finance/flow.js'
 import { FINANCE_DIRECTION, FINANCE_FLOW_KIND } from '@/utils/dict.js'
 import { formatAmount } from '@/utils/number.js'
+import { createPagination } from '@/utils/pagination.js'
 
 const route = useRoute()
 const data = ref([])
@@ -88,13 +89,7 @@ const query = reactive({
   direction: undefined,
   flowKind: undefined,
 })
-const pagination = ref({
-  current: 1,
-  pageSize: 20,
-  total: 0,
-  showSizeChanger: true,
-  showTotal: total => `共 ${total} 条`,
-})
+const pagination = createPagination()
 
 const directionOptions = Object.keys(FINANCE_DIRECTION).map(value => ({
   value,

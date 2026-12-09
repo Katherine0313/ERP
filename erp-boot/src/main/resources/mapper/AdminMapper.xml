@@ -2,28 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.erp.mapper.AdminMapper">
 
-    <resultMap id="adminResultMap" type="com.erp.entity.Admin">
-        <id column="id" property="id"/>
-        <result column="username" property="username"/>
-        <result column="password" property="password"/>
-        <result column="name" property="name"/>
-        <result column="phone" property="phone"/>
-        <result column="enterprise_name" property="enterpriseName"/>
-        <result column="admin_avatar" property="adminAvatar"/>
-        <result column="status" property="status"/>
-        <result column="can_modify_price" property="canModifyPrice"/>
-        <result column="del_flag" property="delFlag"/>
-        <result column="create_time" property="createTime"/>
-        <result column="update_time" property="updateTime"/>
-    </resultMap>
-
     <sql id="baseColumns">
         id, username, password, name, phone, enterprise_name, admin_avatar, status, can_modify_price,
         del_flag, create_time, update_time
     </sql>
 
     <!-- 按主键查管理员，只取未删除的 -->
-    <select id="selectById" resultMap="adminResultMap">
+    <select id="selectById" resultType="com.erp.entity.Admin">
         SELECT <include refid="baseColumns"/>
         FROM admin
         WHERE id = #{id}
@@ -32,7 +17,7 @@
     </select>
 
     <!-- 按登录账号查管理员，只取未删除的 -->
-    <select id="findByUsername" resultMap="adminResultMap">
+    <select id="findByUsername" resultType="com.erp.entity.Admin">
         SELECT <include refid="baseColumns"/>
         FROM admin
         WHERE username = #{username}
@@ -41,7 +26,7 @@
     </select>
 
     <!-- 按手机号查管理员，只取未删除的 -->
-    <select id="findByPhone" resultMap="adminResultMap">
+    <select id="findByPhone" resultType="com.erp.entity.Admin">
         SELECT <include refid="baseColumns"/>
         FROM admin
         WHERE phone = #{phone}

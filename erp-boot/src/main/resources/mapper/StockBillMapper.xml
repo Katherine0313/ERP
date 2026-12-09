@@ -2,38 +2,11 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.erp.mapper.StockBillMapper">
 
-    <resultMap id="StockBillMap" type="com.erp.entity.StockBill">
-        <id column="id" property="id"/>
-        <result column="bill_no" property="billNo"/>
-        <result column="bill_type" property="billType"/>
-        <result column="biz_date" property="bizDate"/>
-        <result column="depot_id" property="depotId"/>
-        <result column="to_depot_id" property="toDepotId"/>
-        <result column="partner_name" property="partnerName"/>
-        <result column="total_qty" property="totalQty"/>
-        <result column="total_amount" property="totalAmount"/>
-        <result column="total_cost_amount" property="totalCostAmount"/>
-        <result column="status" property="status"/>
-        <result column="audit_by" property="auditBy"/>
-        <result column="audit_time" property="auditTime"/>
-        <result column="source_type" property="sourceType"/>
-        <result column="source_id" property="sourceId"/>
-        <result column="source_no" property="sourceNo"/>
-        <result column="remark" property="remark"/>
-        <result column="client_request_id" property="clientRequestId"/>
-        <result column="is_deleted" property="deleteFlag"/>
-        <result column="deleted_token" property="deletedToken"/>
-        <result column="created_by" property="createdBy"/>
-        <result column="updated_by" property="updatedBy"/>
-        <result column="create_time" property="createTime"/>
-        <result column="update_time" property="updateTime"/>
-    </resultMap>
-
     <sql id="BaseColumns">
         id, bill_no, bill_type, biz_date, depot_id, to_depot_id, partner_name,
         total_qty, total_amount, total_cost_amount, status, audit_by, audit_time,
         source_type, source_id, source_no, remark, client_request_id,
-        is_deleted, deleted_token, created_by, updated_by, create_time, update_time
+        is_deleted AS deleteFlag, deleted_token, created_by, updated_by, create_time, update_time
     </sql>
 
     <sql id="PageWhere">
@@ -91,20 +64,20 @@
         WHERE <include refid="PageWhere"/>
     </select>
 
-    <select id="selectById" resultMap="StockBillMap">
+    <select id="selectById" resultType="com.erp.entity.StockBill">
         SELECT <include refid="BaseColumns"/>
         FROM stock_bill
         WHERE id = #{id} AND is_deleted = '0'
     </select>
 
-    <select id="selectByIdForUpdate" resultMap="StockBillMap">
+    <select id="selectByIdForUpdate" resultType="com.erp.entity.StockBill">
         SELECT <include refid="BaseColumns"/>
         FROM stock_bill
         WHERE id = #{id} AND is_deleted = '0'
         FOR UPDATE
     </select>
 
-    <select id="selectByClientRequestId" resultMap="StockBillMap">
+    <select id="selectByClientRequestId" resultType="com.erp.entity.StockBill">
         SELECT <include refid="BaseColumns"/>
         FROM stock_bill
         WHERE client_request_id = #{clientRequestId}

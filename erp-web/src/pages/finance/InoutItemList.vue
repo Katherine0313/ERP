@@ -71,6 +71,7 @@ import {
   updateFinanceInoutItemStatus,
 } from '@/api/finance/inout-item.js'
 import { FINANCE_DIRECTION } from '@/utils/dict.js'
+import { createPagination } from '@/utils/pagination.js'
 import InoutItemModal from './modules/InoutItemModal.vue'
 
 const data = ref([])
@@ -78,13 +79,7 @@ const loading = ref(false)
 const keyword = ref('')
 const direction = ref(undefined)
 const status = ref(undefined)
-const pagination = ref({
-  current: 1,
-  pageSize: 20,
-  total: 0,
-  showSizeChanger: true,
-  showTotal: total => `共 ${total} 条`,
-})
+const pagination = createPagination()
 
 const directionOptions = Object.keys(FINANCE_DIRECTION).map(value => ({
   value,

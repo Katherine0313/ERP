@@ -106,19 +106,14 @@ import {
 import { listCustomer } from '@/api/basic/customer.js'
 import { RETURN_SOURCE_TYPE, RETURN_STATUS } from '@/utils/dict.js'
 import { formatAmount, formatQuantity } from '@/utils/number.js'
+import { createPagination } from '@/utils/pagination.js'
 import SaleReturnModal from './modules/SaleReturnModal.vue'
 import SaleReturnPrintModal from './modules/SaleReturnPrintModal.vue'
 
 const data = ref([])
 const loading = ref(false)
 // 分页状态（后端真分页：每次只请求当前页）
-const pagination = ref({
-  current: 1,
-  pageSize: 20,
-  total: 0,
-  showSizeChanger: true,
-  showTotal: (total) => `共 ${total} 条`,
-})
+const pagination = createPagination()
 // 查询条件
 const search = ref('')
 const customerId = ref(undefined)

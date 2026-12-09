@@ -4,26 +4,13 @@
 
     <!-- ==================== 属性组 ==================== -->
 
-    <resultMap id="groupResultMap" type="com.erp.entity.ProductAttributeGroup">
-        <id column="id" property="id"/>
-        <result column="name" property="name"/>
-        <result column="sort" property="sort"/>
-        <result column="enabled" property="enabled"/>
-        <result column="is_deleted" property="deleteFlag"/>
-        <result column="deleted_token" property="deletedToken"/>
-        <result column="created_by" property="createdBy"/>
-        <result column="updated_by" property="updatedBy"/>
-        <result column="create_time" property="createTime"/>
-        <result column="update_time" property="updateTime"/>
-    </resultMap>
-
     <sql id="groupColumns">
-        id, name, sort, enabled, is_deleted, deleted_token,
+        id, name, sort, enabled, is_deleted AS deleteFlag, deleted_token,
         created_by, updated_by, create_time, update_time
     </sql>
 
     <!-- 属性组分页：手写原生分页，不用分页插件 -->
-    <select id="selectGroupPage" resultMap="groupResultMap">
+    <select id="selectGroupPage" resultType="com.erp.entity.ProductAttributeGroup">
         SELECT <include refid="groupColumns"/>
         FROM product_attribute_group
         WHERE is_deleted = '0'
@@ -44,7 +31,7 @@
     </select>
 
     <!-- 属性组下拉列表 -->
-    <select id="selectGroupList" resultMap="groupResultMap">
+    <select id="selectGroupList" resultType="com.erp.entity.ProductAttributeGroup">
         SELECT <include refid="groupColumns"/>
         FROM product_attribute_group
         WHERE is_deleted = '0'
@@ -52,7 +39,7 @@
         ORDER BY sort, id
     </select>
 
-    <select id="selectGroupById" resultMap="groupResultMap">
+    <select id="selectGroupById" resultType="com.erp.entity.ProductAttributeGroup">
         SELECT <include refid="groupColumns"/>
         FROM product_attribute_group
         WHERE id = #{id}
@@ -127,24 +114,10 @@
 
     <!-- ==================== 属性值 ==================== -->
 
-    <resultMap id="valueResultMap" type="com.erp.entity.ProductAttributeValue">
-        <id column="id" property="id"/>
-        <result column="group_id" property="groupId"/>
-        <result column="value" property="value"/>
-        <result column="sort" property="sort"/>
-        <result column="enabled" property="enabled"/>
-        <result column="is_deleted" property="deleteFlag"/>
-        <result column="deleted_token" property="deletedToken"/>
-        <result column="created_by" property="createdBy"/>
-        <result column="updated_by" property="updatedBy"/>
-        <result column="create_time" property="createTime"/>
-        <result column="update_time" property="updateTime"/>
-    </resultMap>
-
     <!-- 属性值列表：带上属性组名 -->
-    <select id="selectValuePage" resultMap="valueResultMap">
+    <select id="selectValuePage" resultType="com.erp.entity.ProductAttributeValue">
         SELECT v.id, v.group_id, v.value, v.sort, v.enabled,
-               v.is_deleted, v.deleted_token,
+               v.is_deleted AS deleteFlag, v.deleted_token,
                v.created_by, v.updated_by, v.create_time, v.update_time
         FROM product_attribute_value v
         WHERE v.is_deleted = '0'
@@ -170,8 +143,8 @@
         </if>
     </select>
 
-    <select id="selectValueById" resultMap="valueResultMap">
-        SELECT id, group_id, value, sort, enabled, is_deleted, deleted_token,
+    <select id="selectValueById" resultType="com.erp.entity.ProductAttributeValue">
+        SELECT id, group_id, value, sort, enabled, is_deleted AS deleteFlag, deleted_token,
                created_by, updated_by, create_time, update_time
         FROM product_attribute_value
         WHERE id = #{id}

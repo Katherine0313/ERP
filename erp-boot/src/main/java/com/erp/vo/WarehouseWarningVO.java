@@ -2,8 +2,6 @@ package com.erp.vo;
 
 import lombok.Data;
 
-import java.math.BigDecimal;
-
 /** 库存预警行。 */
 @Data
 public class WarehouseWarningVO {
@@ -16,6 +14,6 @@ public class WarehouseWarningVO {
     private Long qty;
     private Long lowQty;
     private Long highQty;
-    /** LOW 低于下限 / HIGH 高于上限 */
+    /** LOW 低库存 / HIGH 高库存 / NORMAL 库存正常 */
     private String level;
 }

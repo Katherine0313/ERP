@@ -83,6 +83,7 @@ import {
   pageMapping,
   updateMapping,
 } from '@/api/sale/ecommerce.js'
+import { createPagination } from '@/utils/pagination.js'
 
 const ENTITY_TYPES = [
   {
@@ -103,13 +104,7 @@ const ENTITY_TYPE_MAP = Object.fromEntries(ENTITY_TYPES.map(item => [item.value,
 const data = ref([])
 const loading = ref(false)
 // 分页状态（后端真分页：每次只请求当前页）
-const pagination = ref({
-  current: 1,
-  pageSize: 20,
-  total: 0,
-  showSizeChanger: true,
-  showTotal: (total) => `共 ${total} 条`,
-})
+const pagination = createPagination()
 // 查询条件
 const entityType = ref(undefined)
 const sourceKey = ref('')

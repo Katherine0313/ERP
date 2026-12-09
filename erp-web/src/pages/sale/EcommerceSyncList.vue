@@ -259,6 +259,7 @@ import {
   runReconcile,
 } from '@/api/sale/ecommerce.js'
 import { formatAmount } from '@/utils/number.js'
+import { createPagination } from '@/utils/pagination.js'
 
 const SYNC_STATUS = {
   PENDING: { text: '待处理', color: 'default' },
@@ -322,13 +323,7 @@ const formatDateTime = (value) => (value ? dayjs(value).format('YYYY-MM-DD HH:mm
 // ====================== 同步记录 =====================
 const syncData = ref([])
 const syncLoading = ref(false)
-const syncPagination = ref({
-  current: 1,
-  pageSize: 20,
-  total: 0,
-  showSizeChanger: true,
-  showTotal: (total) => `共 ${total} 条`,
-})
+const syncPagination = createPagination()
 const syncStatus = ref(undefined)
 const sourceOrderNo = ref('')
 const timeRange = ref(undefined)
@@ -499,13 +494,7 @@ const onIgnore = (record) => {
 // ====================== 事件记录 =====================
 const eventData = ref([])
 const eventLoading = ref(false)
-const eventPagination = ref({
-  current: 1,
-  pageSize: 20,
-  total: 0,
-  showSizeChanger: true,
-  showTotal: (total) => `共 ${total} 条`,
-})
+const eventPagination = createPagination()
 const eventProcessStatus = ref(undefined)
 const eventSourceOrderNo = ref('')
 
@@ -653,13 +642,7 @@ const reconcileDate = ref(dayjs().subtract(1, 'day'))
 const reconciling = ref(false)
 const reconcileData = ref([])
 const reconcileLoading = ref(false)
-const reconcilePagination = ref({
-  current: 1,
-  pageSize: 20,
-  total: 0,
-  showSizeChanger: true,
-  showTotal: (total) => `共 ${total} 条`,
-})
+const reconcilePagination = createPagination()
 
 const loadReconcile = () => {
   reconcileLoading.value = true

@@ -102,6 +102,7 @@ import {
   updateUnitStatus,
 } from '@/api/product/unit.js'
 import { formatQuantity } from '@/utils/number.js'
+import { createPagination } from '@/utils/pagination.js'
 
 // 基础单位下拉（新增副单位用）
 const basicOptions = ref([])
@@ -114,13 +115,7 @@ const loadBasicOptions = () => {
 const data = ref([])
 const loading = ref(false)
 // 分页状态（后端真分页：每次只请求当前页）
-const pagination = ref({
-  current: 1,
-  pageSize: 20,
-  total: 0,
-  showSizeChanger: true,
-  showTotal: (total) => `共 ${total} 条`,
-})
+const pagination = createPagination()
 // 查询条件
 const keyword = ref('')
 

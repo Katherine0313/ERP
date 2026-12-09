@@ -121,6 +121,7 @@ import {
 } from '@/api/basic/customer.js'
 import { CUSTOMER_CATEGORY, CUSTOMER_LEVEL, CUSTOMER_TYPE, colorOf, labelOf } from '@/utils/dict.js'
 import { formatAmount, formatTaxRate } from '@/utils/number.js'
+import { createPagination } from '@/utils/pagination.js'
 import CustomerModal from './modules/CustomerModal.vue'
 import CustomerImportModal from './modules/CustomerImportModal.vue'
 import CustomerChannelModal from './modules/CustomerChannelModal.vue'
@@ -128,13 +129,7 @@ import CustomerChannelModal from './modules/CustomerChannelModal.vue'
 const data = ref([])
 const loading = ref(false)
 // 分页状态（后端真分页：每次只请求当前页）
-const pagination = ref({
-  current: 1,
-  pageSize: 20,
-  total: 0,
-  showSizeChanger: true,
-  showTotal: (total) => `共 ${total} 条`,
-})
+const pagination = createPagination()
 // 查询条件
 const keyword = ref('')
 const customerType = ref(undefined)

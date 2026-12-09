@@ -110,6 +110,7 @@ import {
 import { listCustomer } from '@/api/basic/customer.js'
 import { FINANCE_BILL_STATUS, FINANCE_BILL_TYPE } from '@/utils/dict.js'
 import { formatAmount } from '@/utils/number.js'
+import { createPagination } from '@/utils/pagination.js'
 import BillEditModal from './modules/BillEditModal.vue'
 import BillAuditModal from './modules/BillAuditModal.vue'
 import BillDetailModal from './modules/BillDetailModal.vue'
@@ -123,13 +124,7 @@ const customerId = ref(undefined)
 const status = ref(undefined)
 const bizDateRange = ref(undefined)
 const customers = ref([])
-const pagination = ref({
-  current: 1,
-  pageSize: 20,
-  total: 0,
-  showSizeChanger: true,
-  showTotal: total => `共 ${total} 条`,
-})
+const pagination = createPagination()
 
 const statusOptions = Object.keys(FINANCE_BILL_STATUS).map(value => ({
   value,

@@ -109,6 +109,7 @@ import {
 } from '@/api/finance/bill.js'
 import { FINANCE_BILL_STATUS, FINANCE_BILL_TYPE } from '@/utils/dict.js'
 import { formatAmount } from '@/utils/number.js'
+import { createPagination } from '@/utils/pagination.js'
 import BillEditModal from './modules/BillEditModal.vue'
 import BillAuditModal from './modules/BillAuditModal.vue'
 import BillDetailModal from './modules/BillDetailModal.vue'
@@ -120,13 +121,7 @@ const auditType = ref('OTHER_IN')
 const keyword = ref('')
 const status = ref(undefined)
 const bizDateRange = ref(undefined)
-const pagination = ref({
-  current: 1,
-  pageSize: 20,
-  total: 0,
-  showSizeChanger: true,
-  showTotal: total => `共 ${total} 条`,
-})
+const pagination = createPagination()
 
 const otherTypeOptions = ['OTHER_IN', 'OTHER_OUT'].map(value => ({
   value,

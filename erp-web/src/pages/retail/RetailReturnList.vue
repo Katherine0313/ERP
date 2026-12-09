@@ -97,6 +97,7 @@ import {
 } from '@/api/retail/return.js'
 import { listSaler } from '@/api/basic/saler.js'
 import { RETAIL_RETURN_STATUS, RETAIL_REFUND_METHOD } from '@/utils/dict.js'
+import { createPagination } from '@/utils/pagination.js'
 import RetailReturnModal from './modules/RetailReturnModal.vue'
 import RetailReturnDetailModal from './modules/RetailReturnDetailModal.vue'
 import RetailReturnPrintModal from './modules/RetailReturnPrintModal.vue'
@@ -104,13 +105,7 @@ import RetailReturnPrintModal from './modules/RetailReturnPrintModal.vue'
 const data = ref([])
 const loading = ref(false)
 // 分页状态（后端真分页：每次只请求当前页）
-const pagination = ref({
-  current: 1,
-  pageSize: 20,
-  total: 0,
-  showSizeChanger: true,
-  showTotal: (total) => `共 ${total} 条`,
-})
+const pagination = createPagination()
 // 查询条件
 const keyword = ref('')
 const status = ref(undefined)

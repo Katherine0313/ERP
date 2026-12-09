@@ -30,6 +30,8 @@ public class FinanceInoutItemServiceImpl implements FinanceInoutItemService {
         }
         if (query.getPageSize() == null || query.getPageSize() < 1) {
             query.setPageSize(20);
+        } else if (query.getPageSize() > 100) {
+            query.setPageSize(100);
         }
         int offset = (query.getPageNum() - 1) * query.getPageSize();
         long total = financeInoutItemMapper.countPage(query);

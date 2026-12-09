@@ -2,19 +2,8 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.erp.mapper.FinanceBillEntryMapper">
 
-    <resultMap id="FinanceBillEntryMap" type="com.erp.entity.FinanceBillEntry">
-        <id column="id" property="id"/>
-        <result column="bill_id" property="billId"/>
-        <result column="account_id" property="accountId"/>
-        <result column="direction" property="direction"/>
-        <result column="amount" property="amount"/>
-        <result column="remark" property="remark"/>
-        <result column="is_deleted" property="deleteFlag"/>
-        <result column="deleted_token" property="deletedToken"/>
-    </resultMap>
-
-    <select id="selectByBillId" resultMap="FinanceBillEntryMap">
-        SELECT id, bill_id, account_id, direction, amount, remark, is_deleted, deleted_token
+    <select id="selectByBillId" resultType="com.erp.entity.FinanceBillEntry">
+        SELECT id, bill_id, account_id, direction, amount, remark, is_deleted AS deleteFlag, deleted_token
         FROM finance_bill_entry
         WHERE bill_id = #{billId} AND is_deleted = '0'
         ORDER BY account_id, id

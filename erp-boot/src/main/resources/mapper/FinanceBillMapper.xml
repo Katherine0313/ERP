@@ -2,37 +2,11 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.erp.mapper.FinanceBillMapper">
 
-    <resultMap id="FinanceBillMap" type="com.erp.entity.FinanceBill">
-        <id column="id" property="id"/>
-        <result column="bill_no" property="billNo"/>
-        <result column="bill_type" property="billType"/>
-        <result column="biz_date" property="bizDate"/>
-        <result column="customer_id" property="customerId"/>
-        <result column="inout_item_id" property="inoutItemId"/>
-        <result column="total_amount" property="totalAmount"/>
-        <result column="status" property="status"/>
-        <result column="source_type" property="sourceType"/>
-        <result column="source_id" property="sourceId"/>
-        <result column="source_key" property="sourceKey"/>
-        <result column="client_request_id" property="clientRequestId"/>
-        <result column="audit_by" property="auditBy"/>
-        <result column="audit_time" property="auditTime"/>
-        <result column="reverse_by" property="reverseBy"/>
-        <result column="reverse_time" property="reverseTime"/>
-        <result column="remark" property="remark"/>
-        <result column="created_by" property="createdBy"/>
-        <result column="updated_by" property="updatedBy"/>
-        <result column="create_time" property="createTime"/>
-        <result column="update_time" property="updateTime"/>
-        <result column="is_deleted" property="deleteFlag"/>
-        <result column="deleted_token" property="deletedToken"/>
-    </resultMap>
-
     <sql id="BaseColumns">
         id, bill_no, bill_type, biz_date, customer_id, inout_item_id, total_amount, status,
         source_type, source_id, source_key, client_request_id, audit_by, audit_time,
         reverse_by, reverse_time, remark, created_by, updated_by, create_time, update_time,
-        is_deleted, deleted_token
+        is_deleted AS deleteFlag, deleted_token
     </sql>
 
     <sql id="PageWhere">
@@ -79,20 +53,20 @@
         WHERE <include refid="PageWhere"/>
     </select>
 
-    <select id="selectById" resultMap="FinanceBillMap">
+    <select id="selectById" resultType="com.erp.entity.FinanceBill">
         SELECT <include refid="BaseColumns"/>
         FROM finance_bill
         WHERE id = #{id} AND is_deleted = '0'
     </select>
 
-    <select id="selectByIdForUpdate" resultMap="FinanceBillMap">
+    <select id="selectByIdForUpdate" resultType="com.erp.entity.FinanceBill">
         SELECT <include refid="BaseColumns"/>
         FROM finance_bill
         WHERE id = #{id} AND is_deleted = '0'
         FOR UPDATE
     </select>
 
-    <select id="selectByClientRequestId" resultMap="FinanceBillMap">
+    <select id="selectByClientRequestId" resultType="com.erp.entity.FinanceBill">
         SELECT <include refid="BaseColumns"/>
         FROM finance_bill
         WHERE client_request_id = #{clientRequestId}

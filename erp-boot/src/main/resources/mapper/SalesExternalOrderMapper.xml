@@ -2,27 +2,6 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.erp.integration.ecommerce.mapper.SalesExternalOrderMapper">
 
-    <resultMap id="ExternalOrderMap" type="com.erp.integration.ecommerce.entity.SalesExternalOrder">
-        <id column="id" property="id"/>
-        <result column="source_system" property="sourceSystem"/>
-        <result column="source_order_id" property="sourceOrderId"/>
-        <result column="source_order_no" property="sourceOrderNo"/>
-        <result column="erp_order_id" property="erpOrderId"/>
-        <result column="source_status" property="sourceStatus"/>
-        <result column="source_updated_at" property="sourceUpdatedAt"/>
-        <result column="payload_hash" property="payloadHash"/>
-        <result column="biz_hash" property="bizHash"/>
-        <result column="sync_status" property="syncStatus"/>
-        <result column="last_action" property="lastAction"/>
-        <result column="last_action_time" property="lastActionTime"/>
-        <result column="retry_count" property="retryCount"/>
-        <result column="next_retry_time" property="nextRetryTime"/>
-        <result column="last_error" property="lastError"/>
-        <result column="raw_payload" property="rawPayload"/>
-        <result column="create_time" property="createTime"/>
-        <result column="update_time" property="updateTime"/>
-    </resultMap>
-
     <sql id="BaseColumns">
         id, source_system, source_order_id, source_order_no, erp_order_id,
         source_status, source_updated_at, payload_hash, biz_hash, sync_status,
@@ -104,13 +83,13 @@
             update_time = VALUES(update_time)
     </insert>
 
-    <select id="selectById" resultMap="ExternalOrderMap">
+    <select id="selectById" resultType="com.erp.integration.ecommerce.entity.SalesExternalOrder">
         SELECT <include refid="BaseColumns"/>
         FROM sales_external_order
         WHERE id = #{id}
     </select>
 
-    <select id="selectBySourceOrderNoForUpdate" resultMap="ExternalOrderMap">
+    <select id="selectBySourceOrderNoForUpdate" resultType="com.erp.integration.ecommerce.entity.SalesExternalOrder">
         SELECT <include refid="BaseColumns"/>
         FROM sales_external_order
         WHERE source_system = #{sourceSystem} AND source_order_no = #{sourceOrderNo}
@@ -118,7 +97,7 @@
         FOR UPDATE
     </select>
 
-    <select id="selectPage" resultMap="ExternalOrderMap">
+    <select id="selectPage" resultType="com.erp.integration.ecommerce.entity.SalesExternalOrder">
         SELECT <include refid="BaseColumns"/>
         FROM sales_external_order
         <include refid="PageWhere"/>
@@ -139,7 +118,7 @@
         GROUP BY sync_status
     </select>
 
-    <select id="selectBySourceOrderNos" resultMap="ExternalOrderMap">
+    <select id="selectBySourceOrderNos" resultType="com.erp.integration.ecommerce.entity.SalesExternalOrder">
         SELECT <include refid="BaseColumns"/>
         FROM sales_external_order
         WHERE source_system = #{sourceSystem}
@@ -149,7 +128,7 @@
         </foreach>
     </select>
 
-    <select id="selectCreatedBetween" resultMap="ExternalOrderMap">
+    <select id="selectCreatedBetween" resultType="com.erp.integration.ecommerce.entity.SalesExternalOrder">
         SELECT <include refid="BaseColumns"/>
         FROM sales_external_order
         WHERE source_system = #{sourceSystem}
@@ -192,7 +171,7 @@
         WHERE id = #{id}
     </update>
 
-    <select id="selectDueRetries" resultMap="ExternalOrderMap">
+    <select id="selectDueRetries" resultType="com.erp.integration.ecommerce.entity.SalesExternalOrder">
         SELECT <include refid="BaseColumns"/>
         FROM sales_external_order
         WHERE source_system = #{sourceSystem}

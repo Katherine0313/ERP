@@ -2,39 +2,6 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.erp.mapper.FinanceSettlementMapper">
 
-    <resultMap id="SettlementResultMap" type="com.erp.entity.FinanceSettlement">
-        <id property="id" column="id"/>
-        <result property="settlementNo" column="settlement_no"/>
-        <result property="billId" column="bill_id"/>
-        <result property="receivableId" column="receivable_id"/>
-        <result property="customerId" column="customer_id"/>
-        <result property="settleType" column="settle_type"/>
-        <result property="action" column="action"/>
-        <result property="amount" column="amount"/>
-        <result property="originalSettlementId" column="original_settlement_id"/>
-        <result property="bizDate" column="biz_date"/>
-        <result property="remark" column="remark"/>
-        <result property="createdBy" column="created_by"/>
-        <result property="createTime" column="create_time"/>
-    </resultMap>
-
-    <resultMap id="SettlementVOMap" type="com.erp.vo.FinanceSettlementVO">
-        <id property="id" column="id"/>
-        <result property="settlementNo" column="settlement_no"/>
-        <result property="billId" column="bill_id"/>
-        <result property="billNo" column="bill_no"/>
-        <result property="receivableId" column="receivable_id"/>
-        <result property="receivableSourceNo" column="source_no"/>
-        <result property="customerId" column="customer_id"/>
-        <result property="settleType" column="settle_type"/>
-        <result property="action" column="action"/>
-        <result property="amount" column="amount"/>
-        <result property="originalSettlementId" column="original_settlement_id"/>
-        <result property="bizDate" column="biz_date"/>
-        <result property="remark" column="remark"/>
-        <result property="createTime" column="create_time"/>
-    </resultMap>
-
     <insert id="insert" parameterType="com.erp.entity.FinanceSettlement" useGeneratedKeys="true" keyProperty="id">
         INSERT INTO finance_settlement
         (settlement_no, bill_id, receivable_id, customer_id, settle_type, action, amount,
@@ -44,11 +11,11 @@
          #{originalSettlementId}, #{bizDate}, #{remark}, #{createdBy}, #{createTime})
     </insert>
 
-    <select id="selectById" resultMap="SettlementResultMap">
+    <select id="selectById" resultType="com.erp.entity.FinanceSettlement">
         SELECT * FROM finance_settlement WHERE id = #{id}
     </select>
 
-    <select id="selectByIdForUpdate" resultMap="SettlementResultMap">
+    <select id="selectByIdForUpdate" resultType="com.erp.entity.FinanceSettlement">
         SELECT * FROM finance_settlement WHERE id = #{id} FOR UPDATE
     </select>
 
@@ -62,8 +29,9 @@
           AND NOT EXISTS (SELECT 1 FROM finance_settlement rev WHERE rev.original_settlement_id = s.id)
     </select>
 
-    <select id="selectByBillId" resultMap="SettlementVOMap">
-        SELECT s.id, s.settlement_no, s.bill_id, b.bill_no, s.receivable_id, r.source_no,
+    <select id="selectByBillId" resultType="com.erp.vo.FinanceSettlementVO">
+        SELECT s.id, s.settlement_no, s.bill_id, b.bill_no, s.receivable_id,
+               r.source_no AS receivableSourceNo,
                s.customer_id, s.settle_type, s.action, s.amount, s.original_settlement_id,
                s.biz_date, s.remark, s.create_time
         FROM finance_settlement s

@@ -4,10 +4,10 @@
     <div class="toolbar">
       <span class="sku">{{ skuCode }}</span>
       <a-select v-model:value="bizType" allow-clear placeholder="业务类型"
-                :options="bizOptions" style="width: 160px; margin-left: 12px" @change="pageNum = 1; load()"/>
+                :options="bizOptions" style="width: 160px; margin-left: 12px" @change="pagination.current = 1; load()"/>
     </div>
     <a-table :columns="columns" :data-source="rows" :loading="loading"
-             :pagination="{ current: pageNum, pageSize: pageSize, total: total, showSizeChanger: true }"
+             :pagination="pagination"
              row-key="id" size="middle" bordered @change="onTableChange">
       <template #bodyCell="{ column, record }">
         <template v-if="column.dataIndex === 'bizTime'">{{ record.bizTime ? record.bizTime.replace('T', ' ') : '-' }}</template>
@@ -27,6 +27,7 @@
 import { ref, watch } from 'vue'
 import { pageRetailStockFlow } from '@/api/retail/stock.js'
 import { RETAIL_STOCK_BIZ_TYPE } from '@/utils/dict.js'
+import { createPagination } from '@/utils/pagination.js'
 
 const props = defineProps({
     visible: { type: Boolean, default: false },
@@ -38,9 +39,7 @@ const emit = defineEmits(['update:visible'])
 const loading = ref(false)
 const bizType = ref(undefined)
 const rows = ref([])
-const pageNum = ref(1)
-const pageSize = ref(20)
-const total = ref(0)
+const pagination = createPagination()
 
 const bizOptions = Object.entries(RETAIL_STOCK_BIZ_TYPE).map(([value, label]) => ({ value, label }))
 
@@ -63,13 +62,13 @@ const load = () => {
         depotId: 0,
         skuId: props.skuId,
         bizType: bizType.value || undefined,
-        pageNum: pageNum.value,
-        pageSize: pageSize.value,
+        pageNum: pagination.value.current,
+        pageSize: pagination.value.pageSize,
     })
         .then(res => {
             const data = res.data.data || {}
             rows.value = data.records || []
-            total.value = data.total || 0
+            pagination.value.total = data.total || 0
         })
         .catch(err => {
             console.log('库存流水加载失败', err)
@@ -79,9 +78,9 @@ const load = () => {
         })
 }
 
-const onTableChange = (pagination) => {
-    pageNum.value = pagination.current
-    pageSize.value = pagination.pageSize
+const onTableChange = (pag) => {
+    pagination.value.current = pag.current
+    pagination.value.pageSize = pag.pageSize
     load()
 }
 
@@ -92,7 +91,7 @@ const bizText = (v) => RETAIL_STOCK_BIZ_TYPE[v] || v || '-'
 watch(() => props.visible, (v) => {
     if (v) {
         bizType.value = undefined
-        pageNum.value = 1
+        pagination.value.current = 1
         load()
     }
 })

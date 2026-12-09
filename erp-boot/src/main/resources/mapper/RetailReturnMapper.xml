@@ -2,46 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.erp.mapper.RetailReturnMapper">
 
-    <resultMap id="RetailReturnMap" type="com.erp.entity.RetailReturn">
-        <id column="id" property="id"/>
-        <result column="return_no" property="returnNo"/>
-        <result column="source_order_id" property="sourceOrderId"/>
-        <result column="source_order_no" property="sourceOrderNo"/>
-        <result column="source_type" property="sourceType"/>
-        <result column="biz_date" property="bizDate"/>
-        <result column="depot_id" property="depotId"/>
-        <result column="member_id" property="memberId"/>
-        <result column="member_name" property="memberName"/>
-        <result column="saler_id" property="salerId"/>
-        <result column="saler_name" property="salerName"/>
-        <result column="refund_method" property="refundMethod"/>
-        <result column="refund_no" property="refundNo"/>
-        <result column="refund_amount" property="refundAmount"/>
-        <result column="refund_time" property="refundTime"/>
-        <result column="total_qty" property="totalQty"/>
-        <result column="total_amount" property="totalAmount"/>
-        <result column="discount_amount" property="discountAmount"/>
-        <result column="cost_amount" property="costAmount"/>
-        <result column="status" property="status"/>
-        <result column="audit_by" property="auditBy"/>
-        <result column="audit_time" property="auditTime"/>
-        <result column="remark" property="remark"/>
-        <result column="client_request_id" property="clientRequestId"/>
-        <result column="is_deleted" property="deleteFlag"/>
-        <result column="deleted_token" property="deletedToken"/>
-        <result column="created_by" property="createdBy"/>
-        <result column="updated_by" property="updatedBy"/>
-        <result column="create_time" property="createTime"/>
-        <result column="update_time" property="updateTime"/>
-    </resultMap>
-
     <sql id="BaseColumns">
         id, return_no, source_order_id, source_order_no, source_type, biz_date,
         depot_id, member_id, member_name, saler_id, saler_name,
         refund_method, refund_no, refund_amount, refund_time,
         total_qty, total_amount, discount_amount, cost_amount,
         status, audit_by, audit_time, remark, client_request_id,
-        is_deleted, deleted_token, created_by, updated_by, create_time, update_time
+        is_deleted AS deleteFlag, deleted_token, created_by, updated_by, create_time, update_time
     </sql>
 
     <sql id="PageWhere">
@@ -95,20 +62,20 @@
         <include refid="PageWhere"/>
     </select>
 
-    <select id="selectById" resultMap="RetailReturnMap">
+    <select id="selectById" resultType="com.erp.entity.RetailReturn">
         SELECT <include refid="BaseColumns"/>
         FROM retail_return
         WHERE id = #{id} AND is_deleted = '0'
     </select>
 
-    <select id="selectByIdForUpdate" resultMap="RetailReturnMap">
+    <select id="selectByIdForUpdate" resultType="com.erp.entity.RetailReturn">
         SELECT <include refid="BaseColumns"/>
         FROM retail_return
         WHERE id = #{id} AND is_deleted = '0'
         FOR UPDATE
     </select>
 
-    <select id="selectByClientRequestId" resultMap="RetailReturnMap">
+    <select id="selectByClientRequestId" resultType="com.erp.entity.RetailReturn">
         SELECT <include refid="BaseColumns"/>
         FROM retail_return
         WHERE client_request_id = #{clientRequestId}
@@ -116,7 +83,7 @@
         LIMIT 1
     </select>
 
-    <select id="selectByOrderNo" resultMap="RetailReturnMap">
+    <select id="selectByOrderNo" resultType="com.erp.entity.RetailReturn">
         SELECT <include refid="BaseColumns"/>
         FROM retail_return
         WHERE source_order_no = #{orderNo} AND is_deleted = '0' AND status = '1'

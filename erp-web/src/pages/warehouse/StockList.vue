@@ -86,13 +86,13 @@ import {
 } from '@/api/warehouse/stock.js'
 import { listDepotOptions } from '@/api/warehouse/bill.js'
 import { formatAmount, formatQuantity } from '@/utils/number.js'
+import { createPagination } from '@/utils/pagination.js'
 
 const data = ref([])
 const loading = ref(false)
 const onlyWarning = ref(false)
 const depotOptions = ref([])
-const pagination = ref({ current: 1, pageSize: 20, total: 0, showSizeChanger: true,
-  showTotal: total => `共 ${total} 条` })
+const pagination = createPagination()
 
 const query = reactive({ depotId: undefined, keyword: '', onlyStock: undefined })
 

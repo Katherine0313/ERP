@@ -2,45 +2,12 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.erp.mapper.RetailOrderMapper">
 
-    <resultMap id="RetailOrderMap" type="com.erp.entity.RetailOrder">
-        <id column="id" property="id"/>
-        <result column="order_no" property="orderNo"/>
-        <result column="biz_date" property="bizDate"/>
-        <result column="depot_id" property="depotId"/>
-        <result column="customer_id" property="customerId"/>
-        <result column="customer_name" property="customerName"/>
-        <result column="channel" property="channel"/>
-        <result column="member_id" property="memberId"/>
-        <result column="member_name" property="memberName"/>
-        <result column="saler_id" property="salerId"/>
-        <result column="saler_name" property="salerName"/>
-        <result column="pay_method" property="payMethod"/>
-        <result column="transaction_no" property="transactionNo"/>
-        <result column="total_qty" property="totalQty"/>
-        <result column="total_amount" property="totalAmount"/>
-        <result column="discount_amount" property="discountAmount"/>
-        <result column="receivable_amount" property="receivableAmount"/>
-        <result column="paid_amount" property="paidAmount"/>
-        <result column="change_amount" property="changeAmount"/>
-        <result column="status" property="status"/>
-        <result column="audit_by" property="auditBy"/>
-        <result column="audit_time" property="auditTime"/>
-        <result column="remark" property="remark"/>
-        <result column="client_request_id" property="clientRequestId"/>
-        <result column="is_deleted" property="deleteFlag"/>
-        <result column="deleted_token" property="deletedToken"/>
-        <result column="created_by" property="createdBy"/>
-        <result column="updated_by" property="updatedBy"/>
-        <result column="create_time" property="createTime"/>
-        <result column="update_time" property="updateTime"/>
-    </resultMap>
-
     <sql id="BaseColumns">
         id, order_no, biz_date, depot_id, customer_id, customer_name, channel,
         member_id, member_name, saler_id, saler_name,
         pay_method, transaction_no, total_qty, total_amount, discount_amount,
         receivable_amount, paid_amount, change_amount, status, audit_by, audit_time,
-        remark, client_request_id, is_deleted, deleted_token,
+        remark, client_request_id, is_deleted AS deleteFlag, deleted_token,
         created_by, updated_by, create_time, update_time
     </sql>
 
@@ -98,20 +65,20 @@
         <include refid="PageWhere"/>
     </select>
 
-    <select id="selectById" resultMap="RetailOrderMap">
+    <select id="selectById" resultType="com.erp.entity.RetailOrder">
         SELECT <include refid="BaseColumns"/>
         FROM retail_order
         WHERE id = #{id} AND is_deleted = '0'
     </select>
 
-    <select id="selectByIdForUpdate" resultMap="RetailOrderMap">
+    <select id="selectByIdForUpdate" resultType="com.erp.entity.RetailOrder">
         SELECT <include refid="BaseColumns"/>
         FROM retail_order
         WHERE id = #{id} AND is_deleted = '0'
         FOR UPDATE
     </select>
 
-    <select id="selectByClientRequestId" resultMap="RetailOrderMap">
+    <select id="selectByClientRequestId" resultType="com.erp.entity.RetailOrder">
         SELECT <include refid="BaseColumns"/>
         FROM retail_order
         WHERE client_request_id = #{clientRequestId}
@@ -119,7 +86,7 @@
         LIMIT 1
     </select>
 
-    <select id="selectByOrderNo" resultMap="RetailOrderMap">
+    <select id="selectByOrderNo" resultType="com.erp.entity.RetailOrder">
         SELECT <include refid="BaseColumns"/>
         FROM retail_order
         WHERE order_no = #{orderNo} AND is_deleted = '0'
