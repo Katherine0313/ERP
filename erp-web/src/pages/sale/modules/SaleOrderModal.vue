@@ -43,16 +43,6 @@
             />
           </a-form-item>
         </a-col>
-        <a-col :span="4">
-          <a-form-item label="收款方式" name="payType">
-            <a-select
-                v-model:value="form.payType"
-                allow-clear
-                placeholder="请选择"
-                :options="payTypeOptions"
-            />
-          </a-form-item>
-        </a-col>
         <a-col :span="5">
           <a-form-item label="优惠方式">
             <a-radio-group v-model:value="form.discountMode">
@@ -79,16 +69,6 @@
                 :precision="2"
                 style="width: 100%"
             />
-          </a-form-item>
-        </a-col>
-        <a-col :span="4">
-          <a-form-item label="已收金额">
-            <a-input-number v-model:value="form.receivedAmount" :min="0" :precision="2" style="width: 100%" />
-          </a-form-item>
-        </a-col>
-        <a-col :span="4">
-          <a-form-item label="订金">
-            <a-input-number v-model:value="form.depositAmount" :min="0" :precision="2" style="width: 100%" />
           </a-form-item>
         </a-col>
         <a-col :span="12">
@@ -227,16 +207,6 @@
         <span class="total-label">应收总额</span>
         <span class="total-value strong">{{ formatAmount(totals.finalAmount) }}</span>
       </div>
-      <div class="total-item">
-        <span class="total-label">已收 + 订金</span>
-        <span class="total-value">
-          {{ formatAmount(Number(form.receivedAmount || 0) + Number(form.depositAmount || 0)) }}
-        </span>
-      </div>
-      <div class="total-item">
-        <span class="total-label">本次欠款</span>
-        <span class="total-value strong">{{ formatAmount(totals.debtAmount) }}</span>
-      </div>
     </div>
   </a-modal>
 </template>
@@ -249,7 +219,6 @@ import { addSaleOrder, getSaleOrder, getSalePrice, updateSaleOrder } from '@/api
 import { listCustomer } from '@/api/basic/customer.js'
 import { listSaler } from '@/api/basic/saler.js'
 import { getProduct, listProduct, listUnit } from '@/api/product/product.js'
-import { PAY_TYPE } from '@/utils/dict.js'
 import { formatAmount, formatQuantity } from '@/utils/number.js'
 
 const props = defineProps({
@@ -272,12 +241,9 @@ const form = reactive({
     customerId: undefined,
     salerId: undefined,
     bizDate: null,
-    payType: undefined,
     discountMode: 'rate',
     discountRate: 0,
     discountAmount: 0,
-    receivedAmount: 0,
-    depositAmount: 0,
     remark: '',
 })
 
@@ -304,8 +270,6 @@ const productSelectOptions = computed(() =>
         label: item.productNo ? `${item.name}（${item.productNo}）` : item.name,
     }))
 )
-
-const payTypeOptions = Object.keys(PAY_TYPE).map(value => ({ value, label: PAY_TYPE[value] }))
 
 // ---------------- 明细行 ----------------
 const rows = ref([])
@@ -398,8 +362,7 @@ const totals = computed(() => {
         ? round6(totalTaxAmount * Number(form.discountRate || 0) / 100)
         : round6(Number(form.discountAmount || 0))
     const finalAmount = round6(totalTaxAmount - discountAmountOf)
-    const debtAmount = round6(finalAmount - Number(form.receivedAmount || 0) - Number(form.depositAmount || 0))
-    return { totalQty, totalAmount, taxAmountSum, totalTaxAmount, discountAmountOf, finalAmount, debtAmount }
+    return { totalQty, totalAmount, taxAmountSum, totalTaxAmount, discountAmountOf, finalAmount }
 })
 
 // ---------------- 下拉数据 ----------------
@@ -554,12 +517,9 @@ const resetForm = () => {
         customerId: undefined,
         salerId: undefined,
         bizDate: dayjs(),
-        payType: undefined,
         discountMode: 'rate',
         discountRate: 0,
         discountAmount: 0,
-        receivedAmount: 0,
-        depositAmount: 0,
         remark: '',
     })
     rows.value = []
@@ -609,12 +569,9 @@ const loadDetail = (id) => {
                 customerId: data.customerId,
                 salerId: data.salerId,
                 bizDate: data.bizDate ? dayjs(data.bizDate) : null,
-                payType: data.payType || undefined,
                 discountMode: Number(data.discountAmount || 0) > 0 ? 'amount' : 'rate',
                 discountRate: data.discountRate == null ? 0 : Number(data.discountRate),
                 discountAmount: data.discountAmount == null ? 0 : Number(data.discountAmount),
-                receivedAmount: data.receivedAmount == null ? 0 : Number(data.receivedAmount),
-                depositAmount: data.depositAmount == null ? 0 : Number(data.depositAmount),
                 remark: data.remark || '',
             })
             rows.value = (data.items || []).map(item => ({
@@ -700,9 +657,6 @@ const onSubmit = () => {
                 bizDate: form.bizDate.format('YYYY-MM-DD'),
                 discountRate: form.discountMode === 'rate' ? Number(form.discountRate || 0) : null,
                 discountAmount: form.discountMode === 'amount' ? Number(form.discountAmount || 0) : null,
-                receivedAmount: Number(form.receivedAmount || 0),
-                depositAmount: Number(form.depositAmount || 0),
-                payType: form.payType || null,
                 remark: form.remark || '',
                 items: rows.value.map(row => ({
                     productId: row.productId,

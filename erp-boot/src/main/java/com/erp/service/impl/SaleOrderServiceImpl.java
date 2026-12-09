@@ -14,6 +14,7 @@ import com.erp.entity.ProductUnit;
 import com.erp.entity.SaleOrder;
 import com.erp.entity.SaleOrderFee;
 import com.erp.entity.SaleOrderItem;
+import com.erp.entity.FinanceReceivable;
 import com.erp.mapper.BasicSalerMapper;
 import com.erp.mapper.CustomerMapper;
 import com.erp.mapper.ProductMapper;
@@ -25,6 +26,7 @@ import com.erp.mapper.SaleOrderItemMapper;
 import com.erp.mapper.SaleOrderMapper;
 import com.erp.mapper.SaleReturnMapper;
 import com.erp.mapper.StockBillItemMapper;
+import com.erp.mapper.FinanceReceivableMapper;
 import com.erp.service.FinanceReceivableService;
 import com.erp.service.PriceService;
 import com.erp.service.SaleOrderService;
@@ -44,6 +46,9 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
@@ -85,6 +90,8 @@ public class SaleOrderServiceImpl implements SaleOrderService {
     private PriceService priceService;
     @Resource
     private FinanceReceivableService financeReceivableService;
+    @Resource
+    private FinanceReceivableMapper financeReceivableMapper;
 
     @Override
     public PageResult<SaleOrderListVO> page(SaleOrderQueryDTO query) {
@@ -106,7 +113,36 @@ public class SaleOrderServiceImpl implements SaleOrderService {
             return PageResult.of(0L, List.of());
         }
         List<SaleOrderListVO> records = saleOrderMapper.selectPage(q, (pageNum - 1) * pageSize, pageSize);
+        fillFinanceSummary(records);
         return PageResult.of(total, records);
+    }
+
+    private void fillFinanceSummary(List<SaleOrderListVO> records) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        List<Long> orderIds = records.stream()
+                .map(SaleOrderListVO::getId)
+                .filter(Objects::nonNull)
+                .toList();
+        Map<Long, FinanceReceivable> receivableMap = orderIds.isEmpty() ? Map.of()
+                : financeReceivableMapper.selectBySourceIds("SALES_ORDER", orderIds).stream()
+                .collect(Collectors.toMap(FinanceReceivable::getSourceId, Function.identity(), (a, b) -> a));
+        for (SaleOrderListVO record : records) {
+            FinanceReceivable receivable = receivableMap.get(record.getId());
+            if (receivable == null) {
+                record.setReceivedAmount(BigDecimal.ZERO);
+                BigDecimal finalAmount = record.getFinalAmount() == null ? BigDecimal.ZERO : record.getFinalAmount();
+                record.setDebtAmount(finalAmount.max(BigDecimal.ZERO));
+                continue;
+            }
+            BigDecimal balance = receivable.getOrderAmount()
+                    .subtract(receivable.getReturnAmount())
+                    .subtract(receivable.getReceivedAmount())
+                    .add(receivable.getRefundAmount());
+            record.setReceivedAmount(receivable.getReceivedAmount());
+            record.setDebtAmount(balance.max(BigDecimal.ZERO));
+        }
     }
 
     @Override

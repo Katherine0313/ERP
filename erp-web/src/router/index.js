@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, RouterView } from 'vue-router'
 import {
+  AccountBookOutlined,
   ApiOutlined,
   AppstoreOutlined,
   BarChartOutlined,
@@ -176,6 +177,69 @@ const router = createRouter({
               name: 'RetailReport',
               meta: { title: '零售统计', icon: LineChartOutlined, showInMenu: true },
               component: () => import('@/pages/retail/RetailReport.vue'),
+            },
+          ],
+        },
+        {
+          path: 'finance',
+          name: 'Finance',
+          redirect: '/layout/finance/account',
+          component: RouterView,
+          meta: { title: '财务管理', icon: AccountBookOutlined, showInMenu: true },
+          children: [
+            {
+              path: 'account',
+              name: 'FinanceAccount',
+              meta: { title: '账户管理', icon: IdcardOutlined, showInMenu: true },
+              component: () => import('@/pages/finance/AccountList.vue'),
+            },
+            {
+              path: 'flow',
+              name: 'FinanceFlow',
+              meta: { title: '账户流水', icon: FileSearchOutlined, showInMenu: true },
+              component: () => import('@/pages/finance/FinanceFlowList.vue'),
+            },
+            {
+              path: 'receipt',
+              name: 'FinanceReceipt',
+              meta: { title: '收款单', icon: ImportOutlined, showInMenu: true },
+              component: () => import('@/pages/finance/ReceiptList.vue'),
+            },
+            {
+              path: 'refund',
+              name: 'FinanceRefund',
+              meta: { title: '退款单', icon: ExportOutlined, showInMenu: true },
+              component: () => import('@/pages/finance/RefundList.vue'),
+            },
+            {
+              path: 'transfer',
+              name: 'FinanceTransfer',
+              meta: { title: '转账单', icon: SwapOutlined, showInMenu: true },
+              component: () => import('@/pages/finance/TransferList.vue'),
+            },
+            {
+              path: 'other',
+              name: 'FinanceOtherBill',
+              meta: { title: '其他收支', icon: AppstoreOutlined, showInMenu: true },
+              component: () => import('@/pages/finance/OtherBillList.vue'),
+            },
+            {
+              path: 'receivable',
+              name: 'FinanceReceivable',
+              meta: { title: '应收管理', icon: DatabaseOutlined, showInMenu: true },
+              component: () => import('@/pages/finance/ReceivableList.vue'),
+            },
+            {
+              path: 'statement',
+              name: 'CustomerStatement',
+              meta: { title: '客户对账单', icon: BarChartOutlined, showInMenu: true },
+              component: () => import('@/pages/finance/CustomerStatement.vue'),
+            },
+            {
+              path: 'inout-item',
+              name: 'FinanceInoutItem',
+              meta: { title: '收支类别', icon: TagsOutlined, showInMenu: true },
+              component: () => import('@/pages/finance/InoutItemList.vue'),
             },
           ],
         },

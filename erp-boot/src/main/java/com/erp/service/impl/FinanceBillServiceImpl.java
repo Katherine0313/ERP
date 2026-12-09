@@ -39,6 +39,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -216,6 +217,8 @@ public class FinanceBillServiceImpl implements FinanceBillService {
         if (entries.isEmpty()) {
             throw badRequest("账户分录不能为空");
         }
+        entries.sort(Comparator.comparing(FinanceBillEntry::getAccountId)
+                .thenComparing(FinanceBillEntry::getId));
         LocalDateTime now = LocalDateTime.now();
         Long operatorId = currentUserId();
         if (financeBillMapper.audit(id, operatorId, now, operatorId, now) == 0) {

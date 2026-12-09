@@ -13,7 +13,6 @@
           <a-descriptions-item label="客户">{{ detail.customerName || '-' }}</a-descriptions-item>
           <a-descriptions-item label="销售员">{{ detail.salerName || '-' }}</a-descriptions-item>
           <a-descriptions-item label="业务日期">{{ formatDate(detail.bizDate) }}</a-descriptions-item>
-          <a-descriptions-item label="收款方式">{{ payTypeText(detail.payType) }}</a-descriptions-item>
           <a-descriptions-item label="状态">
             <a-tag :color="statusOf(detail.status).color">{{ statusOf(detail.status).text }}</a-tag>
           </a-descriptions-item>
@@ -47,17 +46,39 @@
             <span class="summary-label">应收总额</span>
             <span class="summary-value strong">{{ formatAmount(detail.finalAmount) }}</span>
           </div>
-          <div class="summary-item">
-            <span class="summary-label">已收 + 订金</span>
-            <span class="summary-value">
-              {{ formatAmount(Number(detail.receivedAmount || 0) + Number(detail.depositAmount || 0)) }}
-            </span>
-          </div>
-          <div class="summary-item">
-            <span class="summary-label">本次欠款</span>
-            <span class="summary-value strong">{{ formatAmount(detail.debtAmount) }}</span>
-          </div>
         </div>
+
+        <!-- 财务信息：金额均来自后端，不与订金或销售合计混算 -->
+        <div class="section-title">财务信息</div>
+        <a-descriptions bordered size="small" :column="3">
+          <a-descriptions-item label="收款方式">{{ payTypeText(detail.payType) }}</a-descriptions-item>
+          <a-descriptions-item label="实收金额">{{ formatAmount(detail.receivedAmount) }}</a-descriptions-item>
+          <a-descriptions-item label="订金">{{ formatAmount(detail.depositAmount) }}</a-descriptions-item>
+          <a-descriptions-item label="待收金额">{{ formatAmount(detail.debtAmount) }}</a-descriptions-item>
+          <a-descriptions-item label="待退金额">{{ formatAmount(detail.refundDueAmount) }}</a-descriptions-item>
+        </a-descriptions>
+
+        <div class="section-title">实际支付账户明细</div>
+        <a-table
+            :columns="paymentColumns"
+            :data-source="payments"
+            :pagination="false"
+            :row-key="(record, index) => index"
+            :locale="{ emptyText: '暂无实际支付账户明细' }"
+            size="small"
+            bordered
+        >
+          <template #bodyCell="{ column, record }">
+            <template v-if="column.key === 'auditTime'">{{ formatDateTime(record.auditTime) }}</template>
+            <template v-else-if="column.key === 'accountType'">{{ accountTypeText(record.accountType) }}</template>
+            <template v-else-if="column.key === 'direction'">
+              <a-tag :color="directionStatus(record.direction).color">
+                {{ directionStatus(record.direction).text }}
+              </a-tag>
+            </template>
+            <template v-else-if="column.key === 'amount'">{{ formatAmount(record.amount) }}</template>
+          </template>
+        </a-table>
 
         <!-- 明细 -->
         <a-table
@@ -134,6 +155,9 @@
         </template>
 
         <div class="detail-actions">
+          <a-button v-if="detail.status === '1' && Number(detail.debtAmount || 0) > 0" type="primary" @click="onCreateReceipt">
+            去收款
+          </a-button>
           <a-button v-if="detail.status === '1'" type="primary" @click="onCreateOutBound">
             生成出库单
           </a-button>
@@ -150,7 +174,7 @@ import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import dayjs from 'dayjs'
 import { getSaleOrder } from '@/api/sale/order.js'
-import { ORDER_STATUS, PAY_TYPE, RETURN_SOURCE_TYPE, RETURN_STATUS } from '@/utils/dict.js'
+import { FINANCE_ACCOUNT_TYPE, FINANCE_DIRECTION, ORDER_STATUS, PAY_TYPE, RETURN_SOURCE_TYPE, RETURN_STATUS, labelOf } from '@/utils/dict.js'
 import { formatAmount, formatQuantity, formatTaxRate } from '@/utils/number.js'
 
 const props = defineProps({
@@ -187,6 +211,7 @@ watch(() => props.visible, visible => {
 const items = computed(() => detail.value?.items || [])
 const fees = computed(() => detail.value?.fees || [])
 const returns = computed(() => detail.value?.returns || [])
+const payments = computed(() => Array.isArray(detail.value?.payments) ? detail.value.payments : [])
 
 const FEE_TYPE = {
     FREIGHT: '运费',
@@ -222,6 +247,15 @@ const returnColumns = [
     { title: '状态', dataIndex: 'status', key: 'status', width: 90, align: 'center' },
 ]
 
+const paymentColumns = [
+    { title: '资金单号', dataIndex: 'billNo', key: 'billNo' },
+    { title: '审核时间', dataIndex: 'auditTime', key: 'auditTime' },
+    { title: '账户名称', dataIndex: 'accountName', key: 'accountName' },
+    { title: '账户类型', dataIndex: 'accountType', key: 'accountType' },
+    { title: '方向', dataIndex: 'direction', key: 'direction' },
+    { title: '金额', dataIndex: 'amount', key: 'amount' },
+]
+
 const formatDate = (value) => {
     return value ? dayjs(value).format('YYYY-MM-DD') : '-'
 }
@@ -235,7 +269,15 @@ const statusOf = (value) => {
 }
 
 const payTypeText = (value) => {
-    return PAY_TYPE[value] || '-'
+    return PAY_TYPE[value] || value || '-'
+}
+
+const accountTypeText = (value) => {
+    return value ? labelOf(FINANCE_ACCOUNT_TYPE, value) : '-'
+}
+
+const directionStatus = (value) => {
+    return FINANCE_DIRECTION[value] || { text: value || '-', color: 'default' }
 }
 
 const close = () => {
@@ -246,6 +288,13 @@ const router = useRouter()
 const onCreateOutBound = () => {
     close()
     router.push({ name: 'SalesOut', query: { sourceId: props.orderId } })
+}
+const onCreateReceipt = () => {
+    close()
+    router.push({
+        name: 'FinanceReceipt',
+        query: { customerId: detail.value.customerId, sourceId: props.orderId },
+    })
 }
 </script>
 

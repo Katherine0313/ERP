@@ -62,7 +62,7 @@ public class FinanceBillController {
     }
 
     @Operation(summary = "审核资金单并过账")
-    @PostMapping("/{id}/audit")
+    @PutMapping("/{id}/audit")
     public Result<Void> audit(@PathVariable Long id,
                               @RequestBody(required = false) @Valid FinanceBillAuditDTO dto) {
         financeBillService.audit(id, dto);
@@ -70,14 +70,14 @@ public class FinanceBillController {
     }
 
     @Operation(summary = "冲销已审核资金单")
-    @PostMapping("/{id}/reverse")
+    @PutMapping("/{id}/reverse")
     public Result<Void> reverse(@PathVariable Long id) {
         financeBillService.reverse(id);
         return Result.success();
     }
 
     @Operation(summary = "作废草稿资金单")
-    @PostMapping("/{id}/void")
+    @PutMapping("/{id}/void")
     public Result<Void> voidBill(@PathVariable Long id) {
         financeBillService.voidBill(id);
         return Result.success();

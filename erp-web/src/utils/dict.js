@@ -194,6 +194,50 @@ export const RETAIL_STOCK_BIZ_TYPE = {
     ADJUST: '调整',
 }
 
+/** 财务账户类型 */
+export const FINANCE_ACCOUNT_TYPE = [
+    { value: 'CASH', label: '现金', color: 'gold' },
+    { value: 'BANK', label: '银行', color: 'blue' },
+    { value: 'WECHAT', label: '微信', color: 'green' },
+    { value: 'ALIPAY', label: '支付宝', color: 'geekblue' },
+    { value: 'OTHER', label: '其他', color: 'default' },
+]
+
+/** 资金单类型 */
+export const FINANCE_BILL_TYPE = {
+    RECEIPT: '收款单',
+    REFUND: '退款单',
+    TRANSFER: '转账单',
+    OTHER_IN: '其他收入单',
+    OTHER_OUT: '其他支出单',
+}
+
+/** 资金单状态：0草稿 1已审核 2已作废 3已冲销 */
+export const FINANCE_BILL_STATUS = {
+    '0': { text: '草稿', color: 'default' },
+    '1': { text: '已审核', color: 'success' },
+    '2': { text: '已作废', color: 'red' },
+    '3': { text: '已冲销', color: 'orange' },
+}
+
+/** 财务收支方向 */
+export const FINANCE_DIRECTION = {
+    IN: { text: '收入', color: 'green' },
+    OUT: { text: '支出', color: 'red' },
+}
+
+/** 账户流水类型 */
+export const FINANCE_FLOW_KIND = {
+    NORMAL: '正常',
+    REVERSE: '冲销',
+}
+
+/** 应收状态 */
+export const FINANCE_RECEIVABLE_STATUS = {
+    ACTIVE: { text: '有效', color: 'success' },
+    CANCELLED: { text: '已取消', color: 'default' },
+}
+
 /**
  * 按字典取值对应的标签。
  */
