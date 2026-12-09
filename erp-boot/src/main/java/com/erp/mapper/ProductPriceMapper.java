@@ -24,6 +24,11 @@ public interface ProductPriceMapper {
                                  @Param("customerId") Long customerId,
                                  @Param("customerLevel") String customerLevel);
 
+    /** 采购取价：供应商价 > 通用采购价，单位精确优先 */
+    ProductPrice selectPurchasePrice(@Param("skuId") Long skuId,
+                                     @Param("unitId") Long unitId,
+                                     @Param("supplierId") Long supplierId);
+
     /** 新增价格（回填自增 id） */
     int insert(ProductPrice price);
 

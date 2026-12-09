@@ -165,6 +165,8 @@ export const WAREHOUSE_STOCK_BIZ_TYPE = {
     ADJUST: '调整',
     PURCHASE_IN: '采购入库',
     PURCHASE_IN_REVERSE: '采购入库冲销',
+    PURCHASE_RETURN: '采购退货',
+    PURCHASE_RETURN_REVERSE: '采购退货冲销',
     OTHER_IN: '其他入库',
     OTHER_IN_REVERSE: '其他入库冲销',
     OTHER_OUT: '其他出库',
@@ -239,6 +241,49 @@ export const FINANCE_RECEIVABLE_STATUS = {
     ACTIVE: { text: '有效', color: 'success' },
     CANCELLED: { text: '已取消', color: 'default' },
 }
+
+/** 采购单据状态：0草稿 1已审核 2已作废 */
+export const PURCHASE_BILL_STATUS = {
+    '0': { text: '草稿', color: 'default' },
+    '1': { text: '已审核', color: 'success' },
+    '2': { text: '已作废', color: 'red' },
+}
+
+/** 采购订单入库进度：0未入库 1部分入库 2全部入库 */
+export const PURCHASE_EXECUTE_STATUS = {
+    '0': { text: '未入库', color: 'default' },
+    '1': { text: '部分入库', color: 'orange' },
+    '2': { text: '全部入库', color: 'green' },
+}
+
+/** 请购单转单进度：0未转单 1部分转单 2已转单 */
+export const PURCHASE_TRANSFER_STATUS = {
+    '0': { text: '未转单', color: 'default' },
+    '1': { text: '部分转单', color: 'orange' },
+    '2': { text: '已转单', color: 'green' },
+}
+
+/** 采购来源类型 */
+export const PURCHASE_SOURCE_TYPE = {
+    MANUAL: '手工新增',
+    REQUISITION: '请购单转入',
+    ORDER: '采购订单',
+    IN: '采购入库',
+}
+
+/** 供应商类型：1企业 2个人 */
+export const SUPPLIER_TYPE = [
+    { value: '1', label: '企业', color: 'blue' },
+    { value: '2', label: '个人', color: 'purple' },
+]
+
+/** 供应商分类 */
+export const SUPPLIER_CATEGORY = [
+    { value: 'GOODS', label: '商品' },
+    { value: 'MATERIAL', label: '原材料' },
+    { value: 'SERVICE', label: '服务' },
+    { value: 'OTHER', label: '其他' },
+]
 
 /**
  * 按字典取值对应的标签。

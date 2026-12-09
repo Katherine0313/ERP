@@ -73,6 +73,35 @@
         LIMIT 1
     </select>
 
+    <select id="selectPurchasePrice" resultType="com.erp.entity.ProductPrice">
+        SELECT pr.id,
+               pr.product_id AS productId,
+               pr.sku_id AS skuId,
+               pr.unit_id AS unitId,
+               pr.price_type AS priceType,
+               pr.partner_type AS partnerType,
+               pr.partner_id AS partnerId,
+               pr.customer_level AS customerLevel,
+               pr.price,
+               pr.tax_rate AS taxRate,
+               pr.include_tax AS includeTax,
+               pr.enabled
+        FROM product_price pr
+        WHERE pr.sku_id = #{skuId}
+          AND pr.unit_id IN (#{unitId}, 0)
+          AND pr.is_deleted = '0'
+          AND pr.enabled = b'1'
+          AND (
+                (pr.price_type = '7' AND pr.partner_type = '2' AND pr.partner_id = #{supplierId})
+                OR (pr.price_type = '1' AND pr.partner_type = '0')
+              )
+        ORDER BY
+            CASE WHEN pr.price_type = '7' THEN 0 ELSE 1 END,
+            CASE WHEN pr.unit_id = #{unitId} THEN 0 ELSE 1 END,
+            pr.id
+        LIMIT 1
+    </select>
+
     <insert id="insert" parameterType="com.erp.entity.ProductPrice"
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO product_price (

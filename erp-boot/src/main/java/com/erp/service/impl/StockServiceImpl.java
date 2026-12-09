@@ -35,7 +35,8 @@ public class StockServiceImpl implements StockService {
     private static final Set<String> BIZ_TYPES = Set.of(
             "RETAIL_SALE", "RETAIL_SALE_REVERSE", "RETAIL_RETURN", "RETAIL_RETURN_REVERSE",
             "OPENING", "ADJUST",
-            "PURCHASE_IN", "PURCHASE_IN_REVERSE", "OTHER_IN", "OTHER_IN_REVERSE",
+            "PURCHASE_IN", "PURCHASE_IN_REVERSE", "PURCHASE_RETURN", "PURCHASE_RETURN_REVERSE",
+            "OTHER_IN", "OTHER_IN_REVERSE",
             "OTHER_OUT", "OTHER_OUT_REVERSE",
             "TRANSFER_OUT", "TRANSFER_IN", "TRANSFER_OUT_REVERSE", "TRANSFER_IN_REVERSE",
             "CHECK", "CHECK_REVERSE",
