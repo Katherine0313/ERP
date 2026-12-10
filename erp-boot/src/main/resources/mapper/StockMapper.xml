@@ -36,6 +36,17 @@
           AND sku_id = #{skuId}
     </update>
 
+    <!-- 入库（关闭移动加权平均时）：只累加数量与金额，均价保持原值 -->
+    <update id="increaseKeepAvgCost">
+        UPDATE stock
+        SET qty = qty + #{baseQty},
+            amount = amount + #{costAmount},
+            version = version + 1,
+            update_time = #{updateTime}
+        WHERE depot_id = #{depotId}
+          AND sku_id = #{skuId}
+    </update>
+
     <!--
       avg_cost / amount / qty 三步都依赖「变更前」的 qty，所以顺序必须是
       avg_cost → amount → qty，且都用未修改的 qty 做条件判断。
@@ -56,6 +67,20 @@
         WHERE depot_id = #{depotId}
           AND sku_id = #{skuId}
           AND qty &gt;= #{baseQty}
+    </update>
+
+    <!-- 出库（允许负库存）：不校验可用数量，数量扣成负数也放行，均价保持不变 -->
+    <update id="decreaseAllowNegative">
+        UPDATE stock
+        SET amount = amount - <choose>
+                        <when test="costAmount != null">#{costAmount}</when>
+                        <otherwise>#{baseQty} * avg_cost</otherwise>
+                     </choose>,
+            qty = qty - #{baseQty},
+            version = version + 1,
+            update_time = #{updateTime}
+        WHERE depot_id = #{depotId}
+          AND sku_id = #{skuId}
     </update>
 
     <update id="adjust">

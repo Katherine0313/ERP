@@ -15,6 +15,7 @@ import com.erp.entity.Supplier;
 import com.erp.mapper.PurchaseInItemMapper;
 import com.erp.mapper.PurchaseInMapper;
 import com.erp.mapper.PurchaseReturnItemMapper;
+import com.erp.helper.BillAuditPolicy;
 import com.erp.mapper.PurchaseReturnMapper;
 import com.erp.service.DepotService;
 import com.erp.service.PurchaseNumberService;
@@ -86,6 +87,9 @@ public class PurchaseReturnServiceImpl implements PurchaseReturnService {
         return purchaseReturn;
     }
 
+    @Resource
+    private BillAuditPolicy billAuditPolicy;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long create(PurchaseReturnSaveDTO dto) {
@@ -117,6 +121,10 @@ public class PurchaseReturnServiceImpl implements PurchaseReturnService {
             throw ex;
         }
         insertItems(purchaseReturn.getId(), items);
+        // 单据强制审核关闭时，保存后立即审核
+        if (!billAuditPolicy.isForceAudit()) {
+            audit(purchaseReturn.getId());
+        }
         return purchaseReturn.getId();
     }
 

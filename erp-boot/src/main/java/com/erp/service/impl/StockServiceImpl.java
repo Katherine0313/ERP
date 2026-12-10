@@ -4,6 +4,7 @@ import com.erp.common.exception.BusinessException;
 import com.erp.dto.StockChangeCmd;
 import com.erp.entity.RetailStock;
 import com.erp.entity.RetailStockFlow;
+import com.erp.helper.SysConfigCache;
 import com.erp.mapper.StockFlowMapper;
 import com.erp.mapper.StockMapper;
 import com.erp.service.StockService;
@@ -22,6 +23,13 @@ import java.util.Set;
  *
  * <p>所有库存变动只在这里落库：改结存 + 写流水成对出现，调用方负责事务边界。
  * 流水一律记「本次变动量」，期初/调整也按增量拆成 IN / OUT，保证台账可以直接求和对账。
+ *
+ * <p>系统配置里的三个库存开关在这里生效：
+ * <ul>
+ *   <li>stock.in.out.auto：关闭后业务单据不再自动记账，仅期初/调整仍记账</li>
+ *   <li>stock.allow.negative：开启后出库不再校验可用数量</li>
+ *   <li>stock.moving.average.price：关闭后入库不再重算移动加权均价</li>
+ * </ul>
  */
 @Service
 public class StockServiceImpl implements StockService {
@@ -30,6 +38,14 @@ public class StockServiceImpl implements StockService {
     private static final String DIRECTION_IN = "IN";
     private static final String DIRECTION_OUT = "OUT";
     private static final String DEFAULT_SHORTAGE_MESSAGE = "库存不足";
+
+    /** 系统配置键 */
+    private static final String CFG_AUTO_STOCK = "stock.in.out.auto";
+    private static final String CFG_ALLOW_NEGATIVE = "stock.allow.negative";
+    private static final String CFG_MOVING_AVERAGE = "stock.moving.average.price";
+
+    /** 手工记账类型：不受「出入库自动记账」开关影响，否则期初与调整将无法录入 */
+    private static final Set<String> MANUAL_BIZ_TYPES = Set.of("OPENING", "ADJUST");
 
     /** 流水业务类型白名单；新增单据类型时同步补充 */
     private static final Set<String> BIZ_TYPES = Set.of(
@@ -46,6 +62,8 @@ public class StockServiceImpl implements StockService {
     private StockMapper stockMapper;
     @Resource
     private StockFlowMapper stockFlowMapper;
+    @Resource
+    private SysConfigCache sysConfigCache;
 
     @Override
     public void ensureRow(Long depotId, Long skuId, LocalDateTime now) {
@@ -58,13 +76,20 @@ public class StockServiceImpl implements StockService {
     @Override
     public StockChangeResult increase(StockChangeCmd cmd) {
         validate(cmd);
+        if (skipAutoAccounting(cmd)) {
+            return currentResult(cmd);
+        }
         LocalDateTime now = now(cmd);
         BigDecimal baseQty = toBigDecimal(cmd.getBaseQty());
         BigDecimal costAmount = resolveInCost(cmd, baseQty);
 
         stockMapper.ensureRow(cmd.getDepotId(), cmd.getSkuId(), now);
-        int rows = stockMapper.increase(cmd.getDepotId(), cmd.getSkuId(),
-                baseQty.longValueExact(), costAmount, now);
+        // 关闭移动加权平均时只累加金额，不重算均价
+        int rows = useMovingAverage()
+                ? stockMapper.increase(cmd.getDepotId(), cmd.getSkuId(),
+                        baseQty.longValueExact(), costAmount, now)
+                : stockMapper.increaseKeepAvgCost(cmd.getDepotId(), cmd.getSkuId(),
+                        baseQty.longValueExact(), costAmount, now);
         if (rows == 0) {
             throw new BusinessException(HttpStatus.CONFLICT, name(cmd) + " 库存记录不存在，无法入库");
         }
@@ -82,6 +107,9 @@ public class StockServiceImpl implements StockService {
     @Override
     public StockChangeResult decrease(StockChangeCmd cmd) {
         validate(cmd);
+        if (skipAutoAccounting(cmd)) {
+            return currentResult(cmd);
+        }
         LocalDateTime now = now(cmd);
         BigDecimal baseQty = toBigDecimal(cmd.getBaseQty());
 
@@ -92,9 +120,16 @@ public class StockServiceImpl implements StockService {
         BigDecimal costPrice = cmd.getCostPrice() != null
                 ? scale4(cmd.getCostPrice()) : scale4(avgCost);
 
-        int rows = stockMapper.decrease(cmd.getDepotId(), cmd.getSkuId(),
-                baseQty.longValueExact(), costAmount, now);
+        // 允许负库存时不做数量校验，否则走条件更新防超卖
+        int rows = allowNegativeStock()
+                ? stockMapper.decreaseAllowNegative(cmd.getDepotId(), cmd.getSkuId(),
+                        baseQty.longValueExact(), costAmount, now)
+                : stockMapper.decrease(cmd.getDepotId(), cmd.getSkuId(),
+                        baseQty.longValueExact(), costAmount, now);
         if (rows == 0) {
+            if (allowNegativeStock()) {
+                throw new BusinessException(HttpStatus.CONFLICT, name(cmd) + " 库存记录不存在，无法出库");
+            }
             String shortage = cmd.getShortageMessage() == null
                     ? DEFAULT_SHORTAGE_MESSAGE : cmd.getShortageMessage();
             throw new BusinessException(HttpStatus.BAD_REQUEST, name(cmd) + " " + shortage);
@@ -115,6 +150,9 @@ public class StockServiceImpl implements StockService {
     @Override
     public StockChangeResult adjustTo(StockChangeCmd cmd) {
         validate(cmd);
+        if (skipAutoAccounting(cmd)) {
+            return currentResult(cmd);
+        }
         LocalDateTime now = now(cmd);
         BigDecimal targetQty = toBigDecimal(cmd.getTargetQty());
         if (targetQty.signum() < 0) {
@@ -148,6 +186,36 @@ public class StockServiceImpl implements StockService {
                 diffQty.abs(), diffAmount.abs(), unitPrice(diffAmount.abs(), diffQty.abs()),
                 scale4(avgCost), diffAmount.abs(), result, now);
         return result;
+    }
+
+    /** 出入库自动记账关闭时，业务单据直接跳过库存变更（期初/调整除外） */
+    private boolean skipAutoAccounting(StockChangeCmd cmd) {
+        boolean auto = sysConfigCache.getBool(CFG_AUTO_STOCK, true);
+        if (auto) {
+            return false;
+        }
+        return !MANUAL_BIZ_TYPES.contains(cmd.getBizType());
+    }
+
+    /** 返回不变动库存的当前结存结果，供跳过记账时保持调用方逻辑一致 */
+    private StockChangeResult currentResult(StockChangeCmd cmd) {
+        RetailStock stock = selectStock(cmd);
+        BigDecimal avgCost = stock == null ? ZERO : zeroIfNull(stock.getAvgCost());
+        StockChangeResult result = new StockChangeResult();
+        result.setQtyAfter(stock == null ? 0L : zeroIfNull(stock.getQty()));
+        result.setAmountAfter(stock == null ? ZERO : zeroIfNull(stock.getAmount()));
+        result.setAvgCost(avgCost);
+        result.setCostAmount(ZERO);
+        result.setCostPrice(scale4(avgCost));
+        return result;
+    }
+
+    private boolean useMovingAverage() {
+        return sysConfigCache.getBool(CFG_MOVING_AVERAGE, true);
+    }
+
+    private boolean allowNegativeStock() {
+        return sysConfigCache.getBool(CFG_ALLOW_NEGATIVE, false);
     }
 
     /** 入库成本：显式给定优先，其次业务单价，最后按当前均价 */

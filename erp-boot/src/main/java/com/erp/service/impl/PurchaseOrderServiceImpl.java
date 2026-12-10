@@ -20,6 +20,7 @@ import com.erp.mapper.ProductPriceMapper;
 import com.erp.mapper.ProductSkuMapper;
 import com.erp.mapper.PurchaseInMapper;
 import com.erp.mapper.PurchaseOrderItemMapper;
+import com.erp.helper.BillAuditPolicy;
 import com.erp.mapper.PurchaseOrderMapper;
 import com.erp.service.PurchaseNumberService;
 import com.erp.service.PurchaseOrderService;
@@ -87,6 +88,9 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         return order;
     }
 
+    @Resource
+    private BillAuditPolicy billAuditPolicy;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long create(PurchaseOrderSaveDTO dto) {
@@ -119,6 +123,10 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
             throw ex;
         }
         insertItems(order.getId(), items);
+        // 单据强制审核关闭时，保存后立即审核
+        if (!billAuditPolicy.isForceAudit()) {
+            audit(order.getId());
+        }
         return order.getId();
     }
 

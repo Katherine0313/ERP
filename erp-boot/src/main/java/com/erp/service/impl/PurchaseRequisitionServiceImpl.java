@@ -10,6 +10,7 @@ import com.erp.dto.RequisitionToOrderDTO;
 import com.erp.entity.PurchaseRequisition;
 import com.erp.entity.PurchaseRequisitionItem;
 import com.erp.mapper.PurchaseRequisitionItemMapper;
+import com.erp.helper.BillAuditPolicy;
 import com.erp.mapper.PurchaseRequisitionMapper;
 import com.erp.service.PurchaseNumberService;
 import com.erp.service.PurchaseOrderService;
@@ -66,6 +67,9 @@ public class PurchaseRequisitionServiceImpl implements PurchaseRequisitionServic
         return requisition;
     }
 
+    @Resource
+    private BillAuditPolicy billAuditPolicy;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long create(PurchaseRequisitionSaveDTO dto) {
@@ -115,6 +119,10 @@ public class PurchaseRequisitionServiceImpl implements PurchaseRequisitionServic
             item.setRequisitionId(requisition.getId());
         }
         requisitionItemMapper.batchInsert(items);
+        // 单据强制审核关闭时，保存后立即审核
+        if (!billAuditPolicy.isForceAudit()) {
+            audit(requisition.getId());
+        }
         return requisition.getId();
     }
 

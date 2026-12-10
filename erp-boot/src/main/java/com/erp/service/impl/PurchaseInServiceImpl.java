@@ -13,6 +13,7 @@ import com.erp.entity.PurchaseOrder;
 import com.erp.entity.PurchaseOrderItem;
 import com.erp.entity.Supplier;
 import com.erp.mapper.PurchaseInItemMapper;
+import com.erp.helper.BillAuditPolicy;
 import com.erp.mapper.PurchaseInMapper;
 import com.erp.mapper.PurchaseOrderItemMapper;
 import com.erp.mapper.PurchaseOrderMapper;
@@ -92,6 +93,9 @@ public class PurchaseInServiceImpl implements PurchaseInService {
         return purchaseIn;
     }
 
+    @Resource
+    private BillAuditPolicy billAuditPolicy;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Long create(PurchaseInSaveDTO dto) {
@@ -123,6 +127,10 @@ public class PurchaseInServiceImpl implements PurchaseInService {
             throw ex;
         }
         insertItems(purchaseIn.getId(), items);
+        // 单据强制审核关闭时，保存后立即审核
+        if (!billAuditPolicy.isForceAudit()) {
+            audit(purchaseIn.getId());
+        }
         return purchaseIn.getId();
     }
 

@@ -2,9 +2,11 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.erp.mapper.AdminMapper">
 
+    <!-- admin 表同时是用户表：登录、单据操作人、用户管理共用 -->
     <sql id="baseColumns">
-        id, username, password, name, phone, enterprise_name, admin_avatar, status, can_modify_price,
-        del_flag, create_time, update_time
+        id, tenant_id, dept_id, username, password, name, phone, email, enterprise_name,
+        admin_avatar, status, can_modify_price, remark, last_login_time, last_login_ip,
+        is_deleted AS deleteFlag, deleted_token, create_time, update_time
     </sql>
 
     <!-- 按主键查管理员，只取未删除的 -->
@@ -12,7 +14,7 @@
         SELECT <include refid="baseColumns"/>
         FROM admin
         WHERE id = #{id}
-          AND del_flag = 0
+          AND is_deleted = '0'
         LIMIT 1
     </select>
 
@@ -21,7 +23,7 @@
         SELECT <include refid="baseColumns"/>
         FROM admin
         WHERE username = #{username}
-          AND del_flag = 0
+          AND is_deleted = '0'
         LIMIT 1
     </select>
 
@@ -30,18 +32,143 @@
         SELECT <include refid="baseColumns"/>
         FROM admin
         WHERE phone = #{phone}
-          AND del_flag = 0
+          AND is_deleted = '0'
         LIMIT 1
     </select>
 
-    <!-- 注册：新增管理员 -->
+    <!-- 注册：新增管理员（不写部门，由用户管理补） -->
     <insert id="insert" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO admin (username, password, name, phone, enterprise_name,
-                           admin_avatar, status, can_modify_price, del_flag,
-                           create_time, update_time)
-        VALUES (#{username}, #{password}, #{name}, #{phone}, #{enterpriseName},
-                #{adminAvatar}, #{status}, #{canModifyPrice}, 0,
-                #{createTime}, #{updateTime})
+        INSERT INTO admin (tenant_id, username, password, name, phone, email, enterprise_name,
+                           admin_avatar, status, can_modify_price, remark,
+                           is_deleted, deleted_token, create_time, update_time)
+        VALUES (0, #{username}, #{password}, #{name}, #{phone}, #{email}, #{enterpriseName},
+                #{adminAvatar}, #{status}, #{canModifyPrice}, #{remark},
+                '0', '0', #{createTime}, #{updateTime})
     </insert>
+
+    <!-- ==================== 用户管理 ==================== -->
+
+    <sql id="UserPageWhere">
+        WHERE a.is_deleted = '0'
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (
+                a.username LIKE CONCAT('%', #{query.keyword}, '%')
+                OR a.name LIKE CONCAT('%', #{query.keyword}, '%')
+                OR a.phone LIKE CONCAT('%', #{query.keyword}, '%')
+            )
+        </if>
+        <if test="query.deptId != null">
+            AND a.dept_id IN
+            <foreach collection="query.deptIds" item="deptId" open="(" separator="," close=")">
+                #{deptId}
+            </foreach>
+        </if>
+        <if test="query.status != null">
+            AND a.status = #{query.status}
+        </if>
+    </sql>
+
+    <!-- 用户分页：部门过滤含子部门，deptIds 由 Service 递归算好后传入 -->
+    <select id="selectUserPage" resultType="com.erp.vo.SysUserVO">
+        SELECT a.id,
+               a.username,
+               a.name,
+               a.phone,
+               a.email,
+               a.dept_id AS deptId,
+               d.dept_name AS deptName,
+               a.status,
+               a.can_modify_price AS canModifyPrice,
+               a.last_login_time AS lastLoginTime,
+               a.last_login_ip AS lastLoginIp,
+               a.remark,
+               a.create_time AS createTime
+        FROM admin a
+        LEFT JOIN sys_dept d ON d.id = a.dept_id AND d.is_deleted = '0'
+        <include refid="UserPageWhere"/>
+        ORDER BY a.id
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countUserPage" resultType="long">
+        SELECT COUNT(*)
+        FROM admin a
+        <include refid="UserPageWhere"/>
+    </select>
+
+    <!-- 新增用户（用户管理入口，带部门/邮箱/备注） -->
+    <insert id="insertUser" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO admin (tenant_id, dept_id, username, password, name, phone, email,
+                           admin_avatar, status, can_modify_price, remark,
+                           is_deleted, deleted_token, create_time, update_time)
+        VALUES (0, #{deptId}, #{username}, #{password}, #{name}, #{phone}, #{email},
+                #{adminAvatar}, #{status}, #{canModifyPrice}, #{remark},
+                '0', '0', #{createTime}, #{updateTime})
+    </insert>
+
+    <update id="updateUser">
+        UPDATE admin
+        SET dept_id = #{deptId},
+            name = #{name},
+            phone = #{phone},
+            email = #{email},
+            status = #{status},
+            can_modify_price = #{canModifyPrice},
+            remark = #{remark},
+            update_time = #{updateTime}
+        WHERE id = #{id}
+          AND is_deleted = '0'
+    </update>
+
+    <update id="updateUserStatus">
+        UPDATE admin
+        SET status = #{status},
+            update_time = #{updateTime}
+        WHERE id = #{id}
+          AND is_deleted = '0'
+    </update>
+
+    <update id="updateUserPassword">
+        UPDATE admin
+        SET password = #{password},
+            update_time = #{updateTime}
+        WHERE id = #{id}
+          AND is_deleted = '0'
+    </update>
+
+    <update id="updateLastLogin">
+        UPDATE admin
+        SET last_login_time = #{loginTime},
+            last_login_ip = #{loginIp}
+        WHERE id = #{id}
+    </update>
+
+    <update id="softDeleteUser">
+        UPDATE admin
+        SET is_deleted = '1',
+            deleted_token = #{deletedToken},
+            update_time = #{updateTime}
+        WHERE id = #{id}
+          AND is_deleted = '0'
+    </update>
+
+    <!-- 账号唯一性校验：排除自身 -->
+    <select id="countByUsername" resultType="long">
+        SELECT COUNT(*) FROM admin
+        WHERE username = #{username} AND is_deleted = '0'
+        <if test="excludeId != null">AND id != #{excludeId}</if>
+    </select>
+
+    <select id="countByPhone" resultType="long">
+        SELECT COUNT(*) FROM admin
+        WHERE phone = #{phone} AND is_deleted = '0'
+        <if test="excludeId != null">AND id != #{excludeId}</if>
+    </select>
+
+    <!-- 部门下在职用户数：删除部门前校验 -->
+    <select id="countByDept" resultType="long">
+        SELECT COUNT(*) FROM admin
+        WHERE dept_id = #{deptId} AND is_deleted = '0'
+    </select>
 
 </mapper>

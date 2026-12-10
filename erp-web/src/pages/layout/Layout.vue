@@ -51,4 +51,9 @@ watch(selectedTheme, value => {
   flex: 1 1 auto;
   min-height: 0;
 }
+/* 内容区留出内边距，页面不再紧贴侧边栏与页头 */
+.app-main .ant-layout-content {
+  padding: 12px 16px 16px;
+  background: #fff;
+}
 </style>

@@ -4,12 +4,16 @@ import com.erp.common.exception.BusinessException;
 import com.erp.dto.AuthLoginDTO;
 import com.erp.dto.AuthRegisterDTO;
 import com.erp.entity.Admin;
+import com.erp.helper.PermissionHelper;
 import com.erp.mapper.AdminMapper;
+import com.erp.mapper.SysMenuMapper;
+import com.erp.mapper.SysRoleMapper;
 import com.erp.service.AuthService;
+import com.erp.service.SysLogService;
 import com.erp.utils.JwtUtil;
 import com.erp.utils.PasswordUtil;
-import com.erp.vo.AuthLoginVO;
 import com.erp.vo.AdminUserVO;
+import com.erp.vo.AuthLoginVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -21,7 +25,8 @@ import java.util.regex.Pattern;
 /**
  * 登录 / 注册，Web 与 App 共用同一套账号（admin 表）。
  *
- * <p>登录流程：参数校验 → 账号定位（用户名或手机号）→ 校验密码 → 拦截停用账号 → 签发 JWT。
+ * <p>登录流程：参数校验 → 账号定位（用户名或手机号）→ 校验密码 → 拦截停用账号
+ * → 装载角色权限 → 签发 JWT → 写登录日志。
  */
 @Service
 @RequiredArgsConstructor
@@ -31,6 +36,9 @@ public class AuthServiceImpl implements AuthService {
     private static final Pattern PHONE_PATTERN = Pattern.compile("^1\\d{10}$");
 
     private final AdminMapper adminMapper;
+    private final SysRoleMapper sysRoleMapper;
+    private final SysMenuMapper sysMenuMapper;
+    private final SysLogService sysLogService;
     private final JwtUtil jwtUtil;
 
     @Override
@@ -49,19 +57,32 @@ public class AuthServiceImpl implements AuthService {
                 : adminMapper.findByUsername(account);
         // 查不到和密码错统一回同一句话，不暴露账号是否存在。
         if (admin == null || !PasswordUtil.matches(dto.getPassword(), admin.getPassword())) {
+            sysLogService.recordLogin(account, null, platform, clientIp, userAgent, false, "账号或密码错误");
             throw new BusinessException(HttpStatus.UNAUTHORIZED, "账号或密码错误");
         }
 
         // 3. 账号停用拦截（status=0；已软删的账号查不到，走不到这里）
         if (admin.getStatus() != null && admin.getStatus() == 0) {
+            sysLogService.recordLogin(account, admin.getId(), platform, clientIp, userAgent, false, "账号已停用");
             throw new BusinessException(HttpStatus.FORBIDDEN, "账号已停用");
         }
 
-        // 4. 签发令牌并组装登录响应
-        // roles / permissions 暂空（RBAC 未接入），sid 暂空（未接在线会话）
+        // 4. 装载真实角色与权限：超级管理员用通配符，避免新增菜单还要补授权
+        List<String> roles = sysRoleMapper.selectRoleCodesByUserId(admin.getId());
+        List<String> permissions = sysMenuMapper.selectPermsByUserId(admin.getId());
+        if (roles.contains(PermissionHelper.SUPER_ADMIN)) {
+            permissions = List.of(PermissionHelper.ALL_PERMS);
+        }
+
+        // 5. 签发令牌并组装登录响应
         boolean canModifyPrice = admin.getCanModifyPrice() != null && admin.getCanModifyPrice() == 1;
         String token = jwtUtil.generateAdminToken(admin.getId(), admin.getUsername(),
-                List.of(), List.of(), null, admin.getAdminAvatar(), canModifyPrice, platform);
+                roles, permissions, null, admin.getAdminAvatar(), canModifyPrice, platform);
+
+        // 6. 登录成功：写登录日志 + 回写最后登录信息（失败不影响登录）
+        sysLogService.recordLogin(admin.getUsername(), admin.getId(), platform, clientIp, userAgent, true, "登录成功");
+        adminMapper.updateLastLogin(admin.getId(), LocalDateTime.now(), clientIp);
+
         return AuthLoginVO.builder()
                 .token(token)
                 .user(AdminUserVO.builder()
@@ -113,7 +134,7 @@ public class AuthServiceImpl implements AuthService {
         admin.setEnterpriseName(enterpriseName);
         admin.setStatus(1);
         admin.setCanModifyPrice(1);
-        admin.setDelFlag(0);
+        admin.setDeleteFlag("0");
         admin.setCreateTime(now);
         admin.setUpdateTime(now);
         adminMapper.insert(admin);

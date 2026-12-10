@@ -1,5 +1,7 @@
 package com.erp.common.context;
 
+import java.util.List;
+
 /**
  * 当前后台管理员上下文。
  *
@@ -14,7 +16,13 @@ public final class AdminContext {
     }
 
     public static void set(Long adminId, String username, boolean canModifyPrice, String platform) {
-        HOLDER.set(new Current(adminId, username, canModifyPrice, platform));
+        set(adminId, username, canModifyPrice, platform, List.of(), List.of());
+    }
+
+    /** 带角色与权限的写入：登录后 JWT 已装载真实 RBAC 数据时使用 */
+    public static void set(Long adminId, String username, boolean canModifyPrice, String platform,
+                           List<String> roles, List<String> permissions) {
+        HOLDER.set(new Current(adminId, username, canModifyPrice, platform, roles, permissions));
     }
 
     public static Long getAdminId() {
@@ -39,6 +47,18 @@ public final class AdminContext {
         return current == null ? null : current.platform;
     }
 
+    /** token 内的角色编码集合 */
+    public static List<String> getRoles() {
+        Current current = HOLDER.get();
+        return current == null ? List.of() : current.roles;
+    }
+
+    /** token 内的权限串集合；超级管理员为 [*:*:*] */
+    public static List<String> getPermissions() {
+        Current current = HOLDER.get();
+        return current == null ? List.of() : current.permissions;
+    }
+
     public static void clear() {
         HOLDER.remove();
     }
@@ -48,12 +68,17 @@ public final class AdminContext {
         private final String username;
         private final boolean canModifyPrice;
         private final String platform;
+        private final List<String> roles;
+        private final List<String> permissions;
 
-        private Current(Long adminId, String username, boolean canModifyPrice, String platform) {
+        private Current(Long adminId, String username, boolean canModifyPrice, String platform,
+                        List<String> roles, List<String> permissions) {
             this.adminId = adminId;
             this.username = username;
             this.canModifyPrice = canModifyPrice;
             this.platform = platform;
+            this.roles = roles == null ? List.of() : roles;
+            this.permissions = permissions == null ? List.of() : permissions;
         }
     }
 }
