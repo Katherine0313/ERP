@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.SysDictTypeMapper">
+
+    <sql id="BaseColumns">
+        id, dict_type, dict_name, status, remark,
+        is_deleted AS deleteFlag, deleted_token, created_by, updated_by,
+        create_time, update_time
+    </sql>
+
+    <sql id="PageWhere">
+        WHERE is_deleted = '0'
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (
+                dict_type LIKE CONCAT('%', #{query.keyword}, '%')
+                OR dict_name LIKE CONCAT('%', #{query.keyword}, '%')
+            )
+        </if>
+        <if test="query.status != null">
+            AND status = #{query.status}
+        </if>
+    </sql>
+
+    <select id="selectPage" resultType="com.erp.vo.SysDictTypeVO">
+        SELECT id,
+               dict_type AS dictType,
+               dict_name AS dictName,
+               status,
+               remark,
+               create_time AS createTime
+        FROM sys_dict_type
+        <include refid="PageWhere"/>
+        ORDER BY id
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*) FROM sys_dict_type
+        <include refid="PageWhere"/>
+    </select>
+
+    <select id="selectById" resultType="com.erp.entity.SysDictType">
+        SELECT <include refid="BaseColumns"/>
+        FROM sys_dict_type
+        WHERE id = #{id} AND is_deleted = '0'
+        LIMIT 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_dict_type (dict_type, dict_name, status, remark,
+                                   is_deleted, deleted_token, created_by, updated_by,
+                                   create_time, update_time)
+        VALUES (#{dictType}, #{dictName}, #{status}, #{remark},
+                '0', '0', #{createdBy}, #{updatedBy}, #{createTime}, #{updateTime})
+    </insert>
+
+    <update id="update">
+        UPDATE sys_dict_type
+        SET dict_type = #{dictType},
+            dict_name = #{dictName},
+            status = #{status},
+            remark = #{remark},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0'
+    </update>
+
+    <update id="softDelete">
+        UPDATE sys_dict_type
+        SET is_deleted = '1',
+            deleted_token = #{deletedToken},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0'
+    </update>
+
+    <select id="countByType" resultType="long">
+        SELECT COUNT(*) FROM sys_dict_type
+        WHERE dict_type = #{dictType} AND is_deleted = '0'
+        <if test="excludeId != null">AND id != #{excludeId}</if>
+    </select>
+
+</mapper>

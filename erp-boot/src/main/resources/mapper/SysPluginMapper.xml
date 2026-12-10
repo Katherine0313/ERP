@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.SysPluginMapper">
+
+    <sql id="BaseColumns">
+        id, plugin_key, plugin_name, version, jar_path, status, install_time, remark,
+        is_deleted AS deleteFlag, deleted_token, created_by, updated_by,
+        create_time, update_time
+    </sql>
+
+    <sql id="PageWhere">
+        WHERE is_deleted = '0'
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (
+                plugin_key LIKE CONCAT('%', #{query.keyword}, '%')
+                OR plugin_name LIKE CONCAT('%', #{query.keyword}, '%')
+            )
+        </if>
+        <if test="query.status != null and query.status != ''">
+            AND status = #{query.status}
+        </if>
+    </sql>
+
+    <select id="selectPage" resultType="com.erp.vo.SysPluginVO">
+        SELECT id,
+               plugin_key AS pluginKey,
+               plugin_name AS pluginName,
+               version,
+               jar_path AS jarPath,
+               status,
+               install_time AS installTime,
+               remark
+        FROM sys_plugin
+        <include refid="PageWhere"/>
+        ORDER BY id
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*) FROM sys_plugin
+        <include refid="PageWhere"/>
+    </select>
+
+    <select id="selectById" resultType="com.erp.entity.SysPlugin">
+        SELECT <include refid="BaseColumns"/>
+        FROM sys_plugin
+        WHERE id = #{id} AND is_deleted = '0'
+        LIMIT 1
+    </select>
+
+    <update id="updateStatus">
+        UPDATE sys_plugin
+        SET status = #{status},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0'
+    </update>
+
+    <update id="softDelete">
+        UPDATE sys_plugin
+        SET is_deleted = '1',
+            deleted_token = #{deletedToken},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0'
+    </update>
+
+</mapper>

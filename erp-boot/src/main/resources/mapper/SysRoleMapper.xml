@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.SysRoleMapper">
+
+    <sql id="BaseColumns">
+        id, tenant_id, role_code, role_name, data_scope, price_scope, sort, status,
+        remark, is_deleted AS deleteFlag, deleted_token, created_by, updated_by,
+        create_time, update_time
+    </sql>
+
+    <sql id="PageWhere">
+        WHERE is_deleted = '0'
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (
+                role_code LIKE CONCAT('%', #{query.keyword}, '%')
+                OR role_name LIKE CONCAT('%', #{query.keyword}, '%')
+            )
+        </if>
+        <if test="query.status != null">
+            AND status = #{query.status}
+        </if>
+    </sql>
+
+    <select id="selectPage" resultType="com.erp.vo.SysRoleVO">
+        SELECT id,
+               role_code AS roleCode,
+               role_name AS roleName,
+               data_scope AS dataScope,
+               price_scope AS priceScope,
+               sort,
+               status,
+               remark,
+               create_time AS createTime,
+               update_time AS updateTime
+        FROM sys_role
+        <include refid="PageWhere"/>
+        ORDER BY sort, id
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*) FROM sys_role
+        <include refid="PageWhere"/>
+    </select>
+
+    <select id="selectOptions" resultType="com.erp.vo.SysRoleVO">
+        SELECT id, role_code AS roleCode, role_name AS roleName, sort
+        FROM sys_role
+        WHERE is_deleted = '0' AND status = 1
+        ORDER BY sort, id
+    </select>
+
+    <select id="selectById" resultType="com.erp.entity.SysRole">
+        SELECT <include refid="BaseColumns"/>
+        FROM sys_role
+        WHERE id = #{id} AND is_deleted = '0'
+        LIMIT 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_role (tenant_id, role_code, role_name, data_scope, price_scope,
+                              sort, status, remark, is_deleted, deleted_token,
+                              created_by, updated_by, create_time, update_time)
+        VALUES (0, #{roleCode}, #{roleName}, #{dataScope}, #{priceScope},
+                #{sort}, #{status}, #{remark}, '0', '0',
+                #{createdBy}, #{updatedBy}, #{createTime}, #{updateTime})
+    </insert>
+
+    <update id="update">
+        UPDATE sys_role
+        SET role_code = #{roleCode},
+            role_name = #{roleName},
+            data_scope = #{dataScope},
+            price_scope = #{priceScope},
+            sort = #{sort},
+            status = #{status},
+            remark = #{remark},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0'
+    </update>
+
+    <update id="softDelete">
+        UPDATE sys_role
+        SET is_deleted = '1',
+            deleted_token = #{deletedToken},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0'
+    </update>
+
+    <select id="countByCode" resultType="long">
+        SELECT COUNT(*) FROM sys_role
+        WHERE role_code = #{roleCode} AND is_deleted = '0'
+        <if test="excludeId != null">AND id != #{excludeId}</if>
+    </select>
+
+    <!-- 登录装载 JWT：用户的角色编码集合 -->
+    <select id="selectRoleCodesByUserId" resultType="string">
+        SELECT r.role_code
+        FROM sys_role r
+        JOIN sys_user_role ur ON ur.role_id = r.id
+        WHERE ur.user_id = #{userId}
+          AND r.is_deleted = '0' AND r.status = 1
+        ORDER BY r.sort, r.id
+    </select>
+
+    <select id="selectRolesByUserId" resultType="com.erp.entity.SysRole">
+        SELECT r.id, r.role_code, r.role_name, r.data_scope, r.price_scope
+        FROM sys_role r
+        JOIN sys_user_role ur ON ur.role_id = r.id
+        WHERE ur.user_id = #{userId}
+          AND r.is_deleted = '0' AND r.status = 1
+        ORDER BY r.sort, r.id
+    </select>
+
+</mapper>

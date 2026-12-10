@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.SysMenuMapper">
+
+    <sql id="BaseColumns">
+        id, tenant_id, parent_id, menu_name, menu_type, perms, path, component, icon,
+        sort, visible, status, remark, is_deleted AS deleteFlag, deleted_token,
+        created_by, updated_by, create_time, update_time
+    </sql>
+
+    <sql id="ListWhere">
+        WHERE is_deleted = '0'
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (
+                menu_name LIKE CONCAT('%', #{query.keyword}, '%')
+                OR perms LIKE CONCAT('%', #{query.keyword}, '%')
+            )
+        </if>
+        <if test="query.status != null">
+            AND status = #{query.status}
+        </if>
+    </sql>
+
+    <select id="selectList" resultType="com.erp.vo.SysMenuVO">
+        SELECT id,
+               parent_id AS parentId,
+               menu_name AS menuName,
+               menu_type AS menuType,
+               perms,
+               path,
+               component,
+               icon,
+               sort,
+               visible,
+               status,
+               remark,
+               create_time AS createTime
+        FROM sys_menu
+        <include refid="ListWhere"/>
+        ORDER BY parent_id, sort, id
+    </select>
+
+    <select id="selectById" resultType="com.erp.entity.SysMenu">
+        SELECT <include refid="BaseColumns"/>
+        FROM sys_menu
+        WHERE id = #{id} AND is_deleted = '0'
+        LIMIT 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_menu (tenant_id, parent_id, menu_name, menu_type, perms, path,
+                              component, icon, sort, visible, status, remark,
+                              is_deleted, deleted_token, created_by, updated_by,
+                              create_time, update_time)
+        VALUES (0, #{parentId}, #{menuName}, #{menuType}, #{perms}, #{path},
+                #{component}, #{icon}, #{sort}, #{visible}, #{status}, #{remark},
+                '0', '0', #{createdBy}, #{updatedBy}, #{createTime}, #{updateTime})
+    </insert>
+
+    <update id="update">
+        UPDATE sys_menu
+        SET parent_id = #{parentId},
+            menu_name = #{menuName},
+            menu_type = #{menuType},
+            perms = #{perms},
+            path = #{path},
+            component = #{component},
+            icon = #{icon},
+            sort = #{sort},
+            visible = #{visible},
+            status = #{status},
+            remark = #{remark},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0'
+    </update>
+
+    <update id="softDelete">
+        UPDATE sys_menu
+        SET is_deleted = '1',
+            deleted_token = #{deletedToken},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0'
+    </update>
+
+    <select id="countChildren" resultType="long">
+        SELECT COUNT(*) FROM sys_menu
+        WHERE parent_id = #{parentId} AND is_deleted = '0'
+    </select>
+
+    <select id="countByPerms" resultType="long">
+        SELECT COUNT(*) FROM sys_menu
+        WHERE perms = #{perms} AND is_deleted = '0'
+        <if test="excludeId != null">AND id != #{excludeId}</if>
+    </select>
+
+    <!-- 登录装载 JWT：用户的权限串集合 -->
+    <select id="selectPermsByUserId" resultType="string">
+        SELECT DISTINCT m.perms
+        FROM sys_menu m
+        JOIN sys_role_menu rm ON rm.menu_id = m.id
+        JOIN sys_user_role ur ON ur.role_id = rm.role_id
+        WHERE ur.user_id = #{userId}
+          AND m.perms IS NOT NULL AND m.perms != ''
+          AND m.status = 1 AND m.is_deleted = '0'
+    </select>
+
+    <!-- 侧边栏：用户可见的目录与菜单 -->
+    <select id="selectMenusByUserId" resultType="com.erp.vo.SysMenuVO">
+        SELECT DISTINCT m.id,
+               m.parent_id AS parentId,
+               m.menu_name AS menuName,
+               m.menu_type AS menuType,
+               m.perms,
+               m.path,
+               m.component,
+               m.icon,
+               m.sort,
+               m.visible,
+               m.status
+        FROM sys_menu m
+        JOIN sys_role_menu rm ON rm.menu_id = m.id
+        JOIN sys_user_role ur ON ur.role_id = rm.role_id
+        WHERE ur.user_id = #{userId}
+          AND m.menu_type IN ('M', 'C')
+          AND m.visible = 1 AND m.status = 1 AND m.is_deleted = '0'
+        ORDER BY m.parent_id, m.sort, m.id
+    </select>
+
+</mapper>

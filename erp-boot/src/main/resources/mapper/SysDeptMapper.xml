@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.SysDeptMapper">
+
+    <sql id="BaseColumns">
+        id, tenant_id, parent_id, dept_code, dept_name, leader, phone, sort, status,
+        remark, is_deleted AS deleteFlag, deleted_token, created_by, updated_by,
+        create_time, update_time
+    </sql>
+
+    <sql id="ListWhere">
+        WHERE is_deleted = '0'
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (
+                dept_code LIKE CONCAT('%', #{query.keyword}, '%')
+                OR dept_name LIKE CONCAT('%', #{query.keyword}, '%')
+                OR leader LIKE CONCAT('%', #{query.keyword}, '%')
+            )
+        </if>
+        <if test="query.status != null">
+            AND status = #{query.status}
+        </if>
+    </sql>
+
+    <select id="selectList" resultType="com.erp.vo.SysDeptVO">
+        SELECT id,
+               parent_id AS parentId,
+               dept_code AS deptCode,
+               dept_name AS deptName,
+               leader,
+               phone,
+               sort,
+               status,
+               remark,
+               create_time AS createTime,
+               update_time AS updateTime
+        FROM sys_dept
+        <include refid="ListWhere"/>
+        ORDER BY sort, id
+    </select>
+
+    <select id="selectById" resultType="com.erp.entity.SysDept">
+        SELECT <include refid="BaseColumns"/>
+        FROM sys_dept
+        WHERE id = #{id} AND is_deleted = '0'
+        LIMIT 1
+    </select>
+
+    <select id="selectVoById" resultType="com.erp.vo.SysDeptVO">
+        SELECT id,
+               parent_id AS parentId,
+               dept_code AS deptCode,
+               dept_name AS deptName,
+               leader,
+               phone,
+               sort,
+               status,
+               remark,
+               create_time AS createTime,
+               update_time AS updateTime
+        FROM sys_dept
+        WHERE id = #{id} AND is_deleted = '0'
+        LIMIT 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_dept (tenant_id, parent_id, dept_code, dept_name, leader, phone,
+                              sort, status, remark, is_deleted, deleted_token,
+                              created_by, updated_by, create_time, update_time)
+        VALUES (0, #{parentId}, #{deptCode}, #{deptName}, #{leader}, #{phone},
+                #{sort}, #{status}, #{remark}, '0', '0',
+                #{createdBy}, #{updatedBy}, #{createTime}, #{updateTime})
+    </insert>
+
+    <update id="update">
+        UPDATE sys_dept
+        SET parent_id = #{parentId},
+            dept_code = #{deptCode},
+            dept_name = #{deptName},
+            leader = #{leader},
+            phone = #{phone},
+            sort = #{sort},
+            status = #{status},
+            remark = #{remark},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0'
+    </update>
+
+    <update id="softDelete">
+        UPDATE sys_dept
+        SET is_deleted = '1',
+            deleted_token = #{deletedToken},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0'
+    </update>
+
+    <!-- 子部门数量：删除前校验，历史与软删一并排除（只看未删除的） -->
+    <select id="countChildren" resultType="long">
+        SELECT COUNT(*) FROM sys_dept
+        WHERE parent_id = #{parentId} AND is_deleted = '0'
+    </select>
+
+    <select id="countByCode" resultType="long">
+        SELECT COUNT(*) FROM sys_dept
+        WHERE dept_code = #{deptCode} AND is_deleted = '0'
+        <if test="excludeId != null">AND id != #{excludeId}</if>
+    </select>
+
+</mapper>

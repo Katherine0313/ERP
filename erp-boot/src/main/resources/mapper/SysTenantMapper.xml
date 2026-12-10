@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.SysTenantMapper">
+
+    <sql id="BaseColumns">
+        id, tenant_code, tenant_name, contact_name, contact_phone, user_limit, expire_time,
+        status, remark, is_deleted AS deleteFlag, deleted_token, created_by, updated_by,
+        create_time, update_time
+    </sql>
+
+    <sql id="PageWhere">
+        WHERE is_deleted = '0'
+        <if test="query.keyword != null and query.keyword != ''">
+            AND (
+                tenant_code LIKE CONCAT('%', #{query.keyword}, '%')
+                OR tenant_name LIKE CONCAT('%', #{query.keyword}, '%')
+            )
+        </if>
+        <if test="query.status != null">
+            AND status = #{query.status}
+        </if>
+    </sql>
+
+    <select id="selectPage" resultType="com.erp.vo.SysTenantVO">
+        SELECT id,
+               tenant_code AS tenantCode,
+               tenant_name AS tenantName,
+               contact_name AS contactName,
+               contact_phone AS contactPhone,
+               user_limit AS userLimit,
+               expire_time AS expireTime,
+               status,
+               remark,
+               create_time AS createTime
+        FROM sys_tenant
+        <include refid="PageWhere"/>
+        ORDER BY id
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*) FROM sys_tenant
+        <include refid="PageWhere"/>
+    </select>
+
+    <select id="selectById" resultType="com.erp.entity.SysTenant">
+        SELECT <include refid="BaseColumns"/>
+        FROM sys_tenant
+        WHERE id = #{id} AND is_deleted = '0'
+        LIMIT 1
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_tenant (tenant_code, tenant_name, contact_name, contact_phone,
+                                user_limit, expire_time, status, remark,
+                                is_deleted, deleted_token, created_by, updated_by,
+                                create_time, update_time)
+        VALUES (#{tenantCode}, #{tenantName}, #{contactName}, #{contactPhone},
+                #{userLimit}, #{expireTime}, #{status}, #{remark},
+                '0', '0', #{createdBy}, #{updatedBy}, #{createTime}, #{updateTime})
+    </insert>
+
+    <update id="update">
+        UPDATE sys_tenant
+        SET tenant_code = #{tenantCode},
+            tenant_name = #{tenantName},
+            contact_name = #{contactName},
+            contact_phone = #{contactPhone},
+            user_limit = #{userLimit},
+            expire_time = #{expireTime},
+            status = #{status},
+            remark = #{remark},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0'
+    </update>
+
+    <update id="softDelete">
+        UPDATE sys_tenant
+        SET is_deleted = '1',
+            deleted_token = #{deletedToken},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0'
+    </update>
+
+    <select id="countByCode" resultType="long">
+        SELECT COUNT(*) FROM sys_tenant
+        WHERE tenant_code = #{tenantCode} AND is_deleted = '0'
+        <if test="excludeId != null">AND id != #{excludeId}</if>
+    </select>
+
+</mapper>

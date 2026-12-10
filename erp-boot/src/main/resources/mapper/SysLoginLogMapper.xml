@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.SysLoginLogMapper">
+
+    <sql id="PageWhere">
+        WHERE 1 = 1
+        <if test="query.keyword != null and query.keyword != ''">
+            AND username LIKE CONCAT('%', #{query.keyword}, '%')
+        </if>
+        <if test="query.status != null">
+            AND status = #{query.status}
+        </if>
+        <if test="query.startDate != null">
+            AND login_time &gt;= #{query.startDate}
+        </if>
+        <if test="query.endDate != null">
+            AND login_time &lt; DATE_ADD(#{query.endDate}, INTERVAL 1 DAY)
+        </if>
+    </sql>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_login_log (username, user_id, login_type, status, msg, ip, user_agent, login_time)
+        VALUES (#{username}, #{userId}, #{loginType}, #{status}, #{msg}, #{ip}, #{userAgent}, #{loginTime})
+    </insert>
+
+    <select id="selectPage" resultType="com.erp.vo.SysLoginLogVO">
+        SELECT id, username, user_id AS userId, login_type AS loginType, status, msg,
+               ip, login_time AS loginTime
+        FROM sys_login_log
+        <include refid="PageWhere"/>
+        ORDER BY id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPage" resultType="long">
+        SELECT COUNT(*) FROM sys_login_log
+        <include refid="PageWhere"/>
+    </select>
+
+</mapper>

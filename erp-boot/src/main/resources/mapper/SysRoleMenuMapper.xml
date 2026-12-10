@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.SysRoleMenuMapper">
+
+    <!-- 纯映射表：物理删除，授权时全删全插 -->
+    <delete id="deleteByRoleId">
+        DELETE FROM sys_role_menu WHERE role_id = #{roleId}
+    </delete>
+
+    <insert id="batchInsert">
+        INSERT INTO sys_role_menu (role_id, menu_id, create_time)
+        VALUES
+        <foreach collection="menuIds" item="menuId" separator=",">
+            (#{roleId}, #{menuId}, #{createTime})
+        </foreach>
+    </insert>
+
+    <select id="selectMenuIdsByRoleId" resultType="long">
+        SELECT menu_id FROM sys_role_menu WHERE role_id = #{roleId} ORDER BY menu_id
+    </select>
+
+    <select id="countByMenuId" resultType="long">
+        SELECT COUNT(*) FROM sys_role_menu WHERE menu_id = #{menuId}
+    </select>
+
+</mapper>

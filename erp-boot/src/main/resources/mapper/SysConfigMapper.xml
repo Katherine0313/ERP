@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.erp.mapper.SysConfigMapper">
+
+    <sql id="Columns">
+        id,
+        config_group AS configGroup,
+        config_key AS configKey,
+        config_name AS configName,
+        config_value AS configValue,
+        value_type AS valueType,
+        is_encrypted AS isEncrypted,
+        sort,
+        remark
+    </sql>
+
+    <select id="selectAll" resultType="com.erp.vo.SysConfigVO">
+        SELECT <include refid="Columns"/>
+        FROM sys_config
+        WHERE is_deleted = '0'
+        ORDER BY config_group, sort, id
+    </select>
+
+    <select id="selectByGroup" resultType="com.erp.vo.SysConfigVO">
+        SELECT <include refid="Columns"/>
+        FROM sys_config
+        WHERE is_deleted = '0' AND config_group = #{configGroup}
+        ORDER BY sort, id
+    </select>
+
+    <select id="selectById" resultType="com.erp.entity.SysConfig">
+        SELECT id, config_group, config_key, config_name, config_value, value_type,
+               is_encrypted, sort, remark, is_deleted AS deleteFlag, deleted_token,
+               created_by, updated_by, create_time, update_time
+        FROM sys_config
+        WHERE id = #{id} AND is_deleted = '0'
+        LIMIT 1
+    </select>
+
+    <update id="updateValue">
+        UPDATE sys_config
+        SET config_value = #{configValue},
+            updated_by = #{updatedBy},
+            update_time = #{updateTime}
+        WHERE id = #{id} AND is_deleted = '0'
+    </update>
+
+</mapper>
