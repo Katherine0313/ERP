@@ -145,13 +145,3 @@ erp:
     retry-limit: ${ECOMMERCE_RETRY_LIMIT:10}
     initial-cursor: ${ECOMMERCE_INITIAL_CURSOR:2000-01-01T00:00:00}
 
-# CPU 高占用排查演示。默认关闭：关闭时 CpuLoadDemoController 整个不装配。
-# 需要在生产上演练 jstack 排查时用环境变量 DEMO_CPU_LOAD_ENABLED=true 打开。
-# 注意配置前缀是全点号：这样环境变量名才对得上 DEMO_CPU_LOAD_ENABLED
-# （若前缀里带连字符，Spring Boot 期望的是 DEMO_CPULOAD_ENABLED）。
-demo:
-  cpu:
-    load:
-      enabled: ${DEMO_CPU_LOAD_ENABLED:false}
-
-
